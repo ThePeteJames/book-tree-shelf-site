@@ -3,10 +3,11 @@
 A 3D bookshelf of every book Pete has run through the **book tree** method
 (Dave Lee's trunk → branches → leaves). Plain HTML/CSS/JS, no build step.
 
-- `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`: the site
+- `index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`: the PWA & offline service worker
+- `PWA_FEATURES.md`: capability matrix and iOS/Android/desktop support notes
 - `books.json`: **all content lives here**
 - `covers/`: local cover images
-- `icons/`, `apple-touch-icon.png`: SVG master and rendered Home Screen / favicon PNGs
+- `icons/`, `screenshots/`, `apple-touch-icon.png`: SVG masters, maskable/shortcut PNGs, and install screenshots
 
 ## Add a book
 

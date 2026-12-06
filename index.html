@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f4f0e8">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tree Book">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Tree Book</title>
-<meta name="description" content="Pete's bookshelf: every book distilled into trunk, branches and leaves.">
+<meta name="description" content="Every book distilled into trunk, branches and leaves — an interactive 3D bookshelf for deep reading recall.">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,33 +19,60 @@
 </head>
 <body>
   <a class="skip" href="#shelf">Skip to shelf</a>
-  <header class="top">
-    <div>
-      <p class="eyebrow">Tree Book</p>
-      <h1 id="shelf-title">Trunk first. Then branches. Leaves on request.</h1>
-    </div>
-    <p class="count" id="count" aria-live="polite"></p>
-  </header>
 
-  <main>
-    <section class="shelf-wrap" aria-labelledby="shelf-title">
-      <div class="shelf" id="shelf" role="list" tabindex="0" aria-label="Bookshelf. Use left and right arrow keys to browse, Enter to open."></div>
-      <div class="ledge" aria-hidden="true"></div>
-      <div class="now" id="now" aria-live="polite"></div>
-      <p class="hint">Swipe or scroll to fan through the spines · tap one to open</p>
-    </section>
-  </main>
+  <div class="app-shell" id="app-shell">
+    <header class="top">
+      <div class="top-titles">
+        <div class="eyebrow-row">
+          <p class="eyebrow">Tree Book</p>
+          <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
+        </div>
+        <h1 id="shelf-title">Trunk first. Then branches. Leaves on request.</h1>
+      </div>
+      <div class="top-actions">
+        <p class="count" id="count" aria-live="polite"></p>
+        <button class="install-pill" id="install-btn" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Install app</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="shelf-main">
+      <section class="shelf-wrap" aria-labelledby="shelf-title">
+        <div class="shelf" id="shelf" role="list" tabindex="0" aria-label="Bookshelf. Swipe or use left and right arrow keys to browse, Enter to open."></div>
+        <div class="ledge" aria-hidden="true"></div>
+        <div class="now" id="now" aria-live="polite"></div>
+        <div class="shelf-foot">
+          <p class="hint">Swipe or scroll to fan through the spines · tap one to open</p>
+          <button class="ghost-pill" id="random-btn" type="button">Random spine</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="detail-scrim" id="detail-scrim" hidden aria-hidden="true"></div>
 
   <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
-    <div class="detail-inner">
-      <div class="detail-bar">
-        <button class="icon-btn" id="close" aria-label="Back to shelf">
+    <div class="edge-back-zone" id="edge-back-zone" aria-hidden="true"></div>
+    <div class="detail-inner" id="detail-inner">
+      <div class="sheet-grabber" id="sheet-grabber" aria-hidden="true"><span></span></div>
+      <div class="detail-bar" id="detail-bar">
+        <button class="icon-btn" id="close" type="button" aria-label="Back to shelf">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Shelf</span>
         </button>
         <div class="bar-nav">
-          <button class="icon-btn" id="prev" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-          <button class="icon-btn" id="next" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          <button class="icon-btn" id="wake-btn" type="button" aria-label="Keep screen awake while reading" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="btn-txt">Awake</span>
+          </button>
+          <button class="icon-btn" id="share-btn" type="button" aria-label="Share this book">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-4 4m4-4l4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-txt">Share</span>
+          </button>
+          <button class="icon-btn" id="prev" type="button" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="icon-btn" id="next" type="button" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
       <div class="detail-grid" id="detail-grid">
@@ -51,6 +80,68 @@
         <section class="pane pane-right" id="pane-right"></section>
       </div>
     </div>
+
+    <div class="speech-bar" id="speech-bar" role="region" aria-label="Audio narration controls" hidden>
+      <div class="speech-info">
+        <span class="speech-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="speech-label" id="speech-label">Reading trunk…</span>
+      </div>
+      <div class="speech-btns">
+        <button class="speech-ctrl" id="speech-prev" type="button" aria-label="Previous section">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6M7 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="speech-ctrl" id="speech-toggle" type="button" aria-label="Pause reading">
+          <svg id="speech-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        <button class="speech-ctrl" id="speech-next" type="button" aria-label="Next section">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6M17 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="speech-ctrl" id="speech-stop" type="button" aria-label="Stop reading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.8" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Long-press / context action menu -->
+  <div class="ctx-backdrop" id="ctx-backdrop" hidden>
+    <div class="ctx-sheet" id="ctx-sheet" role="dialog" aria-modal="true" aria-labelledby="ctx-title">
+      <div class="sheet-grabber" id="ctx-grabber" aria-hidden="true"><span></span></div>
+      <p class="ctx-eyebrow" id="ctx-title">Quick action</p>
+      <p class="ctx-preview" id="ctx-preview"></p>
+      <div class="ctx-actions">
+        <button type="button" class="ctx-btn" data-ctx="copy">Copy text</button>
+        <button type="button" class="ctx-btn" data-ctx="share">Share with link</button>
+        <button type="button" class="ctx-btn" data-ctx="link">Copy deep link</button>
+        <button type="button" class="ctx-btn" data-ctx="speak">Read aloud</button>
+      </div>
+      <button type="button" class="ctx-cancel" id="ctx-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Service worker / new books update toast -->
+  <div class="toast update-toast" id="update-toast" role="status" aria-live="polite" hidden>
+    <button type="button" class="update-action" id="update-refresh">New books available · tap to refresh</button>
+    <button type="button" class="toast-dismiss" id="update-dismiss" aria-label="Dismiss update notice">×</button>
+  </div>
+
+  <!-- Ephemeral feedback toast -->
+  <div class="toast status-toast" id="status-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- iOS Safari Add to Home Screen hint -->
+  <aside class="ios-a2hs" id="ios-a2hs" aria-label="Install Tree Book on Home Screen" hidden>
+    <img src="icons/icon-192.png" alt="" width="40" height="40" class="ios-a2hs-icon">
+    <div class="ios-a2hs-copy">
+      <strong>Add Tree Book to Home Screen</strong>
+      <span>Tap <svg viewBox="0 0 24 24" width="15" height="15" aria-label="Share"><path d="M12 3v12m0-12l-4 4m4-4l4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg> then <em>Add to Home Screen</em> for full-screen gestures &amp; offline reading.</span>
+    </div>
+    <button type="button" class="ios-a2hs-close" id="ios-a2hs-close" aria-label="Dismiss install hint">×</button>
+  </aside>
+
+  <!-- Hidden iOS 18 switch haptic proxy -->
+  <div class="haptic-proxy" aria-hidden="true">
+    <input type="checkbox" switch id="ios-haptic-switch" tabindex="-1">
+    <label for="ios-haptic-switch" id="ios-haptic-label">Haptic</label>
   </div>
 
   <noscript><p style="padding:2rem">This bookshelf needs JavaScript.</p></noscript>
