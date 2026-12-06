@@ -1,0 +1,267 @@
+{
+  "shelf": "Pete's Book Tree Shelf",
+  "books": [
+    {
+      "id": "snowball",
+      "title": "The Snowball",
+      "subtitle": "Warren Buffett and the Business of Life",
+      "author": "Alice Schroeder",
+      "year": 2008,
+      "kind": "book",
+      "cover": "covers/snowball.jpg",
+      "coverCredit": "Cover via Open Library (Bloomsbury edition)",
+      "spine": {
+        "bg": "#221b1a",
+        "fg": "#e8d9bd",
+        "accent": "#b59178",
+        "width": 64
+      },
+      "theme": {
+        "bg": "#2a2220",
+        "fg": "#f3e9d8",
+        "muted": "#c9b8a2",
+        "accent": "#d9b27a",
+        "dark": true
+      },
+      "trunk": "Buffett's success came from compounding: small advantages, started early and protected for decades, grow into something huge. That works for money, knowledge, and reputation. The flip side is that compounding demands single-minded focus, and that focus has a real cost to the people around you.",
+      "trunkQuote": {
+        "text": "Life is like a snowball. The important thing is finding wet snow and a really long hill.",
+        "by": "Warren Buffett"
+      },
+      "branches": [
+        {
+          "short": "Start early",
+          "title": "Start early and stay on the hill",
+          "text": "He was running paper routes and buying stock as a kid. Time in the game mattered more than brilliance in any single year.",
+          "leaves": [
+            "As a young boy he read One Thousand Ways to Make $1000 from the Omaha library and declared he would be a millionaire by 35.",
+            "At 11 he bought three shares of Cities Service preferred for himself (and three for his sister Doris) at $38. They fell, he sold at $40, and then watched them climb to around $200. His lessons: don't fixate on what you paid, and don't rush to grab a small profit.",
+            "As a teenager in Washington he ran multiple newspaper routes and, with his friend Don Danly, placed reconditioned pinball machines in barbershops, so he reached college with real savings."
+          ]
+        },
+        {
+          "short": "Inner scorecard",
+          "title": "The inner scorecard",
+          "text": "His father, Howard, taught him to judge himself by his own standards rather than the crowd's. That let him ignore fads and criticism.",
+          "leaves": [
+            "Buffett frames it as a question: would you rather be the world's greatest lover but known as the worst, or the worst lover but known as the greatest? How you answer shows which scorecard you keep.",
+            "He credits his father, a stockbroker and congressman, with showing him how to hold a position on principle no matter how unpopular it was.",
+            "He was terrified of public speaking, so he paid for a Dale Carnegie course. He fixed a weakness on his own terms rather than hiding it."
+          ]
+        },
+        {
+          "short": "Graham → Munger",
+          "title": "From Graham to Munger",
+          "text": "He learned the margin of safety and cheap \"cigar butt\" stocks from Ben Graham. Charlie Munger then moved him toward great businesses at fair prices, like See's Candies.",
+          "leaves": [
+            "After Harvard Business School turned him down, he went to Columbia to study under Benjamin Graham, whose book The Intelligent Investor had changed how he thought about stocks.",
+            "He offered to work for Graham for free and was turned down. Graham hired him at Graham-Newman a few years later, in 1954.",
+            "On a Saturday in 1951 he took a train to GEICO's office in Washington and knocked until a janitor let him in. Executive Lorimer Davidson then spent hours explaining the insurance business to him.",
+            "Berkshire bought See's Candies in 1972 for about $25 million, more than Graham's rules would allow. Munger convinced him that a great business at a fair price beats a fair business at a great price."
+          ]
+        },
+        {
+          "short": "Reputation",
+          "title": "Reputation is the asset",
+          "text": "In the Salomon scandal he told employees that if they lost the firm money he'd be understanding, but if they lost it a shred of reputation he'd be ruthless.",
+          "leaves": [
+            "In 1991 Salomon Brothers, where Berkshire was a big investor, admitted traders had submitted false bids at Treasury auctions. Buffett stepped in as interim chairman to save the firm.",
+            "He repeated the line to Congress: \"Lose money for the firm, and I will be understanding; lose a shred of reputation for the firm, and I will be ruthless.\""
+          ]
+        },
+        {
+          "short": "Circle of competence",
+          "title": "Circle of competence",
+          "text": "He stayed inside what he understood and said no to everything else, even when that meant skipping the late-'90s tech boom and looking foolish for a while.",
+          "leaves": [
+            "At a 1991 dinner with the Gates family, Bill Gates Sr. asked the table what mattered most in getting where they were. Buffett and Bill Gates gave the same one-word answer: focus.",
+            "He sat out the dot-com boom, and in 1999 the press asked whether he'd lost his touch. That same year at Sun Valley he gave a long talk warning that stock market expectations had run far ahead of reality. The crash proved him right.",
+            "He took over Berkshire Hathaway, a struggling textile mill, partly out of anger after management tried to shave his tender price. He later counted that pique-driven purchase among his costly mistakes."
+          ]
+        },
+        {
+          "short": "The cost",
+          "title": "The cost",
+          "text": "His wife Susie moved to San Francisco in 1977, and he was often emotionally absent from his kids. The book doesn't hide it.",
+          "leaves": [
+            "Susie had held the household together and managed his social world. When she left Omaha in 1977 to sing and live on her own, they stayed married and close, and she introduced him to Astrid Menks.",
+            "Schroeder describes how his children often found him absorbed in reading and work, physically home but mentally elsewhere.",
+            "Susie died in 2004. Buffett married Astrid in 2006."
+          ]
+        }
+      ],
+      "recall": "Can you say the trunk in one sentence, plus the branch that hits hardest for you right now?",
+      "critique": "The book is long and sometimes reads like a case study in survivorship bias. It also never fully settles whether that single-mindedness was worth what it cost.",
+      "verdict": "Read in full if you want the human story. Otherwise the trunk and branches give you the core."
+    },
+    {
+      "id": "hackers-and-painters",
+      "title": "Hackers & Painters",
+      "subtitle": "Big Ideas from the Computer Age",
+      "author": "Paul Graham",
+      "year": 2004,
+      "kind": "book",
+      "cover": "covers/hackers-and-painters.jpg",
+      "coverCredit": "Cover via Open Library (O'Reilly edition)",
+      "spine": {
+        "bg": "#f4f1ea",
+        "fg": "#244944",
+        "accent": "#b3352b",
+        "width": 52
+      },
+      "theme": {
+        "bg": "#1f4642",
+        "fg": "#f6f1e6",
+        "muted": "#bcd0c8",
+        "accent": "#f0b44c",
+        "dark": true
+      },
+      "trunk": "Hacking is making, not engineering. The best software comes from small groups of makers with taste, who sketch, iterate, and build for real people, the way painters work. Startups are the purest form of this: they let a few people create a lot of wealth fast, provided the work can be measured and has leverage.",
+      "branches": [
+        {
+          "short": "Code is a sketch",
+          "title": "Code is a sketch",
+          "text": "Hackers, like painters, figure out what they're making by making it. You write code to discover what to write, so tools and processes should allow rough drafts and quick changes, not big upfront specs.",
+          "leaves": [
+            "Graham was taught to work programs out on paper first. Instead he \"spewed out\" broken code and beat it into shape, and felt bad about it until he saw that painters and architects call this sketching.",
+            "So a language should be \"a pencil, not a pen\": made for thinking programs through, not just writing down ones you've already thought of.",
+            "Makers start out by copying and get good later. Scientists start out good and get original later. (Chapter: \"Hackers and Painters\")"
+          ]
+        },
+        {
+          "short": "Taste & empathy",
+          "title": "Taste is real and can be learned",
+          "text": "Good design is simple, timeless, suggestive, and slightly funny. It solves the right problem, and it comes from deep empathy for the user.",
+          "leaves": [
+            "Leonardo painted every leaf of the juniper bush behind Ginevra de' Benci, even though nobody would look that closely. Graham's point is that unseen details add up, and a great painting has to be better than it needs to be.",
+            "He calls empathy probably the biggest difference between a good hacker and a great one. You have to see things from the user's point of view.",
+            "The full design principles are in the \"Taste for Makers\" chapter, which has its own booklet on this shelf."
+          ]
+        },
+        {
+          "short": "Wealth is created",
+          "title": "Wealth is created, not taken",
+          "text": "Wealth is stuff people want, and a startup compresses a working life into a few years. To get paid for that you need measurement (a small team, so your output shows) and leverage (technology).",
+          "leaves": [
+            "The Pie Fallacy: wealth isn't a fixed pie. If you restore an old car, the world has one more good car, and nobody had to lose anything.",
+            "A startup lets you work as hard as you can for about four years instead of at low intensity for forty. You still have to endure a million dollars' worth of pain to make a million dollars.",
+            "A sweatshop gives you measurement without leverage. A lead actor or a CEO has both, and so does a small startup team. (Chapter: \"How to Make Wealth\")"
+          ]
+        },
+        {
+          "short": "Tools as edge",
+          "title": "Better tools are a hidden edge",
+          "text": "In \"Beating the Averages,\" Viaweb used Lisp to move faster than competitors who couldn't see what they were missing. He calls that blind spot the Blub paradox.",
+          "leaves": [
+            "Graham and Robert Morris started Viaweb in 1995. It grew to about 70 stores by the end of 1996, 500 by the end of 1997, and 1,070 users when Yahoo bought it, after which it became Yahoo Store.",
+            "With Lisp, Viaweb could sometimes copy a competitor's new feature within a day or two of the press release. They never talked about Lisp in public, so rivals wouldn't catch on.",
+            "The Blub paradox: a programmer who looks down at weaker languages sees what's missing, but looking up at more powerful ones just sees \"weird\" languages."
+          ]
+        },
+        {
+          "short": "Think the unsayable",
+          "title": "Think what you can't say",
+          "text": "Every era has heresies that turn out true. Original thinkers notice them, mostly keep quiet, and act on them.",
+          "leaves": [
+            "The Conformist Test: do you hold any opinions you'd hesitate to say in front of your peers? If not, you're probably just thinking what you've been told.",
+            "Galileo got in trouble for saying the earth moves, which was true and forbidden. Graham suggests watching for labels used to shut a claim down rather than to refute it.",
+            "His practical advice: \"don't say it,\" or at least pick your battles. Think the thought freely, but you don't have to broadcast it. (Chapter: \"What You Can't Say\")"
+          ]
+        }
+      ],
+      "recall": "In your own words, why does Graham say a hacker is more like a painter than a scientist?",
+      "critique": "It's an essay collection from 2004, so it has a strong theme rather than a single argument. Some parts, like Lisp evangelism and high school nerd theory, are dated or off-topic. The wealth essay also skips over who gets left behind.",
+      "verdict": "The essays are free on paulgraham.com. Read \"How to Make Wealth\" and \"Taste for Makers\" in full, and the rest via trunk and branches."
+    },
+    {
+      "id": "taste-for-makers",
+      "title": "Taste for Makers",
+      "subtitle": "An essay · chapter in Hackers & Painters",
+      "author": "Paul Graham",
+      "year": 2002,
+      "kind": "essay",
+      "cover": "covers/taste-for-makers.svg",
+      "coverCredit": "Booklet cover designed for this shelf (the essay has no cover). Read it at paulgraham.com/taste.html",
+      "link": "https://paulgraham.com/taste.html",
+      "spine": {
+        "bg": "#ece4d2",
+        "fg": "#1c1b19",
+        "accent": "#b23a2a",
+        "width": 26
+      },
+      "theme": {
+        "bg": "#efe7d6",
+        "fg": "#1c1b19",
+        "muted": "#5d564b",
+        "accent": "#b23a2a",
+        "dark": false
+      },
+      "trunk": "Taste isn't just personal preference. Some designs really are better than others, the same principles hold in painting, math, architecture, and software, and you can train your taste by studying great work and making things. \"It's all subjective\" is how people dodge the work of getting better.",
+      "branches": [
+        {
+          "short": "Simple & timeless",
+          "title": "Simplicity and timelessness",
+          "text": "Good design is simple, and it aims at what will still look right in a hundred years, not at this year's fashion. Ornament often hides a lack of substance.",
+          "leaves": [
+            "In math a shorter proof tends to be better. In writing, simple means \"say what you mean and say it briefly.\" Graham says ornament isn't bad in itself, only when it's camouflage on weak form.",
+            "Aiming at timelessness pushes you toward the best answer: \"if you can imagine someone surpassing you, you should do it yourself.\" Every engraver since Dürer has lived in his shadow.",
+            "His trick: make something that would have appealed to people in 1500, and it will probably appeal to people in 2500."
+          ]
+        },
+        {
+          "short": "Right problem",
+          "title": "Solves the right problem",
+          "text": "A clever answer to the wrong question is bad design. For example, a stove whose knobs aren't laid out like its burners is solving the wrong problem.",
+          "leaves": [
+            "Putting a stove's four dials in a row is the simplest layout, but it answers the wrong question. Lay them out in a square like the burners, so people don't have to stop and think.",
+            "Mid-century sans-serif body text was \"industrious, but misguided.\" Legibility depends on letters being easy to tell apart, like a Times Roman g and y.",
+            "You can improve problems as well as solutions. Physics sped up once the problem became predicting what we observe rather than squaring it with scripture."
+          ]
+        },
+        {
+          "short": "Hard, looks easy",
+          "title": "Hard, but looks easy",
+          "text": "Great work comes from obsessive effort that the finished piece hides. Like an athlete, it makes the hard part look effortless.",
+          "leaves": [
+            "\"The easy, conversational tone of good writing comes only on the eighth rewrite.\"",
+            "Some Leonardo heads are just a few lines, but every one of those lines has to be in exactly the right place.",
+            "Good pain is like the pain of running, not of stepping on a nail. \"Wild animals are beautiful because they have hard lives.\""
+          ]
+        },
+        {
+          "short": "Suggestive & funny",
+          "title": "Suggestive, a little strange, and slightly funny",
+          "text": "It leaves room for the user to bring something, it surprises you a bit, and it doesn't take itself too seriously.",
+          "leaves": [
+            "Jane Austen describes almost nothing, so you picture the scene yourself. In software, the equivalent is giving users a few basic elements they can combine like Lego.",
+            "Dürer's engravings, Saarinen's Womb chair, the Pantheon, and the original Porsche 911 all strike him as slightly funny, and Gödel's incompleteness theorem seems like a practical joke. He thinks humor goes with strength.",
+            "Strangeness can't be cultivated. Einstein didn't try to make relativity strange. He tried to make it true, and the truth turned out to be strange."
+          ]
+        },
+        {
+          "short": "Redesign & copy",
+          "title": "Built by redesigning and copying",
+          "text": "Good design comes from relentless revision, from borrowing openly from the best, and from looking to nature, which has already worked out many solutions. It also tends to come in bursts: one place and time produces a cluster of great work.",
+          "leaves": [
+            "Leonardo's drawings often show five or six tries at a single line. The Porsche 911's famous back came from redesigning an awkward prototype. Wright inverted a ziggurat to get the Guggenheim's shape.",
+            "People's attitude to copying goes full circle: the novice copies without knowing it, then tries hard to be original, and finally decides being right matters more than being original.",
+            "Fifteenth-century Florence had Brunelleschi, Ghiberti, Botticelli, Leonardo, and Michelangelo. To make a Leonardo, \"you also need Florence in 1450.\""
+          ]
+        },
+        {
+          "short": "Daring",
+          "title": "Daring",
+          "text": "The best designs often looked wrong at first. Good taste includes the nerve to back something people don't yet see.",
+          "leaves": [
+            "Einstein's relativity offended many physicists of his day and took decades to be fully accepted.",
+            "\"It's easier to see ugliness than to imagine beauty.\" Giotto saw centuries-old Byzantine madonnas as wooden, and Copernicus couldn't stand a hack everyone else lived with.",
+            "Pay close attention to the spots where conventional wisdom and the truth don't quite meet. \"Today's experimental error is tomorrow's new theory.\""
+          ]
+        }
+      ],
+      "recall": "Which of his principles do you think everyday software breaks most often?",
+      "critique": "It reads more like a list of beliefs than an argument. \"Good design is timeless\" can't really be tested, and it ducks the question of whose taste counts.",
+      "verdict": "Short and free online. Read it in full, it takes about 20 minutes."
+    }
+  ]
+}

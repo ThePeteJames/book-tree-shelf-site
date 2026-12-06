@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 500" width="320" height="500">
+  <rect width="320" height="500" fill="#efe7d6"/>
+  <rect x="14" y="14" width="292" height="472" fill="none" stroke="#1c1b19" stroke-width="1.5"/>
+  <text x="34" y="62" font-family="Georgia, 'Times New Roman', serif" font-size="13" letter-spacing="3" fill="#b23a2a">AN ESSAY · FEBRUARY 2002</text>
+  <text x="32" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-style="italic" fill="#1c1b19">Taste</text>
+  <text x="34" y="196" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#1c1b19">for Makers</text>
+  <g stroke="#1c1b19" stroke-width="2.2" fill="none" stroke-linecap="round">
+    <path d="M160 440 C160 400 160 360 160 320"/>
+    <path d="M160 360 C140 340 120 330 98 300"/>
+    <path d="M160 345 C180 325 200 318 222 290"/>
+    <path d="M160 325 C150 300 140 285 130 262"/>
+    <path d="M160 320 C172 296 182 284 192 258"/>
+  </g>
+  <g fill="#b23a2a">
+    <circle cx="98" cy="300" r="7"/><circle cx="222" cy="290" r="7"/><circle cx="130" cy="262" r="6"/><circle cx="192" cy="258" r="6"/><circle cx="160" cy="312" r="5"/>
+  </g>
+  <text x="34" y="470" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="4" fill="#1c1b19">PAUL GRAHAM</text>
+</svg>
