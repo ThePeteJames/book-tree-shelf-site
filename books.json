@@ -352,6 +352,100 @@
       "recall": "State the trunk in your own words, then name one branch and what it asks you to do.",
       "critique": "It's a short, punchy advice book, not an evidence-backed argument, and it skips the hard part of stealing well, which is taste: knowing which influences are worth copying (pairs naturally with Taste for Makers).",
       "verdict": "Mostly covered by the tree; it reads in about an hour if you want Kleon's drawings and quotes."
+    },
+    {
+      "id": "art-of-doing-science-and-engineering",
+      "title": "The Art of Doing Science and Engineering",
+      "subtitle": "Learning to Learn",
+      "author": "Richard W. Hamming",
+      "year": 1997,
+      "kind": "book",
+      "cover": "covers/art-of-doing-science-and-engineering.jpg",
+      "coverCredit": "Cover via Open Library (Stripe Press edition)",
+      "link": "https://stripe.press/book/the-art-of-doing-science-and-engineering",
+      "spine": {
+        "bg": "#364236",
+        "fg": "#f2ecdc",
+        "accent": "#dfad43",
+        "width": 58
+      },
+      "theme": {
+        "bg": "#2b352b",
+        "fg": "#f3eee0",
+        "muted": "#b8c2b2",
+        "accent": "#e3b34c",
+        "dark": true
+      },
+      "trunk": "Great work comes from a style of thinking you build on purpose, not from talent or luck. Hamming teaches that style (\"learning to learn\") by retelling how great results were actually reached: work on important problems, prepare so luck can find you, and keep asking whether you're solving the right problem.",
+      "trunkQuote": {
+        "text": "The purpose of computing is insight, not numbers.",
+        "by": "Richard W. Hamming"
+      },
+      "branches": [
+        {
+          "short": "Have a vision",
+          "title": "Have a vision",
+          "text": "A drunken sailor's random walk of n steps drifts only about √n from the start, whereas walking with a direction takes you the whole way (~n). Keep asking what the important problems in your field are—and why you aren't working on them.",
+          "leaves": [
+            "In chapter 1 Hamming contrasts two careers of n steps: without a vision your efforts cancel out like a drunken sailor's random walk to a distance around √n, while even a rough vision aligns your steps so distance grows in proportion to n.",
+            "At the Bell Labs dining hall Hamming joined the chemistry table and asked: \"What are the important problems of your field?\" A week later: \"What important problems are you working on?\" And finally: \"If what you are doing is not important, and if you don't think it is going to lead to something important, why are you at Bell Labs working on it?\" Only Dave McCall reflected on it all summer—and later became department head and a member of the National Academy of Engineering.",
+            "Stakes alone don't make a problem important: nobody at Bell Labs worked on time travel, teleportation, or antigravity because nobody had an attack. Great scientists carry 10 to 20 important problems in their heads waiting for a line of attack, then drop everything when a clue appears."
+          ]
+        },
+        {
+          "short": "Compound effort",
+          "title": "Compound your knowledge",
+          "text": "Small extra effort spent thinking and learning compounds like interest over a career. Luck is real, but as Pasteur put it, luck favors the prepared mind.",
+          "leaves": [
+            "Stunned to learn John Tukey was younger than he was, Hamming stormed into boss Hendrik Bode's office asking how anyone his age could know so much. Bode leaned back and grinned: \"You would be surprised, Hamming, how much you would know if you worked as hard as he did that many years.\"",
+            "Hamming calls knowledge and productivity \"compound interest\": between two people of similar ability, the one who puts in roughly ten percent more steady thinking day after day will produce more than twice as much over a lifetime, because the more you know, the more you can learn and do.",
+            "Hamming shared an office with Claude Shannon at Bell Labs while Shannon created information theory and Hamming created coding theory. Calling that \"just luck\" misses why those two, out of everyone in the building, were prepared to catch what was in the air."
+          ]
+        },
+        {
+          "short": "Fundamentals",
+          "title": "Fundamentals over facts",
+          "text": "Technical knowledge goes out of date fast, so memorizing today's details is a losing game. Master the lasting principles and practice learning new fields on your own.",
+          "leaves": [
+            "Hamming estimates that scientific knowledge doubles roughly every 17 years and that engineering details have a half-life of about 15 years—meaning half of what school teaches you is obsolete mid-career unless you learn how to learn.",
+            "He separates training (how to do things) from education (what, when, and why to do them). At the Naval Postgraduate School he joked to a dean that you cannot pass a 250-pound weightlifting course by lifting 125 pounds twice—there is no shortcut around building the mental capacity yourself.",
+            "When Bell Labs moved from hand calculation to analog computers and then to digital ones, waves of specialists quit rather than retool. Hamming himself missed inventing the Fast Fourier Transform because he remembered \"Tukey's idea couldn't be done\" while forgetting the reason—an older, slower computer that had long since been replaced."
+          ]
+        },
+        {
+          "short": "Reframe problems",
+          "title": "Reframe the problem",
+          "text": "In systems engineering the stated problem is rarely the real one, and optimizing parts in isolation degrades the whole. Step back, redefine the problem, and turn defects into assets.",
+          "leaves": [
+            "Two Mondays in a row in 1947, a Bell Labs relay computer hit a parity check over the weekend, aborted Hamming's run, and left him with blank tape. Annoyed, he asked: if the machine can detect that an error happened, why can't it locate which bit flipped and fix it? That question yielded his 1950 error-correcting codes.",
+            "When Bell Labs wouldn't give him \"an acre of programmers\" to write binary machine code the way aircraft firms did, Hamming turned the shortage into an asset: if machines can do almost anything, make the machine write the programs—pushing him early into automatic programming.",
+            "Hamming's first rule of systems engineering: \"If you optimize the components you will probably ruin the system performance.\" Engineers who tuned each integrator of a differential analyzer for maximum speed and accuracy broke the whole machine via ground currents and compounding errors until the parts were detuned."
+          ]
+        },
+        {
+          "short": "Distrust data",
+          "title": "Distrust data, simulations and experts",
+          "text": "Measurements are less reliable than assumed, metrics bend behavior (\"you get what you measure\"), and insiders routinely dismiss the new. Remember: the purpose of computing is insight, not numbers.",
+          "leaves": [
+            "In \"Unreliable Data,\" Hamming compares National Bureau of Standards tables of ten fundamental physical constants from 1929 and 1973: the 1973 revisions shifted from the 1929 values by more than five times the originally stated error bars on average. Even telephone switches logged long calls to nonexistent offices.",
+            "Chapter 29's maxim—\"you get what you measure\"—warns that people optimize whatever you score: counting lines of code rewards bloated software, quarterly profit targets starve long-range health, and computer centers chasing peak FLOPS per second sacrifice insight per dollar.",
+            "Within the current paradigm experts are indispensable, yet on genuinely new ground they often say it can't be done: veteran programmers dismissed FORTRAN as impossible, wasteful, and \"only for sissies,\" just as eminent physicists calculated heavier-than-air flight to be impractical shortly before Kitty Hawk."
+          ]
+        },
+        {
+          "short": "Courage & open door",
+          "title": "Courage and the open door",
+          "text": "Courage separates the great from the near-great: believe you can crack hard problems, keep your office door open so you stay aimed at the right ones, and save Friday afternoons for Great Thoughts.",
+          "leaves": [
+            "Hamming holds up Shannon's noisy-channel theorem as supreme courage: unable to construct one ideal code directly, Shannon asked what the average of all random codes would do—proving that arbitrarily good codes must exist.",
+            "At Bell Labs, people who worked with closed doors got more done each year yet drifted onto slightly the wrong problems a decade later; those who left their doors open took more interruptions but picked up the clues that kept them working on what mattered.",
+            "Nudged by Tukey, Hamming kept \"Great Thoughts Time\" after Friday lunch—refusing routine work for ten percent of his week to ask big questions like how computers would reshape AT&T and science, spotting early that nine in ten experiments would move from the wet lab into the computer."
+          ]
+        }
+      ],
+      "recall": "Why does a random walk lose to having a vision?",
+      "critique": "Leans on Bell Labs-era survivor stories, the middle is dated technical material (coding theory, digital filters), and \"do important problems\" is easier said than chosen.",
+      "verdict": "Read chapter 1, the last chapter (You and Your Research), and the systems engineering, unreliable data, and experts chapters; skim the maths."
     }
   ]
 }
