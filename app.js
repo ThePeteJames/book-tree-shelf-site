@@ -160,7 +160,7 @@
     }
     $(".detail-inner").scrollTop = 0;
     if (location.hash !== "#/" + b.id) history.pushState({ book: b.id }, "", "#/" + b.id);
-    document.title = b.title + " · Book Tree Shelf";
+    document.title = b.title + " · Tree Book";
     setTimeout(() => $("#close").focus({ preventScroll: true }), 50);
   }
 
@@ -187,7 +187,7 @@
     detail.classList.remove("open");
     document.body.classList.remove("locked");
     $('meta[name="theme-color"]').setAttribute("content", "#f4f0e8");
-    document.title = "Book Tree Shelf";
+    document.title = "Tree Book";
     const done = () => { detail.hidden = true; };
     reduceMotion ? done() : setTimeout(done, 650);
     if (!fromPop && location.hash) history.pushState({}, "", location.pathname + location.search);
