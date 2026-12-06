@@ -262,6 +262,96 @@
       "recall": "Which of his principles do you think everyday software breaks most often?",
       "critique": "It reads more like a list of beliefs than an argument. \"Good design is timeless\" can't really be tested, and it ducks the question of whose taste counts.",
       "verdict": "Short and free online. Read it in full, it takes about 20 minutes."
+    },
+    {
+      "id": "steal-like-an-artist",
+      "title": "Steal Like an Artist",
+      "subtitle": "10 Things Nobody Told You About Being Creative",
+      "author": "Austin Kleon",
+      "year": 2012,
+      "kind": "book",
+      "cover": "covers/steal-like-an-artist.jpg",
+      "coverCredit": "Cover via Open Library (Workman edition)",
+      "link": "https://austinkleon.com/steal/",
+      "spine": {
+        "bg": "#141414",
+        "fg": "#f7f5f0",
+        "accent": "#e03c31",
+        "width": 50
+      },
+      "theme": {
+        "bg": "#141414",
+        "fg": "#f7f5f0",
+        "muted": "#a8a49c",
+        "accent": "#ef4b3f",
+        "dark": true
+      },
+      "trunk": "Nothing is original, so stop trying to be. Every creative work is a remix of what came before, so collect the best influences you can find, copy your heroes until you understand how they think, and mix it all into something that's yours. You are the mashup of what you let into your life.",
+      "branches": [
+        {
+          "short": "Steal well",
+          "title": "Steal well, not lazily",
+          "text": "Study a few masters deeply, trace their family tree of influences, and copy their thinking rather than just their surface style. Imitation of the surface is a knockoff; understanding why they made it is a transformation.",
+          "leaves": [
+            "Filmmaker Jim Jarmusch's rule in chapter 1: devour old and new films, music, books, paintings, architecture, trees, and light, and \"select only things to steal from that speak directly to your soul. If you do this, your work (and theft) will be authentic.\"",
+            "Instead of trying to swallow an entire discipline at once, chew on one thinker you love, then study three people they loved, and repeat. Climbing that family tree of influences builds a lineage until you're ready to start your own branch.",
+            "Kleon's two-column list separates good theft from bad theft: honor vs. degrade, study vs. skim, steal from many vs. steal from one, credit vs. plagiarize, transform vs. imitate, and remix vs. rip off."
+          ]
+        },
+        {
+          "short": "Start now",
+          "title": "Start before you're ready",
+          "text": "Don't wait until you know who you are; making things is how you find out. \"Fake it 'til you make it\" is simply showing up to practice until the work turns real.",
+          "leaves": [
+            "In Just Kids, Patti Smith and Robert Mapplethorpe learned to be artists by dressing the part in Washington Square Park; as Glenn O'Brien put it, \"You start out as a phony and become real.\"",
+            "Even The Beatles started as a cover band. Paul McCartney emulated Buddy Holly, Little Richard, Jerry Lee Lewis, and Elvis, and recalled that he and John Lennon only started writing their own songs \"as a way to avoid other bands being able to play our set.\"",
+            "Humans can't make perfect copies, and where you fall short is where your voice lives. Kobe Bryant had to adapt stolen basketball moves to fit his body, and Conan O'Brien noted how Letterman tried to copy Johnny Carson and Conan tried to copy Letterman: \"It is our failure to become our perceived ideal that ultimately defines us and makes us unique.\""
+          ]
+        },
+        {
+          "short": "Book you want",
+          "title": "Write the book you want to read",
+          "text": "Instead of \"write what you know,\" make the thing you wish existed—the work your favorite heroes would have made together with you leading the crew.",
+          "leaves": [
+            "At ten, Kleon walked out of Jurassic Park desperate for a sequel and typed his own the next day on the family PC. Years later the real sequel disappointed him next to the one in his head, proving \"write what you like\" beats \"write what you know.\"",
+            "Before the Internet, Deerhunter's Bradford Cox wouldn't wait for a favorite band's new album: he recorded a \"fake\" version of what he wanted it to sound like first, and many of those tracks later became real Deerhunter songs.",
+            "The chapter's manifesto: \"Draw the art you want to see, start the business you want to run, play the music you want to hear, write the books you want to read, build the products you want to use—do the work you want to see done.\""
+          ]
+        },
+        {
+          "short": "Hands & hobbies",
+          "title": "Use your hands, keep side projects",
+          "text": "Step away from the screen so your body helps your brain think. Ideas come from tinkering, boredom, and side projects or hobbies that seem not to count.",
+          "leaves": [
+            "Kleon keeps two desks in his office: an electronics-free analog desk stocked with markers, pens, paper, and index cards where ideas are born, and a digital desk with his laptop, scanner, and tablet where he edits and publishes them.",
+            "Screens wake up your inner perfectionist because hitting delete is too easy. For Newspaper Blackout, Kleon blacked out real newsprint with a marker, then printed scans on quarter sheets and shuffled them across the floor to sequence the book.",
+            "Jessica Hische's line opens chapter 5: \"The work you do while you procrastinate is probably the work you should be doing for the rest of your life.\" Kleon adds that dropping a passion causes \"phantom limb pain\"—playing music again on Sundays made his writing better."
+          ]
+        },
+        {
+          "short": "Share & be nice",
+          "title": "Do good work and share it",
+          "text": "Obscurity is the default and gives you freedom to experiment, so once you make good work, share glimpses of your process openly. Be nice online—the world is a small town.",
+          "leaves": [
+            "Being unknown at first is a gift because nobody is watching or paying you to play it safe. Kleon points to Bob Ross and Martha Stewart as proof that artists aren't magicians: people love it when you give your process secrets away.",
+            "Private fan mail pressures your hero for a reply or blessing, so write \"public fan letters\" instead: blog about work you admire and link to it, dedicate a piece to a hero, or build on their work and share it expecting nothing in return.",
+            "Skip the rejection folder and keep a \"praise file\" of kind emails and notes—open it sparingly on dark days for a lift, then get back to work."
+          ]
+        },
+        {
+          "short": "Boring & limits",
+          "title": "Be boring, embrace limits",
+          "text": "Steady routines, sound money, and health keep the risk in the work rather than your life. And because endless options are paralyzing, constraints act as fuel: creativity is subtraction.",
+          "leaves": [
+            "Gustave Flaubert's advice anchors chapter 9: \"Be regular and orderly in your life, so that you may be violent and original in your work.\" Live within your means and keep a decent day job until the work pays, because financial calm buys creative freedom.",
+            "Pair Jerry Seinfeld's wall calendar—marking a big X each day you do your work and refusing to break the chain—with a simple sailor-style logbook listing a few lines of what you worked on, ate, or watched each day.",
+            "After Dr. Seuss wrote The Cat in the Hat with 236 distinct words, his editor bet him he couldn't write a book with only 50. He came back with Green Eggs and Ham, showing that what you leave out makes the work."
+          ]
+        }
+      ],
+      "recall": "State the trunk in your own words, then name one branch and what it asks you to do.",
+      "critique": "It's a short, punchy advice book, not an evidence-backed argument, and it skips the hard part of stealing well, which is taste: knowing which influences are worth copying (pairs naturally with Taste for Makers).",
+      "verdict": "Mostly covered by the tree; it reads in about an hour if you want Kleon's drawings and quotes."
     }
   ]
 }
