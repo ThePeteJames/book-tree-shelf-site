@@ -1,7 +1,7 @@
 /* Tree Book Service Worker — offline-first shell + stale-while-revalidate books & covers */
 "use strict";
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

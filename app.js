@@ -338,7 +338,7 @@
   }
 
   const firstSentence = (t) => (t.match(/^.+?[.!?](\s|$)/) || [t])[0].trim();
-  const lastName = (n) => n.split(" ").slice(-1)[0];
+  const lastName = (n) => n.split(/\s+(?:with|and|&)\s+/i)[0].trim().replace(/,.*$/, "").split(/\s+/).slice(-1)[0];
 
   function focusX() {
     const sr = shelf.getBoundingClientRect();
@@ -463,6 +463,7 @@
       return;
     }
     const prog = state.books[b.id];
+    const tagBadge = b.tag ? `<span class="prog-badge starter">${esc(b.tag)}</span>` : "";
     let badge = '<span class="prog-badge new">New</span>';
     if (prog?.openedAt) {
       const seenCount = (prog.branches || []).length;
@@ -471,7 +472,7 @@
     }
     now.innerHTML =
       `<div class="t">${esc(b.title)}</div>` +
-      `<div class="a"><span>${esc(b.author)} · ${b.branches.length} branches</span>${badge}</div>` +
+      `<div class="a"><span>${esc(b.author)} · ${b.branches.length} branches</span>${tagBadge}${badge}</div>` +
       `<p class="peek">${esc(firstSentence(b.trunk))}</p>`;
   }
 
@@ -864,7 +865,7 @@
       <div class="left-head">
         <div class="cover-stage"><div class="cover3d" role="img" aria-label="Cover of ${esc(b.title)}" style="background-image:url('${esc(b.cover)}')"></div></div>
         <div class="meta">
-          <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}</span>
+          <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}${b.tag ? ` · <span class="kind-tag">${esc(b.tag)}</span>` : ""}</span>
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
@@ -2043,8 +2044,11 @@
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && openIdx >= 0 && state.meta.wakeLock) {
-      requestWakeLock();
+    if (document.visibilityState === "visible") {
+      if (openIdx >= 0 && state.meta.wakeLock) {
+        requestWakeLock();
+      }
+      navigator.serviceWorker?.controller?.postMessage({ type: "CHECK_BOOKS" });
     }
   });
 
@@ -2542,9 +2546,9 @@
       try {
         const res = await fetch("books.json", { cache: "no-store" });
         if (res.ok) {
+          const keepId = openIdx >= 0 ? books[openIdx]?.id : null;
           const data = await res.json();
           books = data.books || [];
-          const keepId = openIdx >= 0 ? books[openIdx]?.id : null;
           buildShelf();
           updateAppBadge();
           if (keepId) {

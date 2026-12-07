@@ -446,6 +446,911 @@
       "recall": "Why does a random walk lose to having a vision?",
       "critique": "Leans on Bell Labs-era survivor stories, the middle is dated technical material (coding theory, digital filters), and \"do important problems\" is easier said than chosen.",
       "verdict": "Read chapter 1, the last chapter (You and Your Research), and the systems engineering, unreliable data, and experts chapters; skim the maths."
+    },
+    {
+      "id": "the-mom-test",
+      "title": "The Mom Test",
+      "subtitle": "How to Talk to Customers & Learn If Your Business Is a Good Idea When Everyone Is Lying to You",
+      "author": "Rob Fitzpatrick",
+      "year": 2013,
+      "kind": "book",
+      "tag": "Start here",
+      "cover": "covers/the-mom-test.jpg",
+      "coverCredit": "Cover via Open Library (CreateSpace edition)",
+      "link": "https://www.momtestbook.com/",
+      "spine": {
+        "bg": "#d81b60",
+        "fg": "#ffffff",
+        "accent": "#ffd54f",
+        "width": 48
+      },
+      "theme": {
+        "bg": "#7c133b",
+        "fg": "#fff6f9",
+        "muted": "#f0bfd1",
+        "accent": "#ffd54f",
+        "dark": true
+      },
+      "trunk": "Everyone lies to you when you pitch your idea because they care about your feelings—especially your mom. Stop asking whether your idea is good and ask instead about their actual life and specific things they did in the past, so even your mom can't lie to you.",
+      "branches": [
+        {
+          "short": "Talk about their life",
+          "title": "Talk about their life, not your idea",
+          "text": "The moment you mention your startup idea, people switch from telling the truth about their problems to protecting your ego.",
+          "leaves": [
+            "Fitzpatrick opens with two versions of a son talking to his mom about an iPad cookbook app: when he pitches the $40 app first, she praises it warmly and offers feature ideas while privately worrying how he will pay rent.",
+            "In the good version he never mentions his app at all—he asks what she last used her iPad for and where the cookbooks on her shelf came from, discovering they were unopened Christmas gifts because at her age she doesn't need another lasagna recipe.",
+            "One follow-up—\"What's the last cookbook you actually bought for yourself?\"—surfaces a vegan cookbook she bought three months earlier for his dad's diet, revealing in twenty minutes that beginners and niche diets, not experienced cooks, buy recipes."
+          ]
+        },
+        {
+          "short": "Past specifics",
+          "title": "Ask about specifics in the past, not hypotheticals",
+          "text": "Generic claims (\"I always\") and future promises (\"I would definitely buy that\") are worthless fluff unless you anchor them to what someone already did and spent.",
+          "leaves": [
+            "Fitzpatrick calls \"I would definitely buy that\" the deadliest piece of fluff in startups: his own earlier company took enthusiastic hypotheticals from big media clients at face value and burned through years of work before discovering nobody would sign.",
+            "Whenever someone says \"I usually\" or \"that's a huge problem for me,\" anchor it immediately to the past: \"When did that last happen? Walk me through what you tried, and what did it cost you?\"",
+            "If someone complains loudly about a problem yet has never spent five minutes googling a workaround or cobbled together a spreadsheet, they are a complainer rather than a buyer."
+          ]
+        },
+        {
+          "short": "Deflect compliments",
+          "title": "Deflect compliments and dig beneath feature requests",
+          "text": "Compliments are fool's gold, and feature requests are clues to a motivation you haven't uncovered yet rather than a to-do list.",
+          "leaves": [
+            "If you leave a customer chat glowing from praise—\"Love what you're doing, keep me posted!\"—treat it as a warning sign that you accidentally slipped into pitch mode and learned nothing concrete.",
+            "When someone asks \"Can it also export to PDF?\" don't just write the feature down; ask \"Why do you want that, and how are you coping without it right now?\" to uncover the workflow pressure underneath.",
+            "Rule three—talk less and listen more—works because people hate silence: pause a beat longer than feels comfortable and they often blurt out the real constraint they were holding back."
+          ]
+        },
+        {
+          "short": "Commitment currencies",
+          "title": "Judge meetings by commitment and advancement",
+          "text": "A friendly meeting with no next step creates a \"zombie lead\"; real interest means the other person gives up time, reputation, or money.",
+          "leaves": [
+            "Fitzpatrick defines only two outcomes that count after you finally show a product: advancement (moving to the next concrete stage of a real buying process) or a clean, honest rejection.",
+            "Genuine commitment always costs one of three currencies: serious time (a working session with real data), reputation risk (introducing you to their boss or peers), or money (a deposit, paid pilot, or binding letter of intent).",
+            "Giving people a graceful chance to say no teaches you far more than collecting polite maybes that clog your calendar for months."
+          ]
+        },
+        {
+          "short": "Casual & sliced",
+          "title": "Keep chats casual and slice your audience narrowly",
+          "text": "Formal \"interviews\" stiffen people up, and talking to too broad a crowd drowns clear signal in contradictory noise.",
+          "leaves": [
+            "Skip calendar blocks labeled \"Customer Interview\" whenever possible—five-minute hallway or coffee conversations about how someone handles a task feel natural and yield candid answers.",
+            "If every conversation points in a different direction, you aren't crazy—your customer slice is too wide; narrow down until you can actually go stand where those specific people already gather.",
+            "Prep three big things you genuinely want to learn—including the scary question that could disprove your whole business—and review notes with your team right afterward so one person doesn't become a bottleneck."
+          ]
+        }
+      ],
+      "recall": "What are the three rules of the Mom Test, and what are the three currencies that separate a real commitment from polite fluff?",
+      "critique": "Pure founder craft with no formal empirical studies behind it, and its informal-chat playbook gets harder in slow, committee-driven enterprise procurement where users aren't the economic buyers.",
+      "verdict": "Short, funny, and dense with usable scripts—read it cover to cover in two hours before you build or pitch anything new."
+    },
+    {
+      "id": "outlive",
+      "title": "Outlive",
+      "subtitle": "The Science and Art of Longevity",
+      "author": "Peter Attia with Bill Gifford",
+      "year": 2023,
+      "kind": "book",
+      "tag": "Start here",
+      "cover": "covers/outlive.jpg",
+      "coverCredit": "Cover via Open Library (Harmony edition)",
+      "link": "https://peterattiamd.com/outlive/",
+      "spine": {
+        "bg": "#f6f5f0",
+        "fg": "#171717",
+        "accent": "#2d9c8a",
+        "width": 60
+      },
+      "theme": {
+        "bg": "#f5f4ee",
+        "fg": "#181816",
+        "muted": "#595850",
+        "accent": "#1e7f70",
+        "dark": false
+      },
+      "trunk": "Modern medicine waits until chronic disease has already arrived and then tries to extend lifespan at the very end. \"Medicine 3.0\" starts decades earlier to protect both lifespan and healthspan—treating exercise, metabolic health, sleep, and emotional wellbeing as your primary tools against slow death.",
+      "trunkQuote": {
+        "text": "Exercise is by far the most potent longevity 'drug.' No other intervention does nearly as much to prolong our lifespan and preserve our cognitive and physical function.",
+        "by": "Peter Attia"
+      },
+      "branches": [
+        {
+          "short": "Medicine 3.0",
+          "title": "Act decades before the Four Horsemen arrive",
+          "text": "Heart disease, cancer, neurodegeneration, and metabolic dysfunction build silently for twenty or thirty years before standard checkups flag a crisis.",
+          "leaves": [
+            "Medicine 2.0 conquered \"fast death\" from infections and trauma with antibiotics and sanitation, doubling life expectancy since 1900, yet stalls against \"slow death\" because it waits for a diagnosis code before acting.",
+            "Attia's own wake-up call came at age 36: despite swimming the Catalina Channel, a heart calcium scan already showed early plaque—pushing him to track apoB and inherited Lp(a) early rather than waiting on a routine cholesterol panel.",
+            "Metabolic dysfunction—insulin resistance and visceral fat, often long before blood sugar crosses the diabetes threshold—acts as fuel that accelerates all three of the other Horsemen."
+          ]
+        },
+        {
+          "short": "Centenarian Decathlon",
+          "title": "Train backward from your Centenarian Decathlon",
+          "text": "Because aerobic capacity and muscle inevitably decline each decade, you have to overbuild your physical reserve today to live independently in your eighties and nineties.",
+          "leaves": [
+            "Attia asks people to write down ten to twelve concrete physical tasks they want to do unassisted in their \"marginal decade\"—getting up off the floor with one hand, lifting a 30-pound grandchild, hoisting a carry-on into an overhead bin, or hiking a hilly trail.",
+            "If lifting a 30-pound child at age 85 requires a baseline level of strength and VO2 max, predictable age-related decline means you must carry a much larger reserve at 40 or 50—like practicing archery at 100 yards so 50 feels routine.",
+            "Training stops being vague \"workouts\" and becomes specific preparation across four pillars: stability, strength, aerobic efficiency, and peak aerobic output."
+          ]
+        },
+        {
+          "short": "Zone 2 & VO2 max",
+          "title": "Build a wide Zone 2 base and a high VO2 max ceiling",
+          "text": "Steady conversational cardio trains mitochondria to burn fat cleanly, while brief weekly intervals push up VO2 max—one of the strongest statistical markers of survival.",
+          "leaves": [
+            "Drawing on physiologist Iñigo San Millán's lab work, Attia prescribes roughly three hours a week of Zone 2—steady effort where you can still speak in full sentences, though someone on the phone can tell you're exercising—to clear lactate and keep mitochondria healthy.",
+            "A 2018 JAMA Network Open study of over 122,000 treadmill tests found that moving from the bottom 25 percent of cardiorespiratory fitness into merely below-average cut mortality risk nearly in half, while bottom-quartile fitness carried a higher relative hazard than smoking.",
+            "Once or twice a week, layer on VO2 max intervals—such as four rounds of four hard sustainable minutes separated by four easy minutes—aiming for the top decile of people a decade younger."
+          ]
+        },
+        {
+          "short": "Strength, sleep & fuel",
+          "title": "Bank muscle, stability, protein, and sleep",
+          "text": "Falls and frailty end independence late in life, while chronic sleep debt and muscle loss quietly erode metabolism every day.",
+          "leaves": [
+            "Among older adults who break a hip in a fall, roughly 15 to 30 percent die within a year—so Attia treats grip strength, eccentric control (stepping down slowly under load), carrying heavy weights, and balance drills as life insurance.",
+            "Skip diet wars and steer by body composition and metabolic labs: prioritize enough daily protein to defend lean muscle mass while keeping energy intake aligned so visceral fat stays low.",
+            "Even a week of sleeping five hours a night sharply degrades insulin sensitivity and reaction time while impairing the brain's glymphatic cleanup during deep sleep."
+          ]
+        },
+        {
+          "short": "Emotional health",
+          "title": "Don't optimize a long life you hate living",
+          "text": "Adding healthy decades is pointless if perfectionism, unprocessed anger, and isolation hollow out every relationship along the way.",
+          "leaves": [
+            "In his rawest chapter, Attia recounts checking into two inpatient recovery retreats after relentless workaholism, rage flashes, and perfectionism nearly cost him his marriage and family.",
+            "He frames the trap bluntly: why engineer yourself to live to a hundred if you are so miserable and unreachable that nobody wants to be around you?",
+            "Practical tools from dialectics and therapy—noticing emotional flooding early, pausing before reacting, and speaking gently to yourself as you would to a friend—protect emotional healthspan alongside physical healthspan."
+          ]
+        }
+      ],
+      "recall": "How does Medicine 3.0 differ from Medicine 2.0, and what are the four pillars of physical training behind the Centenarian Decathlon?",
+      "critique": "Heavy reliance on observational fitness cohorts (healthy-user bias explains part of the VO2 max gap), an intimidating volume of testing and weekly training for ordinary schedules, and thinner randomized evidence on several biomarker targets.",
+      "verdict": "Read the opening Medicine 3.0 chapters, the Centenarian Decathlon / exercise chapters, and the closing chapter on emotional health; treat the nutrition middle as reference."
+    },
+    {
+      "id": "the-missing-billionaires",
+      "title": "The Missing Billionaires",
+      "subtitle": "A Guide to Better Financial Decisions",
+      "author": "Victor Haghani and James White",
+      "year": 2023,
+      "kind": "book",
+      "tag": "Start here",
+      "cover": "covers/the-missing-billionaires.jpg",
+      "coverCredit": "Cover via Open Library (Wiley edition)",
+      "link": "https://elmwealth.com/the-missing-billionaires/",
+      "spine": {
+        "bg": "#2d2420",
+        "fg": "#f5ecd8",
+        "accent": "#df862b",
+        "width": 56
+      },
+      "theme": {
+        "bg": "#27201c",
+        "fg": "#f6eedc",
+        "muted": "#c9bca4",
+        "accent": "#e89438",
+        "dark": true
+      },
+      "trunk": "\"How much\" matters just as much as \"what\" to buy—and getting bet sizing and spending wrong can wipe out even a winning edge. Size every risky position and every year's spending to maximize lifetime expected utility rather than raw expected dollars, so volatility can never ruin you.",
+      "branches": [
+        {
+          "short": "Where they went",
+          "title": "Great fortunes vanish through bad sizing, not just bad picks",
+          "text": "Even with strong long-run market returns, overbetting, overspending, and concentration quietly turn generational fortunes back to zero.",
+          "leaves": [
+            "When Cornelius Vanderbilt died in 1877 as the richest man in the world, he left $100 million—yet within seventy years not a single descendant remained a billionaire, whereas investing in a broad U.S. stock index and spending 2 percent a year after taxes would have produced dozens of Vanderbilt billionaires today.",
+            "Co-author Victor Haghani lived the sizing mistake firsthand as a founding partner of Long-Term Capital Management: keeping roughly 80 percent of his family's liquid wealth in LTCM turned the fund's 1998 leveraged collapse into a nine-figure personal loss.",
+            "Bad investments sized modestly sting you and let you play tomorrow; great investments sized too large can wipe you out during a normal drawdown before the thesis ever plays out."
+          ]
+        },
+        {
+          "short": "Biased-coin trap",
+          "title": "Even pros fail a simple biased-coin sizing test",
+          "text": "Most financially trained people lack an intuitive rule for how much of their bankroll to risk when the odds are clearly in their favor.",
+          "leaves": [
+            "Haghani and White gave 61 finance students and young professionals $25 and thirty minutes to bet on a virtual coin explicitly programmed to land heads 60 percent of the time, with winnings capped at $250.",
+            "Nearly a third bet their entire bankroll on a single flip at least once, 67 percent bet on tails at some point despite knowing heads won 60 percent of the time, and almost a third ended up losing money or going bust on a dream game.",
+            "Without a proportional rule—betting a steady fraction of your current bankroll scaled to edge and risk—human intuition lurches between timid fixed-dollar wagers and reckless doubling down."
+          ]
+        },
+        {
+          "short": "Utility over dollars",
+          "title": "Maximize expected utility, not expected wealth",
+          "text": "Doubling your life savings helps you far less than losing half hurts you, because each extra dollar buys less life change than the dollar before it.",
+          "leaves": [
+            "Chasing maximum expected dollars tells you to put 100 percent of your net worth—plus maximum borrowable leverage—into any 51/49 edge, guaranteeing eventual ruin over repeated bets.",
+            "Daniel Bernoulli resolved the St. Petersburg paradox in 1738 by noticing that satisfaction grows roughly with the logarithm of wealth: going from $100,000 to $1 million transforms daily life far more than going from $10 million to $100 million.",
+            "Measuring outcomes in risk-adjusted utility automatically penalizes large drawdowns and anchors every decision to your own personal risk aversion."
+          ]
+        },
+        {
+          "short": "Merton share",
+          "title": "Size risk with the Merton share",
+          "text": "Own a risky asset in direct proportion to its expected excess return and in inverse proportion to your risk aversion times its variance.",
+          "leaves": [
+            "Economist Robert Merton's 1969 formula sets optimal allocation as expected return above safe inflation-linked bonds divided by (risk aversion × variance)—notice variance is volatility squared, so doubling volatility cuts your optimal size by four, not two.",
+            "For binary bets, Merton's rule reduces to the Kelly criterion when risk aversion equals 1, while the typical investor's calibrated risk aversion of around 2 lands right on \"half-Kelly\"—giving up a sliver of growth to slash gut-wrenching drawdowns.",
+            "When stock valuations stretch high (pushing earnings yield close to safe TIPS yields), the Merton share naturally trims equity exposure; when crashes make expected returns fat again, it buys back in without market-timing guesswork."
+          ]
+        },
+        {
+          "short": "Proportional spending",
+          "title": "Tie spending dynamically to current wealth and expected return",
+          "text": "Fixed-dollar spending rules ignore market reality; adjusting spending smoothly with your portfolio makes running out of money nearly impossible.",
+          "leaves": [
+            "The popular \"4 percent rule\" locks spending to your starting retirement balance plus inflation regardless of whether markets soar or halve, either risking depletion after a crash or leaving huge unspent surpluses.",
+            "Haghani and White recall Jane Austen's world, where wealth was quoted as sustainable annual income (\"ten thousand a year\") rather than a fluctuating lump sum you might accidentally eat through.",
+            "Spending a dynamic percentage tied to your portfolio's current value and real expected yield cushions downturns early with small belt-tightening so you never hit a cliff."
+          ]
+        }
+      ],
+      "recall": "In the Merton share rule, why does doubling an investment's volatility cut your optimal position size by four rather than two?",
+      "critique": "Assumes investors can estimate forward expected returns (via cyclically adjusted earnings yields) and calibrate personal risk-aversion coefficients cleanly, and gets technical in the middle chapters on annuities, taxes, and option payoffs.",
+      "verdict": "Read the opening Vanderbilt / coin-flip chapters and the expected-utility, Merton-share, and spending chapters in full; skim the tax and estate appendices unless needed."
+    },
+    {
+      "id": "80-20-running",
+      "title": "80/20 Running",
+      "subtitle": "Run Stronger and Race Faster by Training Slower",
+      "author": "Matt Fitzgerald",
+      "year": 2014,
+      "kind": "book",
+      "cover": "covers/80-20-running.jpg",
+      "coverCredit": "Cover via Open Library (NAL / Penguin edition)",
+      "spine": {
+        "bg": "#1d1d1b",
+        "fg": "#f6f5f2",
+        "accent": "#d92b2b",
+        "width": 52
+      },
+      "theme": {
+        "bg": "#1e221e",
+        "fg": "#f4f3ee",
+        "muted": "#b7bdb2",
+        "accent": "#e44339",
+        "dark": true
+      },
+      "trunk": "Most recreational runners get stuck because they run almost every workout at a \"kinda hard\" middle pace—too taxing to recover from, yet too slow to sharpen top speed. World-class endurance athletes across every sport do roughly 80 percent of their training genuinely easy and save the remaining 20 percent for focused, fresher hard efforts.",
+      "branches": [
+        {
+          "short": "Moderate-intensity rut",
+          "title": "Escape the moderate-intensity rut",
+          "text": "Habitual medium-hard running piles up lingering fatigue without delivering more aerobic stimulus than an easy run.",
+          "leaves": [
+            "Surveys and GPS logs of everyday runners repeatedly show a 50/50 split—roughly half of their weekly miles drift above the ventilatory threshold into a breathless \"gray zone\" because running genuinely slow bruises the ego.",
+            "Coach Arthur Lydiard transformed distance running in New Zealand in the 1950s and '60s after testing combinations on himself and finding that big volumes of relaxed aerobic running built tireless stamina without Emil Zátopek-style interval burnout.",
+            "Chronic moderate fatigue dulls your legs just enough that your \"easy\" days aren't restorative and your \"hard\" days never hit true race-specific power."
+          ]
+        },
+        {
+          "short": "Seiler's discovery",
+          "title": "Every endurance sport converged on 80/20",
+          "text": "Exercise scientist Stephen Seiler found the same 80/20 low-to-hard session ratio across elite runners, rowers, cyclists, swimmers, and cross-country skiers.",
+          "leaves": [
+            "Working in Norway, American physiologist Stephen Seiler audited the training logs of world-champion cross-country skiers, Olympic rowers, cyclists, and distance runners and kept finding roughly four low-intensity workouts for every high-intensity one.",
+            "Because coaches in rowing, skiing, and running developed their systems independently over decades of trial and error, Seiler realized 80/20 was convergent evolution around human physiology.",
+            "At the 2004 Athens Olympics, tracking of medalists across endurance events showed the same polarized pattern regardless of whether races lasted four minutes or several hours."
+          ]
+        },
+        {
+          "short": "Head-to-head trials",
+          "title": "Slowing down on easy days makes race times faster",
+          "text": "Controlled trials prove that runners who shift from 50/50 to 80/20 improve faster even on identical weekly mileage.",
+          "leaves": [
+            "In a study led by Jonathan Esteve-Lanao on competitive Spanish club runners matched for total training load, the group doing 80 percent low-intensity running improved their 10K cross-country times by 157 seconds over five months versus 121.5 seconds for the 65/35 group.",
+            "At the University of Salzburg, Thomas Stöggl and Billy Sperlich randomized 48 endurance athletes across four nine-week plans—high-volume, threshold, high-intensity intervals, and polarized 80/20—and polarized training won by the widest margin on VO2 max and time to exhaustion.",
+            "Even recreational runners running just three or four days a week beat matched threshold-heavy peers when they slow their easy miles down."
+          ]
+        },
+        {
+          "short": "Why slow works",
+          "title": "Easy miles quietly rewire heart, capillaries, and running economy",
+          "text": "Time spent moving aerobically—not straining—triggers capillary growth, mitochondrial density, and smoother neuromuscular stride efficiency.",
+          "leaves": [
+            "Heart stroke volume plateaus around 60 percent of maximum effort, meaning gentle running already gives the heart muscle a strong pumping stimulus without spiking stress hormones or autonomic fatigue.",
+            "Thousands of unhurried strides teach the brain and tendons to recruit muscle fibers more economically—why veteran runners burn less oxygen at the exact same pace year after year.",
+            "Arriving fresh at the 20 percent of workouts that are supposed to hurt lets you hit crisp threshold and interval paces instead of slogging through them tired."
+          ]
+        },
+        {
+          "short": "Guard the boundary",
+          "title": "Enforce the ventilatory-threshold ceiling by feel and heart rate",
+          "text": "Discipline on easy days means staying strictly below the ventilatory threshold where breathing deepens and full sentences break up.",
+          "leaves": [
+            "The physiological dividing line between the 80 and the 20 is the first ventilatory threshold (around 77 to 80 percent of max heart rate), right where relaxed nose-and-mouth breathing turns noticeably labored.",
+            "The \"talk test\" developed by Carl Foster catches pace creep without a lab: if you cannot speak comfortably in complete sentences out loud, you have slipped out of the low-intensity zone.",
+            "Fitzgerald advises governing easy runs by heart rate or perceived effort (never ego pace) and saving GPS pace targets for the 20 percent interval and tempo sessions—starting with one week of 100 percent easy running to break the rushing habit."
+          ]
+        }
+      ],
+      "recall": "Where is the physiological boundary between the '80' and the '20,' and why do runners trapped at 50/50 plateau?",
+      "critique": "The core message fits into the first four chapters, while the back half expands into multi-distance training tables and zone-calculation minutiae that casual runners rarely need.",
+      "verdict": "Read the first five chapters for the Seiler science and the talk-test threshold, then jump straight to the training plan for your race distance."
+    },
+    {
+      "id": "the-psychology-of-money",
+      "title": "The Psychology of Money",
+      "subtitle": "Timeless Lessons on Wealth, Greed, and Happiness",
+      "author": "Morgan Housel",
+      "year": 2020,
+      "kind": "book",
+      "cover": "covers/the-psychology-of-money.jpg",
+      "coverCredit": "Cover via Open Library (Harriman House edition)",
+      "spine": {
+        "bg": "#efede6",
+        "fg": "#1a1a18",
+        "accent": "#6d8b74",
+        "width": 52
+      },
+      "theme": {
+        "bg": "#f2efe7",
+        "fg": "#1c1c19",
+        "muted": "#5c5b53",
+        "accent": "#4d7258",
+        "dark": false
+      },
+      "trunk": "Doing well with money has a little to do with how smart you are and a lot to do with how you behave. Because compounding only works if you stay in the game for decades, patience, knowing what \"enough\" is, and leaving room for error beat cold spreadsheet optimization.",
+      "trunkQuote": {
+        "text": "Doing well with money has a little to do with how smart you are and a lot to do with how you behave.",
+        "by": "Morgan Housel"
+      },
+      "branches": [
+        {
+          "short": "Behavior beats IQ",
+          "title": "Financial success is a soft skill, not a physics formula",
+          "text": "In no other technical field can an untrained amateur routinely outperform an Ivy League executive—because temperament outranks credentials.",
+          "leaves": [
+            "Housel opens with Ronald Read, a Vermont gas station attendant and janitor who mended his coat with safety pins, quietly bought and held blue-chip stocks for decades, and left an $8 million estate in 2014.",
+            "Months earlier, Harvard-educated Merrill Lynch executive Richard Fuscone—celebrated on 40-under-40 lists—went into foreclosure after heavy personal debt and illiquid bets collided with the 2008 crisis.",
+            "People aren't irrational when they disagree about risk; someone who came of age in the 1970s inflation era literally experienced a different financial world than someone who grew up in the 1990s boom."
+          ]
+        },
+        {
+          "short": "Enough & survival",
+          "title": "Stop the goalpost from moving and make survival job one",
+          "text": "Compounding requires uninterrupted time, and the fastest way to break compounding is risking what you have and need for what you don't have and don't need.",
+          "leaves": [
+            "More than $81 billion of Warren Buffett's $84.5 billion fortune arrived after his 65th birthday; his real edge wasn't just stock picking—it was investing consistently for three-quarters of a century without ever getting wiped out.",
+            "Rajat Gupta rose from orphan in Kolkata to head of McKinsey worth $100 million, yet envied billionaire hedge-fund peers and traded insider tips—losing his freedom and reputation chasing money that couldn't have improved his life.",
+            "When young Microsoft had barely a team, Bill Gates insisted on keeping a full year of payroll in cash in the bank so one bad break could never interrupt their compounding."
+          ]
+        },
+        {
+          "short": "Tails drive returns",
+          "title": "A tiny handful of tail events drives almost all results",
+          "text": "You can be wrong half the time and still make a fortune, provided you stay in the game long enough for your few outlier winners to compound.",
+          "leaves": [
+            "Art dealer Heinz Berggruen amassed a billion-dollar trove of Picassos and Matisses not by picking every masterpiece flawlessly, but by buying vast portfolios knowing 99 percent could disappoint if 1 percent turned out to be Picasso.",
+            "J.P. Morgan research across Russell 3000 stocks since 1980 showed 40 percent of companies suffered permanent 70-plus-percent drops while a slim 7 percent of extreme winners generated nearly all the index's net gains.",
+            "Judging a decision or manager in the middle of an ordinary losing streak mistakes normal base-building for failure—what matters is how you behave during the terrifying 1 percent of days."
+          ]
+        },
+        {
+          "short": "Invisible wealth",
+          "title": "Wealth is what you don't see, and its highest dividend is time",
+          "text": "Being \"rich\" is visible current spending, whereas real wealth is unspent financial assets that buy control over your schedule.",
+          "leaves": [
+            "Seeing someone drive a $100,000 car tells you only one fact for certain: they now have $100,000 less in the bank (or $100,000 more in debt) than before they bought it.",
+            "Across long psychological studies by Angus Campbell, the single strongest predictor of life satisfaction wasn't salary, house size, or prestige—it was waking up and saying \"I can do whatever I want today.\"",
+            "Saving doesn't need a specific purchase attached to it; unearmarked savings buy flexibility to wait for the right opportunity or walk away from the wrong table."
+          ]
+        },
+        {
+          "short": "Reasonable & margin",
+          "title": "Pick a reasonable plan with wide room for error",
+          "text": "Humans aren't spreadsheets: a \"reasonable\" strategy you can sleep with during a crash beats a \"rational\" optimum you abandon at the bottom.",
+          "leaves": [
+            "Nobel laureate Harry Markowitz invented modern portfolio theory's mathematical optimum, yet split his own retirement 50/50 between stocks and bonds so he wouldn't lose sleep over regret either way.",
+            "Housel paid off his own low-rate mortgage early—irrational on paper, deeply reasonable in real life because owning their home outright gave his family peace of mind that made long-term stock volatility easy to ignore.",
+            "Room for error means planning on your plan not going according to plan: never let a single bad year or unexpected expense force you to sell long-term holdings at the worst moment."
+          ]
+        }
+      ],
+      "recall": "Why does Housel argue you should aim to be 'reasonable' rather than strictly 'rational' with your money?",
+      "critique": "Twenty standalone essay chapters mean several core themes repeat three or four times, and the book relies on vivid anecdotes rather than systematic empirical data.",
+      "verdict": "Fast, memorable, and endlessly rereadable—read chapters 1–7, 11 ('Reasonable > Rational'), and 13 ('Room for Error') in full."
+    },
+    {
+      "id": "obviously-awesome",
+      "title": "Obviously Awesome",
+      "subtitle": "How to Nail Product Positioning so Customers Get It, Buy It, Love It",
+      "author": "April Dunford",
+      "year": 2019,
+      "kind": "book",
+      "cover": "covers/obviously-awesome.jpg",
+      "coverCredit": "Cover via Open Library (Ambient Press edition)",
+      "link": "https://www.aprildunford.com/books",
+      "spine": {
+        "bg": "#ef6c24",
+        "fg": "#161514",
+        "accent": "#fdea4f",
+        "width": 50
+      },
+      "theme": {
+        "bg": "#261812",
+        "fg": "#fbf4ec",
+        "muted": "#d8beab",
+        "accent": "#f47d34",
+        "dark": true
+      },
+      "trunk": "Customers can't judge your product in a vacuum—they rely on context clues to figure out what it is, who it's for, and why they should care. Deliberate positioning shifts that frame of reference so your real strengths stop looking weird and become \"obviously awesome.\"",
+      "branches": [
+        {
+          "short": "Context is everything",
+          "title": "Context shapes perceived value before people evaluate features",
+          "text": "Put a world-class product in the wrong mental bucket and buyers walk right past it or compare it against the wrong checklist.",
+          "leaves": [
+            "Virtuoso violinist Joshua Bell played a $3.5 million Stradivarius incognito in a Washington, D.C. subway station at rush hour: over a thousand commuters walked past and he collected $32, two days after selling out a Boston theater at $100 a seat.",
+            "Pitching a ball of frosted cake on a stick as \"portable cake\" sounds messy and pointless; reframe the exact same treat as a \"cake pop\"—an adult lollipop—and coffee shops sell millions.",
+            "Early on, Dunford worked on a product flopping as \"desktop productivity software\" until happy buyers kept calling it a \"personal CRM\"—switching to that frame turned sales around without rewriting the core code."
+          ]
+        },
+        {
+          "short": "Escape default traps",
+          "title": "Break free from the product's origin story",
+          "text": "Founders almost always default to positioning around what they originally set out to build, even after buyers love it for something else.",
+          "leaves": [
+            "Dunford calls this \"Trap 1\": a baker sets out to bake a healthier, crumbly cake that flops as dessert—until someone notices it's actually a fantastic gourmet muffin.",
+            "At a database startup, her team of PhDs pitched a \"better SQL database\" directly against Oracle and got crushed, until one customer pointed out its instant analytical queries across billions of rows made it a breakthrough \"data warehouse.\"",
+            "\"Trap 2\" hits when the market shifts underneath you while your framing stays frozen, leaving yesterday's differentiator sounding dated or commodity."
+          ]
+        },
+        {
+          "short": "Best-fit fans",
+          "title": "Anchor on true competitive alternatives and your happiest buyers",
+          "text": "Good positioning starts by studying the customers who fell in love fastest and asking what they would actually use if you vanished tomorrow.",
+          "leaves": [
+            "Isolate your \"best-fit\" fans—the ones who got value immediately, needed the fewest discounts, and refer peers—and temporarily ignore lukewarm prospects asking for missing commodity features.",
+            "Ask what those fans would really use if your product didn't exist: in B2B, the true competitive alternative is far more often Excel, copy-pasting, hiring an intern, or \"doing nothing\" than the flashiest startup rival.",
+            "List every capability you have that those real-world alternatives lack, then ruthlessly translate each feature into a provable outcome the buyer actually cares about (\"So what?\")."
+          ]
+        },
+        {
+          "short": "Pick your arena",
+          "title": "Choose whether to win a category, carve a niche, or invent a new game",
+          "text": "Your market category triggers instant assumptions about competitors, pricing, and must-have features—so pick the arena where your strengths win.",
+          "leaves": [
+            "Head-to-head positioning aims straight at the leader of a known category—only smart when you can unmistakably beat the incumbent across the whole market's scorecard.",
+            "\"Big fish, small pond\" sub-segments an existing category (like \"CRM built specifically for investment banks\") so buyers immediately grasp what you do while incumbents look generic and clumsy.",
+            "Creating a brand-new category looks glamorous, yet forces you to educate the entire market on why the problem matters before anyone buys—and invites fast-followers once you do the heavy lifting."
+          ]
+        },
+        {
+          "short": "Align & layer trends",
+          "title": "Layer trends carefully and lock the whole team onto one story",
+          "text": "Positioning isn't taglines—it only works when product, sales, and marketing commit together and revisit it as the market evolves.",
+          "leaves": [
+            "Only layer a hot market trend (like AI or cloud) *after* you nail your category and value so it creates urgency (\"why now?\") rather than muddying what the product actually is (\"AI-powered cake!\").",
+            "Run positioning as a cross-functional workshop with product, sales, customer success, and leadership in the same room—otherwise sales quietly reverts to its old pitch the next morning.",
+            "Translate the positioning canvas into a simple sales story—start with the shared problem, show why current approaches fall short, define the ideal world, and introduce your product as the proof."
+          ]
+        }
+      ],
+      "recall": "What are April Dunford's five core components of positioning, and why should you ask what customers would do if your product didn't exist?",
+      "critique": "Tailored primarily to B2B products that already have a handful of happy customers to study; pre-launch founders have to treat positioning as a testable hypothesis rather than a finished exercise.",
+      "verdict": "Clear, zero-fluff manual—read chapters 1–3 for the mental model and walk through the 10-step process whenever your pitch isn't landing immediately."
+    },
+    {
+      "id": "seven-principles-for-making-marriage-work",
+      "title": "The Seven Principles for Making Marriage Work",
+      "subtitle": "A Practical Guide from the Country's Foremost Relationship Expert",
+      "author": "John M. Gottman and Nan Silver",
+      "year": 1999,
+      "kind": "book",
+      "cover": "covers/seven-principles-for-making-marriage-work.jpg",
+      "coverCredit": "Cover via Open Library (Three Rivers / Harmony edition)",
+      "link": "https://www.gottman.com/product/the-seven-principles-for-making-marriage-work/",
+      "spine": {
+        "bg": "#eef2e2",
+        "fg": "#1b2116",
+        "accent": "#6aa12b",
+        "width": 54
+      },
+      "theme": {
+        "bg": "#f3f4ea",
+        "fg": "#1c2118",
+        "muted": "#5a6352",
+        "accent": "#4d821c",
+        "dark": false
+      },
+      "trunk": "Lasting marriages aren't built by couples who never argue or who master fancy conflict-resolution scripts—they're built on deep everyday friendship. Couples who stay happily together know each other's inner world, turn toward tiny daily bids for attention, keep positive moments outnumbering negative ones at least five to one, and manage recurring differences with warmth and humor.",
+      "branches": [
+        {
+          "short": "Love Maps & fondness",
+          "title": "Keep updating your Love Maps and expressing fondness",
+          "text": "Deep friendship starts with knowing the current details of your partner's inner world and actively rehearsing what you admire about them.",
+          "leaves": [
+            "In Gottman's Seattle \"Love Lab,\" watching a couple argue for fifteen minutes while tracking heart rate and facial micro-expressions predicted whether they would divorce over six years with over 90 percent accuracy.",
+            "Couples with rich \"Love Maps\"—knowing their partner's current worries, hopes, favorite songs, and workplace stresses—weathered major upheavals like a first baby without the steep drop in marital satisfaction seen in 67 percent of couples.",
+            "His \"fondness and admiration\" check reveals whether partners cherish or quietly resent how they remember their past; when couples rewrite their early courtship negatively, 94 percent are headed toward a split."
+          ]
+        },
+        {
+          "short": "Turn toward bids",
+          "title": "Turn toward small everyday bids for connection",
+          "text": "Romance is sustained less by grand vacations than by how you answer a hundred tiny moments—a sigh, a link, or \"look at that bird outside.\"",
+          "leaves": [
+            "Every small reach for attention or conversation is a \"bid\"; you can turn toward it (looking up warmly), turn away (staying glued to your phone), or turn against it (snapping irritably).",
+            "Tracking newlyweds in a weekend apartment lab, Gottman found couples still happily married six years later had turned toward each other's everyday bids 86 percent of the time, versus just 33 percent among those who divorced.",
+            "Each turned-toward moment makes a deposit in your \"emotional bank account,\" creating a cushion of goodwill so you give each other the benefit of the doubt when stress spikes."
+          ]
+        },
+        {
+          "short": "5:1 & Four Horsemen",
+          "title": "Guard the 5-to-1 ratio and disarm the Four Horsemen",
+          "text": "Even *during* an argument, stable couples maintain five positive signals—humor, touch, validation—for every negative one, and catch destructive patterns early.",
+          "leaves": [
+            "Gottman's \"Four Horsemen\" escalate in sequence: Criticism (attacking character instead of a specific action), Contempt (eye-rolling, sarcasm, moral superiority—the single deadliest predictor of divorce, even linked to more colds and infections), Defensiveness, and Stonewalling.",
+            "During physiological \"flooding\" (heart rate shooting past 100 bpm, especially common in men), listening shuts down—the cure isn't pushing through the fight, it's calling a twenty-minute self-soothing break before returning.",
+            "Softened startups matter hugely: 96 percent of the time, the outcome of a fifteen-minute conversation can be predicted in the first three minutes—start with \"I feel… about X, and I need Y\" rather than \"You always…\""
+          ]
+        },
+        {
+          "short": "69% perpetual",
+          "title": "Accept influence and manage the 69 percent of problems you'll never solve",
+          "text": "Most marital disagreements stem from lasting personality differences, so the goal is affectionate dialogue around them rather than victory.",
+          "leaves": [
+            "Across decades of follow-ups, 69 percent of couples' conflicts were \"perpetual\"—recurring differences around neatness, punctuality, money style, or social energy that happy couples joke about and navigate for decades.",
+            "Marriages thrive far more often when husbands willingly share power and accept influence from their wives rather than meeting complaints with escalated pushback.",
+            "When a perpetual issue freezes into painful \"gridlock,\" there is almost always an unacknowledged life dream or childhood story underneath—such as security versus adventure—waiting to be honored rather than argued away."
+          ]
+        },
+        {
+          "short": "Shared meaning",
+          "title": "Build a shared culture of rituals, roles, and dreams",
+          "text": "At the top of Gottman's Sound Relationship House, couples weave small weekly rituals and shared purpose into an \"us\" identity.",
+          "leaves": [
+            "Simple rituals of connection—uninterrupted Sunday coffee, how you greet each other at the door after work, or a nightly stress-reducing debrief where the rule is \"take your partner's side, don't fix it\"—anchor closeness.",
+            "Explicitly talking through what being a spouse, parent, or host means to each of you prevents invisible expectations inherited from your parents' homes from colliding.",
+            "Supporting each other's deepest individual dreams turns marriage from a logistics contract into a shared adventure."
+          ]
+        }
+      ],
+      "recall": "What are Gottman's Four Horsemen, what share of marital conflicts are perpetual rather than solvable, and what did the 86% vs. 33% 'bids' finding measure?",
+      "critique": "Heavy workbook questionnaires slow the pacing if read straight through, and early Love Lab samples skewed toward 1980s–90s heterosexual U.S. newlyweds (partially broadened in later research).",
+      "verdict": "Read chapters 1–4 for the Love Lab findings and Four Horsemen, then pick two or three exercises to do together with your partner rather than skimming alone."
+    },
+    {
+      "id": "never-split-the-difference",
+      "title": "Never Split the Difference",
+      "subtitle": "Negotiating As If Your Life Depended On It",
+      "author": "Chris Voss with Tahl Raz",
+      "year": 2016,
+      "kind": "book",
+      "cover": "covers/never-split-the-difference.jpg",
+      "coverCredit": "Cover via Open Library (HarperBusiness edition)",
+      "link": "https://www.blackswanltd.com/never-split-the-difference",
+      "spine": {
+        "bg": "#191817",
+        "fg": "#fde018",
+        "accent": "#f1512b",
+        "width": 54
+      },
+      "theme": {
+        "bg": "#1c1917",
+        "fg": "#faf5ea",
+        "muted": "#c9bfb0",
+        "accent": "#f7c927",
+        "dark": true
+      },
+      "trunk": "People negotiate from emotion and safety first and rationalize with logic second—and \"splitting the difference\" leaves both sides wearing one black shoe and one brown shoe. Use tactical empathy—mirroring, labeling feelings, and open \"How\" and \"What\" questions—to make the other person feel deeply understood until they say \"That's right.\"",
+      "trunkQuote": {
+        "text": "He who has learned to disagree without being disagreeable has discovered the most valuable secret of negotiation.",
+        "by": "Chris Voss"
+      },
+      "branches": [
+        {
+          "short": "Tactical empathy",
+          "title": "Lead with calm voice, mirroring, and emotional labels",
+          "text": "Naming the other person's fears and repeating their last few words defuses tension and gets them talking without giving an inch on substance.",
+          "leaves": [
+            "After disasters like Waco showed classical \"rational actor\" bargaining failed in real standoffs, the FBI rebuilt crisis negotiation around calming the amygdala with a slow, downward-inflecting \"late-night FM DJ voice.\"",
+            "Mirroring simply repeats the counterpart's last one to three critical words with curious upward inflection: during a 1993 Chase Manhattan Bank hostage standoff in Brooklyn, mirroring \"We chased your driver away?\" got robber Chris Watts to reveal an accomplice without feeling interrogated.",
+            "An \"accusation audit\" lists every awful thing the other side might already think about you right at the start (\"It probably seems like I'm being unreasonable…\"), stripping negative emotions of their power before they harden."
+          ]
+        },
+        {
+          "short": "Earn \"That's right\"",
+          "title": "Beware counterfeit \"Yes\" and aim for \"That's right\"",
+          "text": "\"You're right\" means someone wants you to shut up; \"That's right\" means they feel completely understood and ready to move.",
+          "leaves": [
+            "Salespeople chase quick \"yes\" traps, which puts people on guard; oddly, inviting \"no\" (\"Is now a bad time to talk?\" or \"Have you given up on this project?\") makes people feel safe and protected.",
+            "Earn \"That's right\" by pairing a label of their emotions with a faithful summary of the pressures and history driving their position—showing you truly see their world, even if you haven't agreed to their demand.",
+            "In the Philippines in 2000, rebel leader Abu Sabaya held American Jeffrey Schilling for $10 million in \"war damages\" until Voss coached negotiator Benjie to summarize five centuries of Moro grievances; Sabaya answered \"That's right\"—and never mentioned ransom money again."
+          ]
+        },
+        {
+          "short": "Calibrated \"How\"",
+          "title": "Bend reality and say no gently with calibrated \"How\" and \"What\" questions",
+          "text": "Instead of barking \"No, we can't do that,\" ask \"How am I supposed to do that?\" so your counterpart helps solve your constraints.",
+          "leaves": [
+            "Avoid \"Why\" questions—in almost every language \"Why did you do that?\" sounds like an accusation and triggers instant defensiveness; swap to \"What\" and \"How\" (\"What makes that so important?\").",
+            "When pushed for an impossible price or deadline, pause and ask warmly, \"How am I supposed to do that?\"—giving the other side the illusion of control while recruiting their brain to face your real limits.",
+            "Loss aversion hits roughly twice as hard as equivalent gain, and deadlines cut both ways: the side hiding its own internal deadline only looks calmer until you realize they get judged if the deal blows up too."
+          ]
+        },
+        {
+          "short": "Bargain & execute",
+          "title": "Test execution before celebrating and bargain systematically",
+          "text": "A verbal \"yes\" means nothing without \"how,\" and when numbers must move, tapering increments plus precise non-round figures signal your true floor.",
+          "leaves": [
+            "Voss's \"Rule of Three\" gets the counterpart to confirm the agreement three distinct ways in the same conversation—summarizing, answering \"How will we know we're on track?\", and explaining what happens if things stall—to expose fake compliance.",
+            "Watch pronouns closely: the person who keeps saying \"I\" and \"me\" rarely holds final authority alone, whereas the quiet person saying \"we\" and \"they\" is protecting unseen decision-makers behind the curtain.",
+            "For haggling, the Ackerman system sets your target price, opens at 65 percent, and steps through 85, 95, and 100 percent in shrinking jumps—ending on a precise number like $37,893 plus a non-monetary item so it reads as a calculated limit."
+          ]
+        },
+        {
+          "short": "Hunt Black Swans",
+          "title": "Listen past the stated demand for hidden Black Swans",
+          "text": "Every negotiation hides two or three unknown pieces of leverage—unspoken motives, internal politics, or personal fears—that unlock everything once surfaced.",
+          "leaves": [
+            "In 1981 outside Pittsburgh, bank robber William Griffin refused to name any ransom demand at all and executed a hostage at 3 p.m.—because nobody realized he actually wanted police to kill him rather than walk out alive.",
+            "What looks \"crazy\" from across the table is almost always someone operating under bad information, a hidden constraint from their boss, or a personal rule they haven't voiced.",
+            "Getting face-to-face and listening at unguarded moments—right after the formal agenda ends—surfaces the one detail that turns a zero-sum tug-of-war into an easy trade."
+          ]
+        }
+      ],
+      "recall": "Why is hearing 'That's right' a breakthrough while 'You're right' is a dead end, and why should you replace 'Why' questions with 'How' and 'What'?",
+      "critique": "High-octane hostage stories occasionally oversell how neatly FBI crisis tactics map onto long-term repeat relationships where folks eventually recognize scripted 'How am I supposed to do that?' lines.",
+      "verdict": "Thrilling, practical read—worth reading in full, especially chapters 2–7 on mirroring, labeling, 'That's right,' and calibrated questions."
+    },
+    {
+      "id": "superforecasting",
+      "title": "Superforecasting",
+      "subtitle": "The Art and Science of Prediction",
+      "author": "Philip E. Tetlock and Dan Gardner",
+      "year": 2015,
+      "kind": "book",
+      "cover": "covers/superforecasting.jpg",
+      "coverCredit": "Cover via Open Library (Crown edition)",
+      "link": "https://goodjudgment.com/",
+      "spine": {
+        "bg": "#f4f3ef",
+        "fg": "#18191c",
+        "accent": "#7b2d8e",
+        "width": 56
+      },
+      "theme": {
+        "bg": "#f5f4f0",
+        "fg": "#18191d",
+        "muted": "#585b66",
+        "accent": "#6f2b84",
+        "dark": false
+      },
+      "trunk": "Foresight isn't a mysterious gift or classified insider access—it's a learnable habit of thinking in explicit probabilities, starting from outside base rates, and updating in small steps as new facts arrive. \"Beliefs are hypotheses to be tested, not treasures to be guarded.\"",
+      "trunkQuote": {
+        "text": "Beliefs are hypotheses to be tested, not treasures to be guarded.",
+        "by": "Philip E. Tetlock"
+      },
+      "branches": [
+        {
+          "short": "Keep a Brier score",
+          "title": "Vague punditry hides error—score predictions with numbers",
+          "text": "Without explicit percentages, clear deadlines, and a scoreboard, even famous experts do no better than chance.",
+          "leaves": [
+            "Between 1984 and 2004 Tetlock collected roughly 28,000 dated predictions from 284 credentialed political and economic specialists and found the average expert barely beat a \"dart-throwing chimpanzee\"—with the loudest TV regulars doing worst.",
+            "After a 1951 National Intelligence Estimate warned of a \"serious possibility\" of Soviet attack on Yugoslavia, CIA pioneer Sherman Kent polled his own co-authors on what the phrase meant and got answers ranging from 20 percent to 80 percent.",
+            "Grading forecasts with Glenn Brier's 1950 quadratic score (0 is perfection, 0.5 is coin-flip guessing, 2.0 is dead-certain and wrong) exposes overconfidence and makes improvement measurable."
+          ]
+        },
+        {
+          "short": "Foxes beat hedgehogs",
+          "title": "Think like an eclectic fox, not a one-big-idea hedgehog",
+          "text": "Thinkers who stitch together multiple messy perspectives (\"dragonfly eye\") consistently outpredict ideologues wedded to a single grand theory.",
+          "leaves": [
+            "Borrowing Isaiah Berlin's line from Archilochus—\"The fox knows many things, but the hedgehog knows one big thing\"—Tetlock found style of thought, not PhDs or ideology, separated winners from losers.",
+            "In IARPA's four-year Good Judgment Project tournament starting in 2011, top amateur \"superforecasters\" like retired Nebraska Agriculture employee Bill Flack beat university teams by 60 to 78 percent and even outperformed intelligence analysts who had access to classified data.",
+            "Superforecasters cultivate \"actively open-minded thinking\": deliberately hunting for the strongest argument *against* their first hunch before writing down a number."
+          ]
+        },
+        {
+          "short": "Outside view & Fermi",
+          "title": "Start with the outside base rate and Fermi-break hard questions",
+          "text": "Anchor every forecast in historical base rates before weighing the unique details of today's story, and decompose mysteries into checkable pieces.",
+          "leaves": [
+            "Instead of diving straight into rumors around a crisis (the \"inside view\"), ask first how often events in that reference class happen at all (the \"outside view\")—for instance, what share of incumbents facing similar economic numbers historically win reelection.",
+            "Fermi-style decomposition splits an opaque question—like whether polonium-210 would be found on Yasser Arafat's belongings—into smaller, researchable sub-questions about physics decay half-lives, lab standards, and political incentives.",
+            "Granular numbers matter: forecasters who distinguish between 65 percent and 70 percent beat those who round lazily to 50/50 or 70/30."
+          ]
+        },
+        {
+          "short": "Incremental updating",
+          "title": "Update early, often, and in small disciplined increments",
+          "text": "Great forecasters revise predictions far more often than peers, steering between stubborn under-reaction and jittery over-reaction to headlines.",
+          "leaves": [
+            "In the Good Judgment tournament, superforecasters updated their live probabilities two to three times as often as ordinary participants, nudging a 68 percent call to 72 percent when modest evidence arrived rather than waiting for a dramatic plot twist.",
+            "John Maynard Keynes captured the ethos whenever critics accused him of flip-flopping: \"When the facts change, I change my mind. What do you do, sir?\"",
+            "Honest post-mortems after a question resolves guard against hindsight bias—checking whether a winning call was genuine skill or lucky process, and whether a miss revealed a blind spot."
+          ]
+        },
+        {
+          "short": "Teams & limits",
+          "title": "Sharpen judgment in respectful teams—and respect time horizons",
+          "text": "Putting diverse forecasters on teams boosts accuracy further when members challenge assumptions constructively, though nobody sees clearly past a few years.",
+          "leaves": [
+            "Grouping superforecasters into small teams improved Brier accuracy by roughly 23 percent—instead of groupthink, members shared obscure links and politely stress-tested one another's logic.",
+            "Tetlock pairs superforecasters' granular humility with Nassim Taleb's warning: accurate six-to-twelve-month probabilities still cannot eliminate rare, history-bending shocks beyond a three-to-five-year horizon, so resilience still matters.",
+            "Leaders can reconcile crisp action with probabilistic humility through \"auftragstaktik\" (mission command, practiced by Helmuth von Moltke): state the intent clearly at the top and let teams on the ground adapt fast as reality shifts."
+          ]
+        }
+      ],
+      "recall": "Why do 'foxes' consistently outpredict 'hedgehogs,' and why should every forecast start with the 'outside view' before the 'inside view'?",
+      "critique": "Tournament questions have clean 3-to-12-month resolution rules, whereas real-world strategy decisions often reshape the outcome themselves and play out over messier multi-year arcs.",
+      "verdict": "Read chapters 1–7 and the 'Ten Commandments for Aspiring Superforecasters' appendix—one of the clearest practical upgrades to everyday judgment in print."
+    },
+    {
+      "id": "how-big-things-get-done",
+      "title": "How Big Things Get Done",
+      "subtitle": "The Surprising Factors That Determine the Fate of Every Project, from Home Renovations to Space Exploration and Everything In Between",
+      "author": "Bent Flyvbjerg and Dan Gardner",
+      "year": 2023,
+      "kind": "book",
+      "cover": "covers/how-big-things-get-done.jpg",
+      "coverCredit": "Cover via Open Library (Crown edition)",
+      "link": "https://www.penguinrandomhouse.com/books/670422/how-big-things-get-done-by-bent-flyvbjerg-and-dan-gardner/",
+      "spine": {
+        "bg": "#df4926",
+        "fg": "#fbf5ea",
+        "accent": "#f9df38",
+        "width": 54
+      },
+      "theme": {
+        "bg": "#2b1611",
+        "fg": "#fbf3e8",
+        "muted": "#d9b9a8",
+        "accent": "#f7d63b",
+        "dark": true
+      },
+      "trunk": "Across more than 16,000 projects, only 0.5 percent finish on budget, on time, and with the promised benefits—mostly because teams rush to start building and get trapped in a long, fragile delivery window. The cure is \"think slow, act fast\": test and iterate cheaply during planning, anchor estimates in real reference classes, and execute swiftly with experienced teams and modular Lego-like parts.",
+      "trunkQuote": {
+        "text": "Think slow, act fast.",
+        "by": "Bent Flyvbjerg"
+      },
+      "branches": [
+        {
+          "short": "Iron law of projects",
+          "title": "Respect the 0.5 percent base rate and fat-tailed blowups",
+          "text": "Most big projects don't just slip a little—cost and schedule overruns have fat tails where one runaway disaster wipes out everything.",
+          "leaves": [
+            "Across Oxford professor Bent Flyvbjerg's database of over 16,000 projects in 136 countries, 91.5 percent went over budget, over schedule, or both—and a mere 0.5 percent hit budget, time, *and* promised benefits.",
+            "Projects like IT transformations, nuclear plants, Olympic Games, and custom skyscrapers carry \"fat tails\": when IT systems blow up, the overrun averages hundreds of percent and threatens the survival of the organization.",
+            "Testing Albert Hirschman's romantic \"Hiding Hand\" myth across 2,062 projects—inspired by lucky flukes like Jimi Hendrix's chaotic Electric Lady Studios—Flyvbjerg proved four out of five projects simply cost far more and deliver less."
+          ]
+        },
+        {
+          "short": "Think slow, act fast",
+          "title": "Think slow in planning so you can act fast in delivery",
+          "text": "Mistakes in planning are cheap pixels and paper; once shovels hit the ground, every extra month opens the window to Black Swans.",
+          "leaves": [
+            "Politicians rushed construction on the Sydney Opera House before architect Jørn Utzon knew how the iconic sails would stand—crews literally had to dynamite finished concrete piers, finishing ten years late at roughly 1,400 percent over budget.",
+            "By contrast, Frank Gehry iteratively simulated every curve of the Guggenheim Museum Bilbao in aerospace software (CATIA, used as a digital twin) before pouring concrete, delivering a world landmark on time and within budget.",
+            "Pixar applies the same discipline to movies: director Pete Docter runs a film like *Inside Out* through roughly eight full cheap storyboard reels over years before committing hundreds of animators to expensive final rendering."
+          ]
+        },
+        {
+          "short": "Right-to-left",
+          "title": "Think right-to-left and forecast with Reference Class Forecasting",
+          "text": "Start by asking what outcome you actually need at the finish line, then replace optimistic inside guesses with real historical data from comparable projects.",
+          "leaves": [
+            "Thinking \"right to left\" starts with the ultimate goal rather than jumping straight to a shiny solution—like Amazon writing a one-page customer press release and FAQ before writing a line of code.",
+            "Psychologist Daniel Kahneman called Flyvbjerg's \"Reference Class Forecasting\" the single most important practical use of his Nobel work: instead of trusting your unique bottom-up spreadsheet, anchor on the actual cost and duration distribution of 50+ past projects of the same type.",
+            "Even home kitchen renovations routinely double or triple initial budgets once walls open up and scope creeps from cabinets into plumbing, wiring, and adjacent rooms."
+          ]
+        },
+        {
+          "short": "Masterbuilder & team",
+          "title": "Hire an experienced leader who brings a battle-tested crew",
+          "text": "First-time project teams pay steep tuition on your dime; proven craft lives in a leader and team who have built this exact thing together before.",
+          "leaves": [
+            "Before raising the Empire State Building in just 18 months—under budget and ahead of schedule—architects Shreve, Lamb & Harmon had effectively rehearsed the design on the smaller Reynolds Building in North Carolina.",
+            "Heathrow Terminal 5 succeeded where rival megaprojects collapsed partly because BAA spent two years testing baggage systems and emergency drills in full-scale rehearsals before opening day (only faltering briefly when last-minute staff lockouts broke the rehearsal rule).",
+            "Psychological safety inside the crew isn't soft—when frontline builders feel safe flagging bad news on day one, small snags get fixed before they cascade."
+          ]
+        },
+        {
+          "short": "Make Lego",
+          "title": "Build big things by clicking small repeatable modules together",
+          "text": "Solar, wind, and great software beat megaproject curses because small modular units create fast learning loops and tiny blast radii.",
+          "leaves": [
+            "In Flyvbjerg's database, solar and wind farms sit near the very top for on-time, on-budget delivery while nuclear plants sit near the bottom—because each solar panel or turbine is a standardized Lego brick improved across thousands of repetitions.",
+            "The Empire State Building wasn't really one bespoke 102-story monument: builders designed standard repeating office floors and assembly-lined steel straight from railcars to cranes at nearly a floor a day.",
+            "Whenever an ambition looks huge and bespoke, ask: \"What is my Lego brick?\"—ship one small working module, learn from real use, and repeat."
+          ]
+        }
+      ],
+      "recall": "Why do 'think fast, act slow' projects blow up so reliably, and why do modular 'Lego' projects beat custom monoliths in Flyvbjerg's 16,000-project database?",
+      "critique": "Reference-class distributions are hardest to find when building genuinely novel technology, and several chapters repackage ideas already familiar from Kahneman's planning-fallacy research and agile product design.",
+      "verdict": "Fast, vivid storytelling—read chapters 1–3 ('Think Slow, Act Fast'), chapter 6 (Reference Class Forecasting), and the closing 'Make Lego' chapter."
+    },
+    {
+      "id": "the-checklist-manifesto",
+      "title": "The Checklist Manifesto",
+      "subtitle": "How to Get Things Right",
+      "author": "Atul Gawande",
+      "year": 2009,
+      "kind": "book",
+      "cover": "covers/the-checklist-manifesto.jpg",
+      "coverCredit": "Cover via Open Library (Metropolitan Books edition)",
+      "link": "https://atulgawande.com/book/the-checklist-manifesto/",
+      "spine": {
+        "bg": "#f2f1ed",
+        "fg": "#181818",
+        "accent": "#d31f26",
+        "width": 50
+      },
+      "theme": {
+        "bg": "#f5f3ee",
+        "fg": "#191918",
+        "muted": "#5c646b",
+        "accent": "#c81e24",
+        "dark": false
+      },
+      "trunk": "Modern knowledge has grown too complex for any lone expert's memory to execute flawlessly under pressure—our failures now come less from ignorance than from ineptitude, skipping simple steps we already know. A short, well-tested checklist catches \"killer\" omissions and forces teams to speak up together before disaster strikes.",
+      "trunkQuote": {
+        "text": "Under conditions of complexity, not only are checklists a help, they are required for success.",
+        "by": "Atul Gawande"
+      },
+      "branches": [
+        {
+          "short": "B-17 turning point",
+          "title": "Complexity outgrew even the best unaided human memory",
+          "text": "When fields cross into extreme complexity, training harder isn't enough—experts need a cognitive safety net for routine steps.",
+          "leaves": [
+            "In October 1935 at Wright Field, Boeing's gleaming Model 299 bomber stalled and crashed on takeoff, killing chief test pilot Major Ployer Hill—not from mechanical failure, but because he forgot to release a new elevator-and-rudder gust lock amid four-engine complexity.",
+            "Rather than demanding even longer pilot training for \"too much airplane for one man to fly,\" test pilots wrote an index-card checklist for takeoff, flight, and landing—and flew the renamed B-17 1.8 million miles without a single accident.",
+            "Drawing on philosophers Samuel Gorovitz and Alasdair MacIntyre, Gawande separates forgivable ignorance (what science hasn't discovered yet) from preventable ineptitude (failing to apply knowledge we already possess)."
+          ]
+        },
+        {
+          "short": "Catch killer items",
+          "title": "Five-line checklists slash deadly errors when nurses can halt the room",
+          "text": "Explicitly verifying five basic steps—and shifting authority so anyone can stop the line—saves lives that ego and distraction lose.",
+          "leaves": [
+            "In 2001, Johns Hopkins ICU specialist Peter Pronovost wrote a five-step central-line checklist (wash hands, clean skin with chlorhexidine, drape sterilely, wear full barrier gear, dress the site) after noticing doctors skipped at least one step in over a third of patients.",
+            "Backed by hospital administration empowering nurses to stop any physician who skipped a step, ten-day line infections dropped from 11 percent to zero—and scaled across Michigan ICUs in the Keystone Initiative, saving an estimated 1,500 lives in eighteen months.",
+            "Even in an Austrian hospital where a three-year-old girl drowned in an icy pond for over half an hour with no pulse for two hours, disciplined trauma and heart-lung bypass protocols coordinated dozens of specialists to bring her back to full recovery."
+          ]
+        },
+        {
+          "short": "Tasks + talk",
+          "title": "Complex problems require both task checks and communication checks",
+          "text": "Recipes cover predictable steps, whereas unpredictable emergencies require pause points that force specialists to talk and adapt together.",
+          "leaves": [
+            "Studying skyscraper construction, Gawande found builders run *two* parallel schedules: a construction checklist for known tasks (pouring concrete, inspecting steel) and a \"submittal schedule\" specifying *who must talk to whom and by when* whenever surprises surface.",
+            "When Hurricane Katrina knocked out government command hierarchies, Walmart's local store managers thrived under simple standing rules and regular check-in calls—empowering frontline judgment rather than waiting on 50-page manuals.",
+            "Having every person in an operating room state their name and role out loud before incision triggers an \"activation phenomenon\": once someone has spoken early, they are dramatically more likely to speak up later when they spot danger."
+          ]
+        },
+        {
+          "short": "Checklist craft",
+          "title": "Keep checklists brief, field-tested, and crisp—never manuals",
+          "text": "Bad checklists try to spell out everything and turn brains off; great ones fit on one page around five to nine \"killer items\" at clear pause points.",
+          "leaves": [
+            "At Boeing's \"checklist factory,\" veteran pilot Daniel Boorman taught Gawande the two core formats: DO-CONFIRM (work from memory, then pause together to verify nothing critical was missed) and READ-DO (step-by-step like a recipe during unfamiliar crises).",
+            "Gawande's first draft of a surgical checklist failed miserably in his own operating room because it was too wordy and lacked natural pause points—forcing repeated rewrites down to a 90-second, 19-item check across three pauses (before anesthesia, before incision, before wheeling out).",
+            "Tested across nearly 8,000 surgical patients in eight hospitals from Tanzania and India to Seattle and London, the WHO Safe Surgery Checklist cut major complications by 36 percent and deaths by 47 percent—and 93 percent of skeptical staff said they would want it used on themselves."
+          ]
+        },
+        {
+          "short": "Disciplined heroism",
+          "title": "Modern heroism is disciplined teamwork, not lone-cowboy improvisation",
+          "text": "Humble adherence to checklists frees calm mental bandwidth for real emergencies—whether landing on the Hudson or saving a bleeding patient.",
+          "leaves": [
+            "When geese knocked out both engines of US Airways Flight 1549 over Manhattan in January 2009, Captain Chesley Sullenberger flew the glidepath while First Officer Jeffrey Skiles—whom he'd just met that week—calmly ran engine-restart and ditching checklists as crew evacuated all 155 people alive.",
+            "Investors who adopted aviation-style checklists saw similar gains: in Geoff Smart's study of 51 venture investors, methodical \"Airline Captains\" earned median returns of 80 percent versus 35 percent or less for gut-feel peers.",
+            "Weeks into testing his own checklist, Gawande accidentally tore a patient's vena cava during adrenal tumor surgery; because the pre-incision check had prompted the nurse to verify four units of packed red blood cells on standby, the team saved the patient's life."
+          ]
+        }
+      ],
+      "recall": "What is the difference between a DO-CONFIRM and a READ-DO checklist, and why does having every team member say their name before surgery reduce errors?",
+      "critique": "A slender book that stretches a tight New Yorker essay with extended skyscraper and restaurant detours, and downplays \"checklist fatigue\" when administrators pile dozens of bureaucratic boxes onto frontline staff.",
+      "verdict": "Quick, compelling two-hour read—especially strong on Boeing's checklist design rules (chapter 6), the eight-hospital WHO trial (chapter 7), and Flight 1549 (chapter 8)."
     }
   ]
 }
