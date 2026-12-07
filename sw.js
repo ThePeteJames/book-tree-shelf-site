@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v3 (network-fresh shell on launch + offline fallback + SWR books/covers) */
+/* Tree Book Service Worker — v4 (Apple UIScrollView physics + network-fresh shell on launch + offline fallback) */
 "use strict";
 
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

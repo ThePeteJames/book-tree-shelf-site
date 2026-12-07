@@ -25,18 +25,45 @@
 
   let books = [];
   let slots = [];
+  let slotBtns = [];
   let slotCenters = [];
+  let slotLastZ = [];
+  let slotParked = [];
+  let cachedShelfWidth = 0;
+  let cachedFocusX = 0;
   let shelfTrack = null;
   let shelfX = 0;
+  let shelfVel = 0; // px/ms
+  let shelfTargetX = 0;
   let current = -1;
   let openIdx = -1;
   let activeBranch = 0;
   let leavesOpen = false;
   let lastFocus = null;
   let shelfDidDrag = false;
+  let caughtMovingShelf = false;
   let lastShelfDragAt = 0;
+  let lastShelfCatchAt = 0;
   let shelfAnimRaf = 0;
+  let detailSpringRaf = 0;
   let activeSWReg = null;
+
+  // Apple UIScrollView physics constants
+  const DECEL_RATE = 0.998; // UIScrollView.DecelerationRate.normal (per ms)
+  const DECEL_COEFF = DECEL_RATE / (1 - DECEL_RATE); // 499 ms
+  const NEG_LN_DECEL = -Math.log(DECEL_RATE); // ~0.0020020027 ms^-1
+  const RUBBER_C = 0.55; // Apple UIScrollView rubber-band constant
+
+  function rubberBand(overshoot, dim) {
+    if (overshoot <= 0 || dim <= 0) return 0;
+    return (1 - 1 / ((overshoot * RUBBER_C) / dim + 1)) * dim;
+  }
+
+  function invRubberBand(stretched, dim) {
+    if (stretched <= 0 || dim <= 0) return 0;
+    const clamped = Math.min(stretched, dim * 0.985);
+    return (dim * clamped) / (RUBBER_C * (dim - clamped));
+  }
 
   /* ------------------------ Platform detection ------------------------ */
   const isIOS = () =>
@@ -307,7 +334,15 @@
           <span class="face top-face"></span>
         </button>`;
       slot.querySelector("button").addEventListener("click", (e) => {
-        if (shelfDidDrag || performance.now() - lastShelfDragAt < 240) return;
+        const nowTs = performance.now();
+        if (
+          shelfDidDrag ||
+          caughtMovingShelf ||
+          nowTs - lastShelfDragAt < 240 ||
+          nowTs - lastShelfCatchAt < 340
+        ) {
+          return;
+        }
         open(i, e.currentTarget);
       });
       track.appendChild(slot);
@@ -319,13 +354,24 @@
     ghost.innerHTML = `<button class="book3d" type="button" style="--w:46px" aria-label="Next book: ask the Books bot to run the book tree on another book">
         <span class="face spine-face" aria-hidden="true"><span class="plus">+</span><span class="spine-author">next book</span></span></button>`;
     ghost.querySelector("button").addEventListener("click", () => {
-      if (shelfDidDrag || performance.now() - lastShelfDragAt < 240) return;
+      const nowTs = performance.now();
+      if (
+        shelfDidDrag ||
+        caughtMovingShelf ||
+        nowTs - lastShelfDragAt < 240 ||
+        nowTs - lastShelfCatchAt < 340
+      ) {
+        return;
+      }
       centerOn(books.length);
     });
     track.appendChild(ghost);
     shelf.appendChild(track);
     shelfTrack = track;
     slots = $$(".slot", track);
+    slotBtns = slots.map((s) => s.firstElementChild);
+    slotLastZ = new Array(slots.length).fill(-1);
+    slotParked = new Array(slots.length).fill(0);
 
     sizeSpines();
     measureSlots();
@@ -348,19 +394,24 @@
   }
 
   function measureSlots() {
+    cachedShelfWidth = shelf.clientWidth || innerWidth || 390;
+    const segs = window.viewport && window.viewport.segments;
+    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x - (segs[0].x + segs[0].width) > 0) {
+      const sr = shelf.getBoundingClientRect();
+      cachedFocusX = segs[1].x + segs[1].width / 2 - sr.left;
+    } else {
+      cachedFocusX = cachedShelfWidth / 2;
+    }
     slotCenters = slots.map((slot) => slot.offsetLeft + slot.offsetWidth / 2);
+    slotLastZ = new Array(slots.length).fill(-1);
+    slotParked = new Array(slots.length).fill(0);
   }
 
   const firstSentence = (t) => (t.match(/^.+?[.!?](\s|$)/) || [t])[0].trim();
   const lastName = (n) => n.split(/\s+(?:with|and|&)\s+/i)[0].trim().replace(/,.*$/, "").split(/\s+/).slice(-1)[0];
 
   function focusLocalX() {
-    const segs = window.viewport && window.viewport.segments;
-    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x - (segs[0].x + segs[0].width) > 0) {
-      const sr = shelf.getBoundingClientRect();
-      return segs[1].x + segs[1].width / 2 - sr.left;
-    }
-    return (shelf.clientWidth || innerWidth) / 2;
+    return cachedFocusX || (shelf.clientWidth || innerWidth) / 2;
   }
 
   function layoutDualScreenLabels() {
@@ -402,6 +453,19 @@
     return best;
   }
 
+  function stopShelfAnimation() {
+    if (shelfAnimRaf) {
+      cancelAnimationFrame(shelfAnimRaf);
+      shelfAnimRaf = 0;
+    }
+    shelfVel = 0;
+    shelf.classList.remove("dragging");
+  }
+
+  function isShelfMovingNow() {
+    return shelfAnimRaf !== 0 && (Math.abs(shelfVel) > 0.035 || Math.abs(shelfX - shelfTargetX) > 2.5);
+  }
+
   function setShelfX(x, silentHaptic = false) {
     shelfX = x;
     if (shelfTrack) {
@@ -410,32 +474,176 @@
     fan(silentHaptic);
   }
 
-  function animateShelfTo(destX, duration = 280, onDone) {
-    cancelAnimationFrame(shelfAnimRaf);
-    const start = shelfX;
-    const delta = destX - start;
-    if (reduceMotion || Math.abs(delta) < 0.5 || duration <= 0) {
-      shelf.classList.remove("dragging");
-      setShelfX(destX);
+  /**
+   * Critically-damped harmonic spring: u'' + 2*w*u' + w^2*u = 0
+   * Zero overshoot oscillation; settles smoothly in ~0.32–0.45s like iOS UIScrollView bounce-back.
+   */
+  function springShelfTo(destX, initVelPxPerMs = 0, omega = 14.5, onDone) {
+    stopShelfAnimation();
+    shelfTargetX = destX;
+    const u0 = shelfX - destX;
+    const v0s = initVelPxPerMs * 1000; // px/s
+    if (reduceMotion || (Math.abs(u0) < 0.35 && Math.abs(v0s) < 8)) {
+      setShelfX(destX, true);
       onDone?.();
       return;
     }
-    shelf.classList.add("dragging");
     const t0 = performance.now();
     const step = (nowTs) => {
-      const p = Math.min(1, (nowTs - t0) / duration);
-      const ease = 1 - Math.pow(1 - p, 3);
-      setShelfX(start + delta * ease);
-      if (p < 1) {
-        shelfAnimRaf = requestAnimationFrame(step);
-      } else {
+      const ts = Math.min(2, Math.max(0, (nowTs - t0) / 1000));
+      const expTerm = Math.exp(-omega * ts);
+      const c2 = v0s + omega * u0;
+      const u = (u0 + c2 * ts) * expTerm;
+      const vs = (v0s - omega * c2 * ts) * expTerm;
+      shelfVel = vs / 1000;
+
+      if (Math.abs(u) < 0.25 && Math.abs(vs) < 6) {
         shelfAnimRaf = 0;
-        shelf.classList.remove("dragging");
+        shelfVel = 0;
         setShelfX(destX, true);
         onDone?.();
+      } else {
+        setShelfX(destX + u);
+        shelfAnimRaf = requestAnimationFrame(step);
       }
     };
+    shelfVel = initVelPxPerMs;
     shelfAnimRaf = requestAnimationFrame(step);
+  }
+
+  /**
+   * Apple UIScrollView release physics:
+   * - DecelerationRate.normal = 0.998/ms => projectedEnd = x + v * 0.998 / 0.002
+   * - If projectedEnd stays in bounds: adjusts targetContentOffset to nearest spine
+   *   and glides along exact 0.998^t curve to a gentle stop.
+   * - If projectedEnd crosses either shelf end: decelerates to the edge at 0.998^dt,
+   *   stretches into rubber-band proportional to impact speed, and bounces back
+   *   via critically-damped spring with zero oscillation.
+   */
+  function startShelfMomentum(rawVelPxPerMs, startSlotHint = current) {
+    stopShelfAnimation();
+    const maxX = targetXForSlot(0);
+    const minBookX = targetXForSlot(Math.max(0, books.length - 1));
+    const ghostX = targetXForSlot(slots.length - 1);
+
+    // Clamp extreme synthetic velocity spikes
+    const v0 = Math.max(-4.5, Math.min(4.5, rawVelPxPerMs));
+
+    if (reduceMotion) {
+      const idx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+      setShelfX(targetXForSlot(idx), true);
+      return;
+    }
+
+    // 1. Released while already stretched past left or right shelf end -> bounce back immediately
+    if (shelfX > maxX + 0.5) {
+      const vInit = v0 > 0 ? v0 * RUBBER_C : v0;
+      springShelfTo(maxX, vInit, 13.5);
+      return;
+    }
+    if (shelfX < minBookX - 0.5) {
+      // Allow resting on '+ next book' ghost spine ONLY on a slow deliberate release right on it
+      if (Math.abs(v0) < 0.08 && Math.abs(shelfX - ghostX) < 26) {
+        springShelfTo(ghostX, v0, 16);
+        return;
+      }
+      const vInit = v0 < 0 ? v0 * RUBBER_C : v0;
+      springShelfTo(minBookX, vInit, 13.5);
+      return;
+    }
+
+    // 2. Stationary / very slow release -> critically-damped settle to nearest spine
+    if (Math.abs(v0) < 0.08) {
+      const idx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+      springShelfTo(targetXForSlot(idx), v0, 16.5);
+      return;
+    }
+
+    // 3. UIScrollView exponential momentum (rate = 0.998 per ms)
+    const projectedX = shelfX + v0 * DECEL_COEFF;
+
+    // 3A. Momentum will hit left or right end -> free 0.998^dt glide into edge + spring bounce-back!
+    if (projectedX > maxX + 4 || projectedX < minBookX - 4) {
+      const bound = projectedX > maxX ? maxX : minBookX;
+      shelfTargetX = bound;
+      let curX = shelfX;
+      let curV = v0;
+      let prevTs = performance.now();
+
+      const stepEdgeGlide = (nowTs) => {
+        const dt = Math.min(48, Math.max(1, nowTs - prevTs));
+        prevTs = nowTs;
+        const decay = Math.pow(DECEL_RATE, dt);
+        const stepDist = curV * ((1 - decay) / NEG_LN_DECEL);
+        const nextX = curX + stepDist;
+        const nextV = curV * decay;
+
+        const hitLeft = bound === maxX && nextX >= maxX;
+        const hitRight = bound === minBookX && nextX <= minBookX;
+
+        if (hitLeft || hitRight) {
+          setShelfX(bound);
+          // Hand off remaining impact velocity into Apple rubber-band critically-damped spring
+          const vImpact = nextV * RUBBER_C;
+          springShelfTo(bound, vImpact, 13.5);
+          return;
+        }
+
+        if (Math.abs(nextV) < 0.02) {
+          shelfAnimRaf = 0;
+          const idx = nearestSlotAt(nextX, Math.max(0, books.length - 1));
+          springShelfTo(targetXForSlot(idx), nextV, 16);
+          return;
+        }
+
+        curX = nextX;
+        curV = nextV;
+        shelfVel = curV;
+        setShelfX(curX);
+        shelfAnimRaf = requestAnimationFrame(stepEdgeGlide);
+      };
+
+      shelfVel = v0;
+      shelfAnimRaf = requestAnimationFrame(stepEdgeGlide);
+      return;
+    }
+
+    // 3B. Projected rest is within shelf bounds -> targetContentOffset alignment to nearest spine
+    let snapIdx = nearestSlotAt(projectedX, Math.max(0, books.length - 1));
+    if (snapIdx === startSlotHint && Math.abs(v0) >= 0.2) {
+      // v0 < 0 (finger moved left) -> next spine (+1); v0 > 0 (finger moved right) -> previous spine (-1)
+      snapIdx = Math.max(0, Math.min(books.length - 1, startSlotHint + (v0 < 0 ? 1 : -1)));
+    }
+    const destX = targetXForSlot(snapIdx);
+    const startX0 = shelfX;
+    const totalDelta = destX - startX0;
+    shelfTargetX = destX;
+
+    if (Math.abs(totalDelta) < 0.5) {
+      setShelfX(destX, true);
+      return;
+    }
+
+    const t0 = performance.now();
+    const stepGlide = (nowTs) => {
+      const elapsed = Math.max(0, nowTs - t0);
+      const decay = Math.pow(DECEL_RATE, elapsed);
+      const x = destX - totalDelta * decay;
+      const rem = destX - x;
+      shelfVel = rem * NEG_LN_DECEL;
+
+      if (Math.abs(rem) < 0.35 || elapsed > 2600) {
+        shelfAnimRaf = 0;
+        shelfVel = 0;
+        setShelfX(destX, true);
+      } else {
+        setShelfX(x);
+        shelfAnimRaf = requestAnimationFrame(stepGlide);
+      }
+    };
+
+    shelfVel = totalDelta * NEG_LN_DECEL;
+    shelfAnimRaf = requestAnimationFrame(stepGlide);
   }
 
   function centerOn(i, instant) {
@@ -444,35 +652,53 @@
     const clamped = Math.max(0, Math.min(slots.length - 1, i));
     const dest = targetXForSlot(clamped);
     if (instant || reduceMotion) {
-      cancelAnimationFrame(shelfAnimRaf);
-      shelfAnimRaf = 0;
-      shelf.classList.remove("dragging");
+      stopShelfAnimation();
+      shelfTargetX = dest;
       setShelfX(dest, true);
     } else {
-      animateShelfTo(dest, 280);
+      springShelfTo(dest, 0, 15.5);
     }
   }
 
   function fan(silentHaptic = false) {
     if (!slots.length || !slotCenters.length) return;
-    const w = shelf.clientWidth || innerWidth;
-    const mid = focusLocalX();
+    const w = cachedShelfWidth || 390;
+    const mid = cachedFocusX || w / 2;
     const denom = Math.max(220, w * 0.42);
     let best = 0;
     let bestD = Infinity;
     for (let i = 0; i < slots.length; i++) {
       const off = shelfX + slotCenters[i] - mid;
-      const c = Math.max(-1.6, Math.min(1.6, off / denom));
-      const ang = -c * 32;
-      const z = -Math.abs(c) * 70;
-      const lift = Math.abs(off) < 26 ? -14 : 0;
-      const btn = slots[i].firstElementChild;
-      btn.style.transform = `translate3d(0, ${lift}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
-      slots[i].style.zIndex = String(100 - Math.round(Math.abs(c) * 40));
       const d = Math.abs(off);
       if (d < bestD) {
         bestD = d;
         best = i;
+      }
+      const rawN = off / denom;
+      // Skip redundant style writes for far off-screen spines already parked at ±1.6
+      if (d > denom * 1.65) {
+        const parkKey = off < 0 ? 1 : 2;
+        if (slotParked[i] === parkKey) continue;
+        slotParked[i] = parkKey;
+        const c = off < 0 ? -1.6 : 1.6;
+        slotBtns[i].style.transform = `translate3d(0, 0px, -112px) rotateY(${(-c * 32).toFixed(2)}deg)`;
+        if (slotLastZ[i] !== 36) {
+          slotLastZ[i] = 36;
+          slots[i].style.zIndex = "36";
+        }
+        continue;
+      }
+      slotParked[i] = 0;
+      const c = Math.max(-1.6, Math.min(1.6, rawN));
+      const ang = -c * 32;
+      const z = -Math.abs(c) * 70;
+      // Smooth C1 cosine bell lift around center — zero step jump, no CSS transition needed
+      const lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
+      slotBtns[i].style.transform = `translate3d(0, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+      const zIdx = 100 - Math.round(Math.abs(c) * 40);
+      if (slotLastZ[i] !== zIdx) {
+        slotLastZ[i] = zIdx;
+        slots[i].style.zIndex = String(zIdx);
       }
     }
     if (best !== current) {
@@ -512,21 +738,38 @@
     shelfGesturesWired = true;
 
     let wheelSnapTimer = 0;
+    let wheelUnconstrainedX = null;
     shelf.addEventListener("wheel", (e) => {
       if (!slotCenters.length) return;
-      cancelAnimationFrame(shelfAnimRaf);
+      stopShelfAnimation();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       e.preventDefault();
-      shelf.classList.add("dragging");
       const maxX = targetXForSlot(0);
-      const minX = targetXForSlot(slots.length - 1);
-      const nextX = Math.max(minX, Math.min(maxX, shelfX - delta));
+      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const dim = cachedShelfWidth || 390;
+
+      if (wheelUnconstrainedX === null) {
+        wheelUnconstrainedX =
+          shelfX > maxX
+            ? maxX + invRubberBand(shelfX - maxX, dim)
+            : shelfX < minX
+              ? minX - invRubberBand(minX - shelfX, dim)
+              : shelfX;
+      }
+      wheelUnconstrainedX -= delta;
+      const nextX =
+        wheelUnconstrainedX > maxX
+          ? maxX + rubberBand(wheelUnconstrainedX - maxX, dim)
+          : wheelUnconstrainedX < minX
+            ? minX - rubberBand(minX - wheelUnconstrainedX, dim)
+            : wheelUnconstrainedX;
       setShelfX(nextX);
+
       clearTimeout(wheelSnapTimer);
       wheelSnapTimer = setTimeout(() => {
-        shelf.classList.remove("dragging");
-        if (current >= 0) centerOn(current);
-      }, 140);
+        wheelUnconstrainedX = null;
+        startShelfMomentum(0, current);
+      }, 115);
     }, { passive: false });
 
     shelf.addEventListener("keydown", (e) => {
@@ -553,7 +796,7 @@
     let startY = 0;
     let lastX = 0;
     let lastY = 0;
-    let startShelfX = 0;
+    let startUnconstrainedX = 0;
     let startSlot = 0;
     let axis = ""; // "" | "x" | "y"
     let samples = [];
@@ -561,19 +804,31 @@
     shelf.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       if (!slotCenters.length) measureSlots();
-      const wasAnimating = shelfAnimRaf !== 0;
-      cancelAnimationFrame(shelfAnimRaf);
-      shelfAnimRaf = 0;
+
+      // Tap-to-stop: catch moving momentum/bounce immediately without opening any spine
+      const wasMoving = isShelfMovingNow();
+      stopShelfAnimation();
+      if (wasMoving) {
+        caughtMovingShelf = true;
+        lastShelfCatchAt = performance.now();
+      }
+
+      const maxX = targetXForSlot(0);
+      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const dim = cachedShelfWidth || 390;
 
       pId = e.pointerId;
       startX = lastX = e.clientX;
       startY = lastY = e.clientY;
-      startShelfX = shelfX;
-      startSlot = nearestSlotAt(shelfX, slots.length - 1);
+      // Invert rubber-band if caught while stretched so continuing drag has 0px jump
+      startUnconstrainedX =
+        shelfX > maxX
+          ? maxX + invRubberBand(shelfX - maxX, dim)
+          : shelfX < minX
+            ? minX - invRubberBand(minX - shelfX, dim)
+            : shelfX;
+      startSlot = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
       axis = "";
-      if (wasAnimating) {
-        shelfDidDrag = true;
-      }
       samples = [{ x: e.clientX, t: performance.now() }];
     });
 
@@ -605,7 +860,8 @@
           axis = "y";
           pId = null;
           shelfDidDrag = false;
-          centerOn(nearestSlotAt(shelfX, Math.max(0, books.length - 1)));
+          caughtMovingShelf = false;
+          startShelfMomentum(0, current);
           return;
         }
         if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
@@ -621,13 +877,15 @@
       if (axis !== "x") return;
 
       const maxX = targetXForSlot(0);
-      const minX = targetXForSlot(slots.length - 1);
-      const rawX = startShelfX + dx;
+      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const dim = cachedShelfWidth || 390;
+      const rawX = startUnconstrainedX + dx;
+      // 1:1 finger tracking inside bounds; Apple f(x) = (1 - 1/(x*c/d + 1))*d rubber-band outside bounds
       const nextX =
         rawX > maxX
-          ? maxX + (rawX - maxX) * 0.28
+          ? maxX + rubberBand(rawX - maxX, dim)
           : rawX < minX
-            ? minX + (rawX - minX) * 0.28
+            ? minX - rubberBand(minX - rawX, dim)
             : rawX;
       setShelfX(nextX);
 
@@ -641,7 +899,7 @@
         }
       }
       samples.push({ x: lastX, t });
-      while (samples.length > 1 && t - samples[0].t > 90) {
+      while (samples.length > 1 && t - samples[0].t > 95) {
         samples.shift();
       }
     });
@@ -649,25 +907,30 @@
     const finishShelfDrag = (e) => {
       if (e.pointerId !== pId) return;
       const wasX = axis === "x";
+      const wasCatch = caughtMovingShelf;
       pId = null;
       axis = "";
+      shelf.classList.remove("dragging");
 
       if (!wasX) {
-        if (shelfDidDrag) {
-          shelfDidDrag = false;
-          centerOn(nearestSlotAt(shelfX, Math.max(0, books.length - 1)));
+        if (wasCatch) {
+          lastShelfCatchAt = performance.now();
+          setTimeout(() => { caughtMovingShelf = false; }, 120);
+          startShelfMomentum(0, current);
         }
+        shelfDidDrag = false;
         return;
       }
 
       lastShelfDragAt = performance.now();
-      setTimeout(() => { shelfDidDrag = false; }, 80);
+      setTimeout(() => {
+        shelfDidDrag = false;
+        caughtMovingShelf = false;
+      }, 90);
 
-      // On pointercancel (e.g. iOS system gesture), clientX is 0 — NEVER read velocity or e.clientX;
-      // settle cleanly to the spine closest to center right now.
+      // On pointercancel (e.g. iOS system gesture), clientX is 0 — settle cleanly with zero velocity
       if (e.type === "pointercancel") {
-        const safeIdx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
-        animateShelfTo(targetXForSlot(safeIdx), 240);
+        startShelfMomentum(0, current);
         return;
       }
 
@@ -676,42 +939,25 @@
       }
 
       const tNow = performance.now();
-      while (samples.length > 0 && tNow - samples[0].t > 90) {
+      while (samples.length > 0 && tNow - samples[0].t > 95) {
         samples.shift();
       }
 
-      // Finger velocity vx (px/ms): negative = finger moved LEFT (towards next books on right);
-      // positive = finger moved RIGHT (towards previous books on left).
+      // Compute velocity from last ~50–100ms of pointer samples (px/ms)
       let vx = 0;
       if (samples.length >= 1) {
         const dt = tNow - samples[0].t;
-        if (dt >= 8 && dt <= 110) {
+        if (dt >= 6 && dt <= 115) {
           vx = (lastX - samples[0].x) / dt;
         }
       }
 
       const dx = lastX - startX;
-      const allowGhost =
-        (startSlot >= books.length - 1 && (dx < -20 || vx < -0.25)) ||
-        shelfX < targetXForSlot(Math.max(0, books.length - 1)) - 35;
-      const maxSlot = allowGhost ? slots.length - 1 : Math.max(0, books.length - 1);
-      const posSlot = nearestSlotAt(shelfX, maxSlot);
-
-      let targetIdx = posSlot;
-      const reversedBeforeLift = Math.abs(dx) > 16 && vx !== 0 && Math.sign(vx) !== Math.sign(dx);
-
-      if (!reduceMotion && !reversedBeforeLift && Math.abs(vx) >= 0.25) {
-        // Finger left (vx < 0) advances index (+1); finger right (vx > 0) decrements index (-1)
-        const stepDir = vx < 0 ? 1 : -1;
-        const absV = Math.abs(vx);
-        const desiredSteps = absV < 0.75 ? 1 : absV < 1.45 ? 2 : 3;
-        const movedInDir = (posSlot - startSlot) * stepDir;
-        const remaining = movedInDir >= desiredSteps ? 0 : desiredSteps - Math.max(0, movedInDir);
-        targetIdx = Math.max(0, Math.min(maxSlot, posSlot + stepDir * remaining));
+      if (Math.abs(dx) > 16 && vx !== 0 && Math.sign(vx) !== Math.sign(dx)) {
+        vx = 0;
       }
 
-      const dur = Math.min(360, Math.max(190, Math.round(210 + Math.abs(vx) * 60)));
-      animateShelfTo(targetXForSlot(targetIdx), dur);
+      startShelfMomentum(vx, startSlot);
     };
 
     shelf.addEventListener("pointerup", finishShelfDrag);
@@ -769,7 +1015,47 @@
     if (swipePeekRight) { swipePeekRight.hidden = true; swipePeekRight.style.opacity = "0"; }
   }
 
+  function stopDetailSpring() {
+    if (detailSpringRaf) {
+      cancelAnimationFrame(detailSpringRaf);
+      detailSpringRaf = 0;
+    }
+  }
+
+  /**
+   * Critically-damped spring settle for open-book horizontal swipe (zero oscillation).
+   */
+  function springDetailGridFrom(u0, initVelPxPerMs = 0, omega = 17) {
+    stopDetailSpring();
+    if (reduceMotion || (Math.abs(u0) < 0.5 && Math.abs(initVelPxPerMs) < 0.02)) {
+      detailGrid.style.transform = "";
+      detailGrid.style.opacity = "";
+      return;
+    }
+    const v0s = initVelPxPerMs * 1000;
+    const t0 = performance.now();
+    const step = (nowTs) => {
+      const ts = Math.min(2, Math.max(0, (nowTs - t0) / 1000));
+      const expTerm = Math.exp(-omega * ts);
+      const c2 = v0s + omega * u0;
+      const u = (u0 + c2 * ts) * expTerm;
+      const vs = (v0s - omega * c2 * ts) * expTerm;
+      if (Math.abs(u) < 0.35 && Math.abs(vs) < 8) {
+        detailSpringRaf = 0;
+        detailGrid.style.transform = "";
+        detailGrid.style.opacity = "";
+      } else {
+        detailGrid.style.transform = `translate3d(${u.toFixed(2)}px, 0, 0)`;
+        detailGrid.style.opacity = "";
+        detailSpringRaf = requestAnimationFrame(step);
+      }
+    };
+    detailGrid.style.transform = `translate3d(${u0.toFixed(2)}px, 0, 0)`;
+    detailSpringRaf = requestAnimationFrame(step);
+  }
+
   function resetDetailGestureStyles() {
+    stopDetailSpring();
     detail.classList.remove("gesturing");
     detail.style.transform = "";
     detail.style.borderRadius = "";
@@ -857,8 +1143,12 @@
       } else {
         detail.classList.remove("fallback-open");
         detail.classList.add("open");
-        if (opts.swap) flipCover(null, opts.dir);
+        if (opts.swap && !opts.springFrom) flipCover(null, opts.dir);
       }
+    }
+
+    if (opts.springFrom) {
+      springDetailGridFrom(opts.springFrom.u0, opts.springFrom.v0, 17);
     }
 
     markBookOpened(b.id);
@@ -1671,6 +1961,11 @@
         cancelAnim = null;
         resetDetailGestureStyles();
       }
+      if (detailSpringRaf) {
+        stopDetailSpring();
+        detailGrid.style.transform = "";
+        detailGrid.style.opacity = "";
+      }
 
       // Multi-touch cancels single-pointer book gesture cleanly
       if (gId !== null && e.pointerId !== gId) {
@@ -1817,11 +2112,13 @@
         const hasNext = openIdx < books.length - 1;
         const hasPrev = openIdx > 0;
         const canMove = (dx < 0 && hasNext) || (dx > 0 && hasPrev);
-        // 1:1 finger tracking when neighbor exists; strong rubber-band at shelf ends
-        const tx = canMove ? dx : dx * 0.18;
+        // 1:1 finger tracking when neighbor exists; Apple 0.55 rubber-band at shelf ends
+        const tx = canMove
+          ? dx
+          : Math.sign(dx) * rubberBand(Math.abs(dx), Math.max(240, innerWidth * 0.5));
         lastTx = tx;
         const op = canMove
-          ? 1 - Math.min(0.22, (Math.abs(dx) / Math.max(320, innerWidth)) * 0.28)
+          ? 1 - Math.min(0.18, (Math.abs(dx) / Math.max(320, innerWidth)) * 0.22)
           : 1;
         detailGrid.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0)`;
         detailGrid.style.opacity = String(op.toFixed(3));
@@ -1961,33 +2258,44 @@
 
         if (!isCancel && books.length > 1) {
           const commitDist = Math.min(95, innerWidth * 0.22);
-          // Drag LEFT (dx < 0) -> NEXT book (+1, strictly at most 1 book, no wrap-around)
+          // Drag LEFT (dx < 0) -> NEXT book (+1, strictly at most 1 book, spring-settled)
           if (
             openIdx < books.length - 1 &&
             ((dx <= -commitDist && vx <= 0.08) || (dx <= -26 && vx <= -0.32))
           ) {
             haptic("tick");
+            const startOffset = Math.max(56, Math.min(innerWidth * 0.7, innerWidth + fromTx));
             centerOn(openIdx + 1, true);
-            open(openIdx + 1, null, { swap: true, skipVT: true, dir: 1, keepFocus: true });
+            open(openIdx + 1, null, {
+              swap: true,
+              skipVT: true,
+              dir: 1,
+              keepFocus: true,
+              springFrom: { u0: startOffset, v0: Math.min(0, vx) }
+            });
             return;
           }
-          // Drag RIGHT (dx > 0) -> PREVIOUS book (-1, strictly at most 1 book, no wrap-around)
+          // Drag RIGHT (dx > 0) -> PREVIOUS book (-1, strictly at most 1 book, spring-settled)
           if (
             openIdx > 0 &&
             ((dx >= commitDist && vx >= -0.08) || (dx >= 26 && vx >= 0.32))
           ) {
             haptic("tick");
+            const startOffset = -Math.max(56, Math.min(innerWidth * 0.7, innerWidth - fromTx));
             centerOn(openIdx - 1, true);
-            open(openIdx - 1, null, { swap: true, skipVT: true, dir: -1, keepFocus: true });
+            open(openIdx - 1, null, {
+              swap: true,
+              skipVT: true,
+              dir: -1,
+              keepFocus: true,
+              springFrom: { u0: startOffset, v0: Math.max(0, vx) }
+            });
             return;
           }
         }
 
-        if (!reduceMotion && Math.abs(fromTx) > 1) {
-          detailGrid.animate(
-            [{ transform: `translate3d(${fromTx.toFixed(1)}px, 0, 0)` }, { transform: "none" }],
-            { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" }
-          );
+        if (Math.abs(fromTx) > 0.5) {
+          springDetailGridFrom(fromTx, vx, 16.5);
         }
       }
     };

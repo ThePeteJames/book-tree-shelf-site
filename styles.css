@@ -124,9 +124,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .shelf.dragging {
   cursor: grabbing;
 }
-.shelf.dragging .book3d {
-  transition: transform .1s linear, filter .2s;
-}
 .shelf:focus-visible { outline-offset: -6px; }
 .slot {
   flex: 0 0 auto;
@@ -139,7 +136,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   width: var(--w); height: var(--h);
   padding: 0; border: 0; background: none; cursor: pointer;
   transform-style: preserve-3d;
-  transition: transform .42s var(--ease), filter .3s;
+  transition: filter .3s;
   will-change: transform;
 }
 .book3d .face { position: absolute; top: 0; height: 100%; backface-visibility: hidden; }
