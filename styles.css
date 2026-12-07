@@ -30,6 +30,9 @@ body {
   padding-right: var(--safe-right);
 }
 body.locked { overflow: hidden; }
+body.locked .app-shell {
+  pointer-events: none;
+}
 .app-shell {
   min-height: 100%;
   display: flex;
@@ -100,33 +103,34 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* ---------- shelf ---------- */
 .shelf-wrap { position: relative; padding-top: clamp(.75rem, 3.5vh, 2.5rem); padding-bottom: max(1rem, var(--safe-bottom)); }
 .shelf {
+  position: relative;
   display: flex; align-items: flex-end;
   height: calc(var(--shelf-h) + 60px);
-  overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint;
   perspective: 1100px;
   perspective-origin: 50% 40%;
   padding-bottom: 20px;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
   touch-action: pan-y;
   cursor: grab;
 }
+.shelf-track {
+  display: flex; align-items: flex-end;
+  height: 100%;
+  will-change: transform;
+  transform-style: preserve-3d;
+}
 .shelf.dragging {
-  scroll-snap-type: none;
   cursor: grabbing;
 }
 .shelf.dragging .book3d {
-  transition: transform .12s linear, filter .2s;
+  transition: transform .1s linear, filter .2s;
 }
-.shelf::-webkit-scrollbar { display: none; }
 .shelf:focus-visible { outline-offset: -6px; }
-.shelf .pad { flex: 0 0 calc(50vw - 30px); pointer-events: none; }
 .slot {
   flex: 0 0 auto;
   margin: 0 clamp(10px, 1.6vw, 22px);
-  scroll-snap-align: center;
   position: relative;
 }
 .book3d {
@@ -237,14 +241,16 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   position: fixed; inset: 0; z-index: 50;
   background: var(--bg); color: var(--fg);
   overflow: hidden;
-  clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%));
-  transition: clip-path .68s var(--ease);
-  will-change: transform, clip-path;
+  opacity: 0;
+  transition: opacity .24s ease;
+  will-change: transform, opacity;
 }
-.detail.open { clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%)); }
-.detail.vt-active { clip-path: none !important; transition: none !important; }
+.detail.open {
+  opacity: 1;
+}
+.detail.vt-active { opacity: 1 !important; transition: none !important; }
 .detail.gesturing {
-  clip-path: none !important;
+  opacity: 1 !important;
   transition: none !important;
   box-shadow: -18px 0 44px rgba(0, 0, 0, .35), 0 -12px 40px rgba(0, 0, 0, .3);
 }
@@ -254,10 +260,33 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .edge-back-zone {
   position: fixed;
   left: 0; top: 0; bottom: 0;
-  width: max(22px, calc(var(--safe-left) + 18px));
+  width: calc(var(--safe-left) + 16px);
   z-index: 12;
   touch-action: none;
 }
+
+.swipe-peek {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 15;
+  max-width: 150px;
+  padding: .45rem .75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--fg) 24%, transparent);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 8px 24px rgba(0,0,0,.28);
+}
+.swipe-peek.left { left: calc(var(--safe-left) + .6rem); }
+.swipe-peek.right { right: calc(var(--safe-right) + .6rem); }
 
 .sheet-grabber {
   display: flex; justify-content: center; align-items: center;
@@ -679,6 +708,13 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 }
 
 /* ---------- View Transitions API ---------- */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none !important;
+}
 ::view-transition-group(active-book-cover) {
   animation-duration: .42s;
   animation-timing-function: cubic-bezier(.2, .8, .2, 1);

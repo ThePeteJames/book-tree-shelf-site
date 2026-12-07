@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — offline-first shell + stale-while-revalidate books & covers */
+/* Tree Book Service Worker — v3 (network-fresh shell on launch + offline fallback + SWR books/covers) */
 "use strict";
 
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 
@@ -25,6 +25,12 @@ const SHELL_PATHS = [
 ];
 
 const scoped = (rel) => new URL(rel, self.registration.scope).href;
+
+function fetchWithTimeout(req, opts = {}, ms = 1400) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(req, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
 
 async function precacheBooksAndCovers() {
   const dataCache = await caches.open(DATA_CACHE);
@@ -56,18 +62,12 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const shellCache = await caches.open(SHELL_CACHE);
-      await shellCache.addAll(SHELL_PATHS.map(scoped));
+      await shellCache.addAll(
+        SHELL_PATHS.map((p) => new Request(scoped(p), { cache: "reload" }))
+      );
       await precacheBooksAndCovers();
-
-      // Activate immediately on first visit (zero controlled clients yet),
-      // while letting subsequent SW updates wait for user confirmation toast.
-      const controlled = await self.clients.matchAll({
-        type: "window",
-        includeUncontrolled: false
-      });
-      if (controlled.length === 0) {
-        await self.skipWaiting();
-      }
+      // Activate immediately so Home Screen PWA picks up fixes on next launch
+      await self.skipWaiting();
     })()
   );
 });
@@ -76,12 +76,20 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await Promise.all(
-        names
-          .filter((n) => n.startsWith("tree-book-") && n !== SHELL_CACHE && n !== DATA_CACHE)
-          .map((n) => caches.delete(n))
+      const stale = names.filter(
+        (n) => n.startsWith("tree-book-") && n !== SHELL_CACHE && n !== DATA_CACHE
       );
+      const wasUpgrade = stale.length > 0;
+      await Promise.all(stale.map((n) => caches.delete(n)));
       await self.clients.claim();
+
+      if (wasUpgrade) {
+        const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        for (const client of clients) {
+          client.postMessage({ type: "SW_UPDATED", version: VERSION });
+          client.postMessage({ type: "BOOKS_UPDATED" });
+        }
+      }
     })()
   );
 });
@@ -151,35 +159,57 @@ self.addEventListener("fetch", (event) => {
 
   const relPath = request.url.slice(scopeUrl.length).split("?")[0].split("#")[0];
 
-  // 1. Navigation requests: offline-first app shell
+  // 1. Navigation requests: network-first (1.4s timeout) -> instant offline shell fallback
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
         const shellCache = await caches.open(SHELL_CACHE);
-        const cached =
+        try {
+          const fresh = await fetchWithTimeout(scoped("index.html"), { cache: "no-cache" }, 1400);
+          if (fresh && fresh.ok) {
+            await shellCache.put(scoped("./"), fresh.clone());
+            await shellCache.put(scoped("index.html"), fresh.clone());
+            return fresh;
+          }
+        } catch {
+          const cls = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+          for (const c of cls) c.postMessage({ type: "NETWORK_OFFLINE" });
+        }
+        return (
           (await shellCache.match(scoped("./"))) ||
-          (await shellCache.match(scoped("index.html")));
-        const refresh = fetch(scoped("index.html"), { cache: "no-store" })
-          .then(async (res) => {
-            if (res && res.ok) {
-              await shellCache.put(scoped("./"), res.clone());
-              await shellCache.put(scoped("index.html"), res.clone());
-            }
-            return res;
-          })
-          .catch(async () => {
-            const cls = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-            for (const c of cls) c.postMessage({ type: "NETWORK_OFFLINE" });
-            return null;
-          });
-        event.waitUntil(refresh);
-        return cached || (await refresh) || Response.error();
+          (await shellCache.match(scoped("index.html"))) ||
+          Response.error()
+        );
       })()
     );
     return;
   }
 
-  // 2. books.json: stale-while-revalidate + diff notification
+  // 2. Core code assets (app.js, styles.css, manifest.webmanifest): network-first with fast cache fallback
+  if (relPath === "app.js" || relPath === "styles.css" || relPath === "manifest.webmanifest") {
+    event.respondWith(
+      (async () => {
+        const shellCache = await caches.open(SHELL_CACHE);
+        try {
+          const fresh = await fetchWithTimeout(request, { cache: "no-cache" }, 1400);
+          if (fresh && fresh.ok) {
+            await shellCache.put(scoped(relPath), fresh.clone());
+            return fresh;
+          }
+        } catch {
+          // Offline or slow connection: serve cached copy
+        }
+        return (
+          (await shellCache.match(scoped(relPath))) ||
+          (await shellCache.match(request, { ignoreSearch: true })) ||
+          Response.error()
+        );
+      })()
+    );
+    return;
+  }
+
+  // 3. books.json: stale-while-revalidate + diff notification
   if (relPath === "books.json") {
     event.respondWith(
       (async () => {
@@ -198,7 +228,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Covers & screenshots: stale-while-revalidate
+  // 4. Covers & screenshots: stale-while-revalidate
   if (relPath.startsWith("covers/") || relPath.startsWith("screenshots/")) {
     event.respondWith(
       (async () => {
@@ -217,7 +247,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 4. App shell static assets: cache-first with network fallback
+  // 5. Icons & static assets: cache-first with network fallback
   event.respondWith(
     (async () => {
       const shellCache = await caches.open(SHELL_CACHE);

@@ -25,13 +25,18 @@
 
   let books = [];
   let slots = [];
+  let slotCenters = [];
+  let shelfTrack = null;
+  let shelfX = 0;
   let current = -1;
   let openIdx = -1;
   let activeBranch = 0;
   let leavesOpen = false;
   let lastFocus = null;
   let shelfDidDrag = false;
+  let lastShelfDragAt = 0;
   let shelfAnimRaf = 0;
+  let activeSWReg = null;
 
   /* ------------------------ Platform detection ------------------------ */
   const isIOS = () =>
@@ -261,9 +266,13 @@
     .then((r) => r.json())
     .then((data) => {
       books = data.books || [];
-      buildShelf();
+      buildShelf({ skipAutoCenter: true });
       updateAppBadge();
       handleLaunchParams();
+      const parsed = parseHash();
+      const routeIdx = parsed ? books.findIndex((b) => b.id === parsed.id) : -1;
+      const startIdx = routeIdx >= 0 ? routeIdx : Math.max(0, Math.floor((books.length - 1) / 2));
+      centerOn(startIdx, true);
       route();
     })
     .catch((err) => {
@@ -272,10 +281,11 @@
     });
 
   /* --------------------------- Bookshelf ------------------------------ */
-  function buildShelf() {
+  function buildShelf(opts = {}) {
     shelf.innerHTML = "";
-    const frag = document.createDocumentFragment();
-    frag.appendChild(Object.assign(document.createElement("div"), { className: "pad" }));
+    const track = document.createElement("div");
+    track.className = "shelf-track";
+    track.id = "shelf-track";
 
     books.forEach((b, i) => {
       const s = b.spine || {};
@@ -297,10 +307,10 @@
           <span class="face top-face"></span>
         </button>`;
       slot.querySelector("button").addEventListener("click", (e) => {
-        if (shelfDidDrag) return;
+        if (shelfDidDrag || performance.now() - lastShelfDragAt < 240) return;
         open(i, e.currentTarget);
       });
-      frag.appendChild(slot);
+      track.appendChild(slot);
     });
 
     const ghost = document.createElement("div");
@@ -309,23 +319,23 @@
     ghost.innerHTML = `<button class="book3d" type="button" style="--w:46px" aria-label="Next book: ask the Books bot to run the book tree on another book">
         <span class="face spine-face" aria-hidden="true"><span class="plus">+</span><span class="spine-author">next book</span></span></button>`;
     ghost.querySelector("button").addEventListener("click", () => {
-      if (shelfDidDrag) return;
+      if (shelfDidDrag || performance.now() - lastShelfDragAt < 240) return;
       centerOn(books.length);
     });
-    frag.appendChild(ghost);
-    frag.appendChild(Object.assign(document.createElement("div"), { className: "pad" }));
-    shelf.appendChild(frag);
-    slots = $$(".slot", shelf);
+    track.appendChild(ghost);
+    shelf.appendChild(track);
+    shelfTrack = track;
+    slots = $$(".slot", track);
 
     sizeSpines();
-    layoutPads();
+    measureSlots();
+    layoutDualScreenLabels();
     refreshShelfProgressUI();
 
-    const initialIdx = Math.max(0, Math.floor((books.length - 1) / 2));
-    requestAnimationFrame(() => {
-      centerOn(initialIdx, true);
-      fan(true);
-    });
+    if (!opts.skipAutoCenter) {
+      const keep = current >= 0 && current < slots.length ? current : Math.max(0, Math.floor((books.length - 1) / 2));
+      centerOn(keep, true);
+    }
   }
 
   function sizeSpines() {
@@ -337,28 +347,23 @@
     );
   }
 
+  function measureSlots() {
+    slotCenters = slots.map((slot) => slot.offsetLeft + slot.offsetWidth / 2);
+  }
+
   const firstSentence = (t) => (t.match(/^.+?[.!?](\s|$)/) || [t])[0].trim();
   const lastName = (n) => n.split(/\s+(?:with|and|&)\s+/i)[0].trim().replace(/,.*$/, "").split(/\s+/).slice(-1)[0];
 
-  function focusX() {
-    const sr = shelf.getBoundingClientRect();
+  function focusLocalX() {
     const segs = window.viewport && window.viewport.segments;
     if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x - (segs[0].x + segs[0].width) > 0) {
-      return segs[1].x + segs[1].width / 2;
+      const sr = shelf.getBoundingClientRect();
+      return segs[1].x + segs[1].width / 2 - sr.left;
     }
-    return sr.left + sr.width / 2;
+    return (shelf.clientWidth || innerWidth) / 2;
   }
 
-  function layoutPads() {
-    const pads = $$(".pad", shelf);
-    const sr = shelf.getBoundingClientRect();
-    const fx = focusX() - sr.left;
-    shelf.style.scrollPaddingLeft = Math.max(0, 2 * fx - sr.width) + "px";
-    shelf.style.scrollPaddingRight = Math.max(0, sr.width - 2 * fx) + "px";
-    if (pads.length === 2) {
-      pads[0].style.flexBasis = Math.max(0, fx - 30) + "px";
-      pads[1].style.flexBasis = Math.max(0, sr.width - fx - 30) + "px";
-    }
+  function layoutDualScreenLabels() {
     const foot = $(".shelf-foot");
     [now, foot].forEach((el) => {
       if (!el) return;
@@ -375,22 +380,43 @@
     }
   }
 
-  function slotScrollTarget(i) {
-    const slot = slots[i];
-    if (!slot) return shelf.scrollLeft;
-    const r = slot.getBoundingClientRect();
-    return shelf.scrollLeft + (r.left + r.width / 2 - focusX());
+  function targetXForSlot(i) {
+    if (!slotCenters.length) return 0;
+    const idx = Math.max(0, Math.min(slotCenters.length - 1, i));
+    return focusLocalX() - slotCenters[idx];
   }
 
-  function animateShelfTo(targetLeft, duration = 300, onDone) {
+  function nearestSlotAt(x, maxIdx = slots.length - 1) {
+    if (!slotCenters.length) return 0;
+    const mid = focusLocalX();
+    const cap = Math.max(0, Math.min(slotCenters.length - 1, maxIdx));
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i <= cap; i++) {
+      const d = Math.abs(x + slotCenters[i] - mid);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function setShelfX(x, silentHaptic = false) {
+    shelfX = x;
+    if (shelfTrack) {
+      shelfTrack.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+    }
+    fan(silentHaptic);
+  }
+
+  function animateShelfTo(destX, duration = 280, onDone) {
     cancelAnimationFrame(shelfAnimRaf);
-    const maxScroll = Math.max(0, shelf.scrollWidth - shelf.clientWidth);
-    const dest = Math.max(0, Math.min(maxScroll, targetLeft));
-    const start = shelf.scrollLeft;
-    const delta = dest - start;
-    if (reduceMotion || Math.abs(delta) < 1 || duration <= 0) {
-      shelf.scrollLeft = dest;
-      fan();
+    const start = shelfX;
+    const delta = destX - start;
+    if (reduceMotion || Math.abs(delta) < 0.5 || duration <= 0) {
+      shelf.classList.remove("dragging");
+      setShelfX(destX);
       onDone?.();
       return;
     }
@@ -399,12 +425,13 @@
     const step = (nowTs) => {
       const p = Math.min(1, (nowTs - t0) / duration);
       const ease = 1 - Math.pow(1 - p, 3);
-      shelf.scrollLeft = start + delta * ease;
-      fan();
+      setShelfX(start + delta * ease);
       if (p < 1) {
         shelfAnimRaf = requestAnimationFrame(step);
       } else {
+        shelfAnimRaf = 0;
         shelf.classList.remove("dragging");
+        setShelfX(destX, true);
         onDone?.();
       }
     };
@@ -412,40 +439,42 @@
   }
 
   function centerOn(i, instant) {
-    if (!slots[i]) return;
-    const target = slotScrollTarget(i);
+    if (!slots.length) return;
+    if (!slotCenters.length) measureSlots();
+    const clamped = Math.max(0, Math.min(slots.length - 1, i));
+    const dest = targetXForSlot(clamped);
     if (instant || reduceMotion) {
       cancelAnimationFrame(shelfAnimRaf);
+      shelfAnimRaf = 0;
       shelf.classList.remove("dragging");
-      shelf.scrollLeft = target;
-      fan(true);
+      setShelfX(dest, true);
     } else {
-      animateShelfTo(target, 320);
+      animateShelfTo(dest, 280);
     }
   }
 
   function fan(silentHaptic = false) {
-    if (!slots.length) return;
-    const sr = shelf.getBoundingClientRect();
-    const mid = focusX();
+    if (!slots.length || !slotCenters.length) return;
+    const w = shelf.clientWidth || innerWidth;
+    const mid = focusLocalX();
+    const denom = Math.max(220, w * 0.42);
     let best = 0;
     let bestD = Infinity;
-    slots.forEach((slot, i) => {
-      const r = slot.getBoundingClientRect();
-      const off = r.left + r.width / 2 - mid;
-      const n = off / Math.max(220, sr.width * 0.42);
-      const c = Math.max(-1.6, Math.min(1.6, n));
+    for (let i = 0; i < slots.length; i++) {
+      const off = shelfX + slotCenters[i] - mid;
+      const c = Math.max(-1.6, Math.min(1.6, off / denom));
       const ang = -c * 32;
       const z = -Math.abs(c) * 70;
-      const lift = Math.abs(off) < 30 ? -14 : 0;
-      const btn = slot.firstElementChild;
-      btn.style.transform = `translate3d(0, ${lift}px, ${z}px) rotateY(${ang}deg)`;
-      slot.style.zIndex = String(100 - Math.round(Math.abs(c) * 40));
-      if (Math.abs(off) < bestD) {
-        bestD = Math.abs(off);
+      const lift = Math.abs(off) < 26 ? -14 : 0;
+      const btn = slots[i].firstElementChild;
+      btn.style.transform = `translate3d(0, ${lift}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+      slots[i].style.zIndex = String(100 - Math.round(Math.abs(c) * 40));
+      const d = Math.abs(off);
+      if (d < bestD) {
+        bestD = d;
         best = i;
       }
-    });
+    }
     if (best !== current) {
       const hadPrev = current >= 0;
       current = best;
@@ -477,22 +506,22 @@
   }
 
   /* -------------- Shelf Pointer Gestures, Momentum & Snap ------------- */
+  let shelfGesturesWired = false;
   function wireShelfGestures() {
-    let raf = 0;
-    shelf.addEventListener("scroll", () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => fan());
-    }, { passive: true });
+    if (shelfGesturesWired) return;
+    shelfGesturesWired = true;
 
     let wheelSnapTimer = 0;
     shelf.addEventListener("wheel", (e) => {
+      if (!slotCenters.length) return;
       cancelAnimationFrame(shelfAnimRaf);
-      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        shelf.classList.add("dragging");
-        shelf.scrollLeft += delta;
-        e.preventDefault();
-      }
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      e.preventDefault();
+      shelf.classList.add("dragging");
+      const maxX = targetXForSlot(0);
+      const minX = targetXForSlot(slots.length - 1);
+      const nextX = Math.max(minX, Math.min(maxX, shelfX - delta));
+      setShelfX(nextX);
       clearTimeout(wheelSnapTimer);
       wheelSnapTimer = setTimeout(() => {
         shelf.classList.remove("dragging");
@@ -522,34 +551,65 @@
     let pId = null;
     let startX = 0;
     let startY = 0;
-    let startScroll = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let startShelfX = 0;
     let startSlot = 0;
-    let dragging = false;
+    let axis = ""; // "" | "x" | "y"
     let samples = [];
 
     shelf.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (!slotCenters.length) measureSlots();
+      const wasAnimating = shelfAnimRaf !== 0;
       cancelAnimationFrame(shelfAnimRaf);
+      shelfAnimRaf = 0;
+
       pId = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      startScroll = shelf.scrollLeft;
-      startSlot = current;
-      dragging = false;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+      startShelfX = shelfX;
+      startSlot = nearestSlotAt(shelfX, slots.length - 1);
+      axis = "";
+      if (wasAnimating) {
+        shelfDidDrag = true;
+      }
       samples = [{ x: e.clientX, t: performance.now() }];
     });
 
+    // Explicitly lock horizontal touch drag on iOS WebKit so UIScrollView never steals or cancels it
+    shelf.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 1) return;
+      if (axis === "x") {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (axis === "" && pId !== null) {
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }
+    }, { passive: false });
+
     shelf.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pId) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (!dragging) {
-        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const dx = lastX - startX;
+      const dy = lastY - startY;
+
+      if (axis === "") {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+          axis = "y";
           pId = null;
+          shelfDidDrag = false;
+          centerOn(nearestSlotAt(shelfX, Math.max(0, books.length - 1)));
           return;
         }
-        if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) {
-          dragging = true;
+        if (Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
+          axis = "x";
           shelfDidDrag = true;
           shelf.classList.add("dragging");
           try { shelf.setPointerCapture(e.pointerId); } catch {}
@@ -557,53 +617,101 @@
           return;
         }
       }
-      shelf.scrollLeft = startScroll - dx;
-      fan();
+
+      if (axis !== "x") return;
+
+      const maxX = targetXForSlot(0);
+      const minX = targetXForSlot(slots.length - 1);
+      const rawX = startShelfX + dx;
+      const nextX =
+        rawX > maxX
+          ? maxX + (rawX - maxX) * 0.28
+          : rawX < minX
+            ? minX + (rawX - minX) * 0.28
+            : rawX;
+      setShelfX(nextX);
+
       const t = performance.now();
-      samples.push({ x: e.clientX, t });
-      while (samples.length > 6 && t - samples[0].t > 100) samples.shift();
+      if (samples.length >= 2) {
+        const prev = samples[samples.length - 1];
+        const prevDir = prev.x - samples[samples.length - 2].x;
+        const curDir = lastX - prev.x;
+        if (Math.abs(curDir) > 4 && prevDir * curDir < 0) {
+          samples = [prev];
+        }
+      }
+      samples.push({ x: lastX, t });
+      while (samples.length > 1 && t - samples[0].t > 90) {
+        samples.shift();
+      }
     });
 
     const finishShelfDrag = (e) => {
       if (e.pointerId !== pId) return;
+      const wasX = axis === "x";
       pId = null;
-      if (!dragging) return;
-      dragging = false;
+      axis = "";
 
-      const tNow = performance.now();
-      samples.push({ x: e.clientX, t: tNow });
-      const first = samples[0];
-      const dt = Math.max(1, tNow - first.t);
-      // Scroll velocity (positive = scrolling right / next spines)
-      const vScroll = -(e.clientX - first.x) / dt;
-
-      let targetIdx = current;
-      if (!reduceMotion && Math.abs(vScroll) > 0.16) {
-        const extra = Math.max(-110, Math.min(110, vScroll * 65));
-        const projected = shelf.scrollLeft + extra;
-        const maxSlot =
-          startSlot >= books.length - 1 && vScroll > 0
-            ? slots.length - 1
-            : Math.max(0, books.length - 1);
-        let bestI = 0;
-        let bestDist = Infinity;
-        slots.forEach((_, i) => {
-          if (i > maxSlot) return;
-          const d = Math.abs(slotScrollTarget(i) - projected);
-          if (d < bestDist) {
-            bestDist = d;
-            bestI = i;
-          }
-        });
-        if (bestI === startSlot && Math.abs(vScroll) > 0.25) {
-          bestI = Math.max(0, Math.min(maxSlot, startSlot + (vScroll > 0 ? 1 : -1)));
+      if (!wasX) {
+        if (shelfDidDrag) {
+          shelfDidDrag = false;
+          centerOn(nearestSlotAt(shelfX, Math.max(0, books.length - 1)));
         }
-        targetIdx = bestI;
+        return;
       }
 
-      const dur = Math.min(420, Math.max(200, Math.round(Math.abs(vScroll) * 240)));
-      animateShelfTo(slotScrollTarget(targetIdx), dur);
-      setTimeout(() => { shelfDidDrag = false; }, 50);
+      lastShelfDragAt = performance.now();
+      setTimeout(() => { shelfDidDrag = false; }, 80);
+
+      // On pointercancel (e.g. iOS system gesture), clientX is 0 — NEVER read velocity or e.clientX;
+      // settle cleanly to the spine closest to center right now.
+      if (e.type === "pointercancel") {
+        const safeIdx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+        animateShelfTo(targetXForSlot(safeIdx), 240);
+        return;
+      }
+
+      if (Number.isFinite(e.clientX) && (e.clientX !== 0 || Math.abs(lastX) < 30)) {
+        lastX = e.clientX;
+      }
+
+      const tNow = performance.now();
+      while (samples.length > 0 && tNow - samples[0].t > 90) {
+        samples.shift();
+      }
+
+      // Finger velocity vx (px/ms): negative = finger moved LEFT (towards next books on right);
+      // positive = finger moved RIGHT (towards previous books on left).
+      let vx = 0;
+      if (samples.length >= 1) {
+        const dt = tNow - samples[0].t;
+        if (dt >= 8 && dt <= 110) {
+          vx = (lastX - samples[0].x) / dt;
+        }
+      }
+
+      const dx = lastX - startX;
+      const allowGhost =
+        (startSlot >= books.length - 1 && (dx < -20 || vx < -0.25)) ||
+        shelfX < targetXForSlot(Math.max(0, books.length - 1)) - 35;
+      const maxSlot = allowGhost ? slots.length - 1 : Math.max(0, books.length - 1);
+      const posSlot = nearestSlotAt(shelfX, maxSlot);
+
+      let targetIdx = posSlot;
+      const reversedBeforeLift = Math.abs(dx) > 16 && vx !== 0 && Math.sign(vx) !== Math.sign(dx);
+
+      if (!reduceMotion && !reversedBeforeLift && Math.abs(vx) >= 0.25) {
+        // Finger left (vx < 0) advances index (+1); finger right (vx > 0) decrements index (-1)
+        const stepDir = vx < 0 ? 1 : -1;
+        const absV = Math.abs(vx);
+        const desiredSteps = absV < 0.75 ? 1 : absV < 1.45 ? 2 : 3;
+        const movedInDir = (posSlot - startSlot) * stepDir;
+        const remaining = movedInDir >= desiredSteps ? 0 : desiredSteps - Math.max(0, movedInDir);
+        targetIdx = Math.max(0, Math.min(maxSlot, posSlot + stepDir * remaining));
+      }
+
+      const dur = Math.min(360, Math.max(190, Math.round(210 + Math.abs(vx) * 60)));
+      animateShelfTo(targetXForSlot(targetIdx), dur);
     };
 
     shelf.addEventListener("pointerup", finishShelfDrag);
@@ -611,15 +719,19 @@
   }
   wireShelfGestures();
 
-  addEventListener("resize", () => {
-    const keep = current;
-    sizeSpines();
-    layoutPads();
-    requestAnimationFrame(() => {
-      if (keep >= 0) centerOn(keep, true);
-      fan(true);
+  let resizeRaf = 0;
+  const handleViewportResize = () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      const keep = openIdx >= 0 ? openIdx : Math.max(0, current);
+      sizeSpines();
+      measureSlots();
+      layoutDualScreenLabels();
+      if (slots.length) centerOn(keep, true);
     });
-  });
+  };
+  addEventListener("resize", handleViewportResize);
+  addEventListener("orientationchange", handleViewportResize);
 
   $("#random-btn")?.addEventListener("click", () => {
     if (!books.length) return;
@@ -649,6 +761,14 @@
     return vt;
   }
 
+  const swipePeekLeft = $("#swipe-peek-left");
+  const swipePeekRight = $("#swipe-peek-right");
+
+  function hideSwipePeeks() {
+    if (swipePeekLeft) { swipePeekLeft.hidden = true; swipePeekLeft.style.opacity = "0"; }
+    if (swipePeekRight) { swipePeekRight.hidden = true; swipePeekRight.style.opacity = "0"; }
+  }
+
   function resetDetailGestureStyles() {
     detail.classList.remove("gesturing");
     detail.style.transform = "";
@@ -658,6 +778,7 @@
     appShell.style.transform = "";
     detailScrim.hidden = true;
     detailScrim.style.opacity = "0";
+    hideSwipePeeks();
   }
 
   function open(i, fromEl, opts = {}) {
@@ -687,8 +808,10 @@
         ? opts.branch
         : 0;
 
+    // Avoid WebKit's slow ~1.4s ViewTransition snapshot lock on iOS so touch swipes remain 0ms responsive
     const canVT =
       typeof document.startViewTransition === "function" &&
+      !isIOS() &&
       !reduceMotion &&
       !opts.skipVT;
 
@@ -726,14 +849,15 @@
       runViewTransition(commitDOM, () => detail.classList.remove("vt-active"));
     } else {
       commitDOM();
-      if (!opts.swap) {
+      if (!opts.swap && !opts.fromRoute) {
         detail.classList.remove("open", "fallback-open");
         void detail.offsetWidth;
         detail.classList.add("open", "fallback-open");
         flipCover(r);
       } else {
         detail.classList.remove("fallback-open");
-        flipCover(null, opts.dir);
+        detail.classList.add("open");
+        if (opts.swap) flipCover(null, opts.dir);
       }
     }
 
@@ -809,6 +933,7 @@
     const cov = $(".cover3d", detail);
     const canVT =
       typeof document.startViewTransition === "function" &&
+      !isIOS() &&
       !reduceMotion &&
       !opts.skipTransition;
 
@@ -837,7 +962,7 @@
       );
     } else if (opts.skipTransition || reduceMotion) {
       resetDetailGestureStyles();
-      detail.classList.remove("open");
+      detail.classList.remove("open", "fallback-open");
       detail.hidden = true;
       document.body.classList.remove("locked");
     } else {
@@ -845,8 +970,9 @@
       detail.classList.remove("open");
       document.body.classList.remove("locked");
       setTimeout(() => {
+        detail.classList.remove("fallback-open");
         if (openIdx < 0) detail.hidden = true;
-      }, 650);
+      }, 250);
     }
 
     if (!fromPop && location.hash) {
@@ -1029,7 +1155,7 @@
       }
     };
 
-    if (withTransition && typeof document.startViewTransition === "function" && !reduceMotion) {
+    if (withTransition && typeof document.startViewTransition === "function" && !isIOS() && !reduceMotion) {
       document.documentElement.dataset.vt = "branch";
       runViewTransition(updateDOM, () => { delete document.documentElement.dataset.vt; });
     } else {
@@ -1167,9 +1293,10 @@
         }
         e.stopPropagation();
         pulling = false;
-        const dy = e.clientY - sy;
-        const vy = dy / Math.max(1, performance.now() - t0);
-        if (dy > 58 || (dy > 22 && vy > 0.38)) {
+        const isCancel = e.type === "pointercancel";
+        const dy = isCancel ? 0 : e.clientY - sy;
+        const vy = isCancel ? 0 : dy / Math.max(1, performance.now() - t0);
+        if (!isCancel && (dy > 58 || (dy > 22 && vy > 0.38))) {
           if (!reduceMotion) {
             const anim = sheet.animate(
               [
@@ -1435,20 +1562,6 @@
         }
         return;
       }
-
-      if (pts.size === 1 && branchSwipeK >= 0) {
-        const dx = e.clientX - branchStartX;
-        const dy = e.clientY - branchStartY;
-        if (Math.hypot(dx, dy) > 22 && Math.abs(dx) < 95) {
-          const k = branchSwipeK;
-          branchSwipeK = -1;
-          suppressTreeClick = true;
-          cancelLongPress();
-          e.stopPropagation();
-          haptic("tick");
-          selectBranch(b, k, true, false, true);
-        }
-      }
     });
 
     const endTreePointer = (e) => {
@@ -1519,16 +1632,27 @@
     '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 22v-6.1A6 6 0 0 1 6 10a6 6 0 0 1 4-5.7 4 4 0 0 1 4 0A6 6 0 0 1 18 10a6 6 0 0 1-5 5.9V22z"/></svg>';
 
   /* --- Open Book Gestures: Edge-Back, Book Swipe, Sheet Pull-Down ------ */
+  let detailGesturesWired = false;
   function wireDetailGestures() {
+    if (detailGesturesWired) return;
+    detailGesturesWired = true;
+
     let gId = null;
-    let mode = ""; // "" | "edge-back" | "book-swipe" | "sheet-down"
+    let mode = ""; // "" | "edge-pending" | "edge-back" | "book-swipe" | "sheet-down"
     let sx = 0;
     let sy = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let lastTx = 0;
     let samples = [];
     let thresholdCrossed = false;
     let startedAtTop = false;
     let startedOnGrabber = false;
     let startedNoBookSwipe = false;
+    let startedInLeafOrInput = false;
+    let cancelAnim = null;
+
+    const getEdgeMax = () => Math.max(16, $("#edge-back-zone")?.offsetWidth || 16);
 
     const isAtScrollTop = (target) => {
       if (detailInner.scrollTop > 2) return false;
@@ -1537,55 +1661,85 @@
       return true;
     };
 
-    detail.addEventListener("pointerdown", (e) => {
+    document.addEventListener("pointerdown", (e) => {
       if (openIdx < 0) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      if (e.target?.closest?.(".speech-bar, .leaves-grabber")) return;
+      if (e.target?.closest?.("#ctx-backdrop:not([hidden]), .toast:not([hidden]), .speech-bar, .leaves-grabber")) return;
 
-      // Multi-touch cancels single-pointer book gesture
+      if (cancelAnim) {
+        try { cancelAnim.cancel(); } catch {}
+        cancelAnim = null;
+        resetDetailGestureStyles();
+      }
+
+      // Multi-touch cancels single-pointer book gesture cleanly
       if (gId !== null && e.pointerId !== gId) {
         cleanupPartialGesture();
         return;
       }
 
       gId = e.pointerId;
-      sx = e.clientX;
-      sy = e.clientY;
-      mode = e.target?.id === "edge-back-zone" ? "edge-pending" : "";
+      sx = lastX = e.clientX;
+      sy = lastY = e.clientY;
+      lastTx = 0;
+      const edgeMax = getEdgeMax();
+      mode = e.target?.id === "edge-back-zone" || sx <= edgeMax ? "edge-pending" : "";
       thresholdCrossed = false;
       startedOnGrabber = Boolean(e.target?.closest?.("#sheet-grabber, #detail-bar"));
       startedNoBookSwipe = Boolean(e.target?.closest?.("[data-no-book-swipe], textarea, input"));
+      startedInLeafOrInput = Boolean(e.target?.closest?.(".leaves-sheet:not([hidden]), textarea, input"));
       startedAtTop = isAtScrollTop(e.target);
       samples = [{ x: sx, y: sy, t: performance.now() }];
     });
 
-    // Guard touch overscroll ONLY when actively pulling down at scrollTop === 0
-    detail.addEventListener("touchmove", (e) => {
+    // Prevent iOS WebKit UIScrollView from hijacking active horizontal book swipes, edge-back, or top pull-down
+    document.addEventListener("touchmove", (e) => {
       if (openIdx < 0 || e.touches.length !== 1) return;
-      if (mode === "sheet-down" || mode === "edge-back") {
+      if (mode === "sheet-down" || mode === "edge-back" || mode === "book-swipe") {
         if (e.cancelable) e.preventDefault();
         return;
       }
-      if (!mode && startedAtTop && !e.target?.closest?.(".leaves-sheet:not([hidden]), textarea, input")) {
-        const dy = e.touches[0].clientY - sy;
+      if (gId !== null && (!mode || mode === "edge-pending")) {
         const dx = e.touches[0].clientX - sx;
-        if (dy > 9 && dy > Math.abs(dx) * 1.25 && detailInner.scrollTop <= 0) {
+        const dy = e.touches[0].clientY - sy;
+        if (mode === "edge-pending" && dx > 7 && dx > Math.abs(dy)) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (!startedNoBookSwipe && sx > getEdgeMax() && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (startedAtTop && !startedInLeafOrInput && dy > 9 && dy > Math.abs(dx) * 1.25 && detailInner.scrollTop <= 0) {
           if (e.cancelable) e.preventDefault();
         }
       }
     }, { passive: false });
 
-    detail.addEventListener("pointermove", (e) => {
+    document.addEventListener("pointermove", (e) => {
       if (e.pointerId !== gId || openIdx < 0) return;
-      const dx = e.clientX - sx;
-      const dy = e.clientY - sy;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const dx = lastX - sx;
+      const dy = lastY - sy;
       const t = performance.now();
-      samples.push({ x: e.clientX, y: e.clientY, t });
-      while (samples.length > 6 && t - samples[0].t > 100) samples.shift();
+      if (samples.length >= 2) {
+        const prev = samples[samples.length - 1];
+        const prevDir = prev.x - samples[samples.length - 2].x;
+        const curDir = lastX - prev.x;
+        if (Math.abs(curDir) > 4 && prevDir * curDir < 0) {
+          samples = [prev];
+        }
+      }
+      samples.push({ x: lastX, y: lastY, t });
+      while (samples.length > 1 && t - samples[0].t > 90) {
+        samples.shift();
+      }
 
       if (!mode || mode === "edge-pending") {
-        // 1. Left-edge interactive back swipe
-        if ((mode === "edge-pending" || sx <= 34) && dx > 8 && dx > Math.abs(dy) * 1.1) {
+        const edgeMax = getEdgeMax();
+        // 1. Narrow left-bezel interactive back swipe (distinct from swipe-right for previous book)
+        if ((mode === "edge-pending" || sx <= edgeMax) && dx > 8 && dx > Math.abs(dy) * 1.1) {
           mode = "edge-back";
           cancelLongPress();
           detail.classList.add("gesturing");
@@ -1595,7 +1749,7 @@
         // 2. Sheet pull-down dismiss
         else if (
           (startedOnGrabber || startedAtTop) &&
-          !e.target?.closest?.(".leaves-sheet:not([hidden]), textarea, input") &&
+          !startedInLeafOrInput &&
           dy > 12 &&
           dy > Math.abs(dx) * 1.25 &&
           detailInner.scrollTop <= 2
@@ -1606,19 +1760,19 @@
           detailScrim.hidden = false;
           try { detail.setPointerCapture(e.pointerId); } catch {}
         }
-        // 3. Horizontal swipe left/right to switch books
+        // 3. Horizontal 1:1 swipe left/right to switch books (drag left -> next book; drag right -> previous book)
         else if (
-          sx > 34 &&
+          sx > edgeMax &&
           !startedNoBookSwipe &&
-          Math.abs(dx) > 15 &&
-          Math.abs(dx) > Math.abs(dy) * 1.35
+          Math.abs(dx) > 12 &&
+          Math.abs(dx) > Math.abs(dy) * 1.2
         ) {
           mode = "book-swipe";
           cancelLongPress();
           try { detail.setPointerCapture(e.pointerId); } catch {}
         }
         // Let vertical native scroll proceed undisturbed
-        else if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) {
+        else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
           gId = null;
           mode = "";
           return;
@@ -1660,10 +1814,40 @@
           thresholdCrossed = false;
         }
       } else if (mode === "book-swipe") {
-        const tx = dx * 0.42;
-        const op = 1 - Math.min(0.28, (Math.abs(dx) / Math.max(320, innerWidth)) * 0.4);
+        const hasNext = openIdx < books.length - 1;
+        const hasPrev = openIdx > 0;
+        const canMove = (dx < 0 && hasNext) || (dx > 0 && hasPrev);
+        // 1:1 finger tracking when neighbor exists; strong rubber-band at shelf ends
+        const tx = canMove ? dx : dx * 0.18;
+        lastTx = tx;
+        const op = canMove
+          ? 1 - Math.min(0.22, (Math.abs(dx) / Math.max(320, innerWidth)) * 0.28)
+          : 1;
         detailGrid.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0)`;
         detailGrid.style.opacity = String(op.toFixed(3));
+
+        if (dx < -18 && hasNext && swipePeekRight) {
+          swipePeekRight.textContent = `${books[openIdx + 1].title} →`;
+          swipePeekRight.hidden = false;
+          swipePeekRight.style.opacity = String(Math.min(1, (-dx - 18) / 56).toFixed(2));
+          if (swipePeekLeft) swipePeekLeft.hidden = true;
+        } else if (dx > 18 && hasPrev && swipePeekLeft) {
+          swipePeekLeft.textContent = `← ${books[openIdx - 1].title}`;
+          swipePeekLeft.hidden = false;
+          swipePeekLeft.style.opacity = String(Math.min(1, (dx - 18) / 56).toFixed(2));
+          if (swipePeekRight) swipePeekRight.hidden = true;
+        } else {
+          hideSwipePeeks();
+        }
+
+        const commitDist = Math.min(95, innerWidth * 0.22);
+        const shouldCommit = canMove && Math.abs(dx) >= commitDist;
+        if (shouldCommit && !thresholdCrossed) {
+          thresholdCrossed = true;
+          haptic("tick");
+        } else if (!shouldCommit) {
+          thresholdCrossed = false;
+        }
       }
     });
 
@@ -1680,99 +1864,138 @@
       mode = "";
       if (!activeMode || activeMode === "edge-pending") return;
 
+      const isCancel = e.type === "pointercancel";
+      if (!isCancel && Number.isFinite(e.clientX) && (e.clientX !== 0 || Math.abs(lastX) < 30)) {
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+
       const tNow = performance.now();
-      samples.push({ x: e.clientX, y: e.clientY, t: tNow });
-      const first = samples[0];
-      const dt = Math.max(1, tNow - first.t);
-      const vx = (e.clientX - first.x) / dt;
-      const vy = (e.clientY - first.y) / dt;
-      const dx = e.clientX - sx;
-      const dy = e.clientY - sy;
+      while (samples.length > 0 && tNow - samples[0].t > 90) {
+        samples.shift();
+      }
+      let vx = 0;
+      let vy = 0;
+      if (!isCancel && samples.length >= 1) {
+        const dt = tNow - samples[0].t;
+        if (dt >= 8 && dt <= 110) {
+          vx = (lastX - samples[0].x) / dt;
+          vy = (lastY - samples[0].y) / dt;
+        }
+      }
+
+      const dx = lastX - sx;
+      const dy = lastY - sy;
 
       if (activeMode === "edge-back") {
-        const commit = e.type !== "pointercancel" && ((dx >= innerWidth * 0.32 && vx > -0.15) || (dx > 28 && vx >= 0.45));
+        const curTr = detail.style.transform || "translate3d(0, 0, 0)";
+        const commit = !isCancel && ((dx >= innerWidth * 0.32 && vx >= -0.1) || (dx > 28 && vx >= 0.45));
         if (commit) {
           haptic("light");
           if (!reduceMotion) {
-            const anim = detail.animate(
-              [{ transform: detail.style.transform || "none" }, { transform: `translate3d(${innerWidth}px, 0, 0)` }],
-              { duration: 210, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
-            );
-            detailScrim.style.opacity = "0";
-            anim.onfinish = () => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
               anim.cancel();
               close(false, { skipTransition: true });
             };
+            const anim = detail.animate(
+              [{ transform: curTr }, { transform: `translate3d(${innerWidth}px, 0, 0)` }],
+              { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
+            );
+            detailScrim.style.opacity = "0";
+            anim.onfinish = finish;
+            setTimeout(finish, 220);
           } else {
             close(false, { skipTransition: true });
           }
         } else {
+          resetDetailGestureStyles();
           if (!reduceMotion) {
-            const anim = detail.animate(
-              [{ transform: detail.style.transform || "none" }, { transform: "translate3d(0, 0, 0)" }],
-              { duration: 230, easing: "cubic-bezier(.2,.8,.2,1)" }
+            cancelAnim = detail.animate(
+              [{ transform: curTr }, { transform: "translate3d(0, 0, 0)" }],
+              { duration: 210, easing: "cubic-bezier(.2,.8,.2,1)" }
             );
-            anim.onfinish = () => resetDetailGestureStyles();
-          } else {
-            resetDetailGestureStyles();
+            cancelAnim.onfinish = () => { cancelAnim = null; };
           }
         }
       } else if (activeMode === "sheet-down") {
-        const commit = e.type !== "pointercancel" && ((dy >= 115 && vy > -0.15) || (dy > 40 && vy >= 0.48));
+        const curTr = detail.style.transform || "translate3d(0, 0, 0)";
+        const commit = !isCancel && ((dy >= 115 && vy >= -0.1) || (dy > 40 && vy >= 0.48));
         if (commit) {
           haptic("light");
           if (!reduceMotion) {
-            const anim = detail.animate(
-              [{ transform: detail.style.transform || "none" }, { transform: `translate3d(0, ${innerHeight}px, 0) scale(0.94)` }],
-              { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
-            );
-            detailScrim.style.opacity = "0";
-            anim.onfinish = () => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
               anim.cancel();
               close(false, { skipTransition: true });
             };
+            const anim = detail.animate(
+              [{ transform: curTr }, { transform: `translate3d(0, ${innerHeight}px, 0) scale(0.94)` }],
+              { duration: 210, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
+            );
+            detailScrim.style.opacity = "0";
+            anim.onfinish = finish;
+            setTimeout(finish, 230);
           } else {
             close(false, { skipTransition: true });
           }
         } else {
+          resetDetailGestureStyles();
           if (!reduceMotion) {
-            const anim = detail.animate(
-              [{ transform: detail.style.transform || "none" }, { transform: "translate3d(0, 0, 0) scale(1)" }],
-              { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" }
+            cancelAnim = detail.animate(
+              [{ transform: curTr }, { transform: "translate3d(0, 0, 0) scale(1)" }],
+              { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }
             );
-            anim.onfinish = () => resetDetailGestureStyles();
-          } else {
-            resetDetailGestureStyles();
+            cancelAnim.onfinish = () => { cancelAnim = null; };
           }
         }
       } else if (activeMode === "book-swipe") {
+        const fromTx = lastTx;
         detailGrid.style.transform = "";
         detailGrid.style.opacity = "";
-        if (e.type !== "pointercancel" && books.length > 1) {
-          if (dx < -55 || (dx < -22 && vx < -0.38)) {
+        hideSwipePeeks();
+
+        if (!isCancel && books.length > 1) {
+          const commitDist = Math.min(95, innerWidth * 0.22);
+          // Drag LEFT (dx < 0) -> NEXT book (+1, strictly at most 1 book, no wrap-around)
+          if (
+            openIdx < books.length - 1 &&
+            ((dx <= -commitDist && vx <= 0.08) || (dx <= -26 && vx <= -0.32))
+          ) {
             haptic("tick");
-            open((openIdx + 1) % books.length, null, { swap: true, skipVT: true, dir: 1, keepFocus: true });
+            centerOn(openIdx + 1, true);
+            open(openIdx + 1, null, { swap: true, skipVT: true, dir: 1, keepFocus: true });
             return;
           }
-          if (dx > 55 || (dx > 22 && vx > 0.38)) {
+          // Drag RIGHT (dx > 0) -> PREVIOUS book (-1, strictly at most 1 book, no wrap-around)
+          if (
+            openIdx > 0 &&
+            ((dx >= commitDist && vx >= -0.08) || (dx >= 26 && vx >= 0.32))
+          ) {
             haptic("tick");
-            open((openIdx - 1 + books.length) % books.length, null, { swap: true, skipVT: true, dir: -1, keepFocus: true });
+            centerOn(openIdx - 1, true);
+            open(openIdx - 1, null, { swap: true, skipVT: true, dir: -1, keepFocus: true });
             return;
           }
         }
-        if (!reduceMotion) {
+
+        if (!reduceMotion && Math.abs(fromTx) > 1) {
           detailGrid.animate(
-            [{ transform: `translate3d(${(dx * 0.42).toFixed(1)}px, 0, 0)`, opacity: 0.85 }, { transform: "none", opacity: 1 }],
+            [{ transform: `translate3d(${fromTx.toFixed(1)}px, 0, 0)` }, { transform: "none" }],
             { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" }
           );
         }
       }
     };
 
-    detail.addEventListener("pointerup", endGesture);
-    detail.addEventListener("pointercancel", endGesture);
+    document.addEventListener("pointerup", endGesture);
+    document.addEventListener("pointercancel", endGesture);
 
-    // Desktop trackpad two-finger horizontal swipe on open book
+    // Desktop trackpad two-finger horizontal swipe on open book (bounded, max 1 book)
     let wheelNavCooldown = 0;
     detail.addEventListener("wheel", (e) => {
       if (openIdx < 0 || books.length < 2) return;
@@ -1781,9 +2004,12 @@
       if (Math.abs(e.deltaX) > 48 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.8) {
         const nowTs = performance.now();
         if (nowTs - wheelNavCooldown < 550) return;
-        wheelNavCooldown = nowTs;
         const dir = e.deltaX > 0 ? 1 : -1;
-        open((openIdx + dir + books.length) % books.length, null, { swap: true, dir, keepFocus: true });
+        const nextIdx = openIdx + dir;
+        if (nextIdx < 0 || nextIdx >= books.length) return;
+        wheelNavCooldown = nowTs;
+        centerOn(nextIdx, true);
+        open(nextIdx, null, { swap: true, skipVT: true, dir, keepFocus: true });
       }
     }, { passive: true });
   }
@@ -1907,7 +2133,7 @@
     const done = (e) => {
       if (e.pointerId !== pid) return;
       pid = null;
-      const dy = e.clientY - sy;
+      const dy = e.type === "pointercancel" ? 0 : e.clientY - sy;
       sheet.style.transform = "";
       if (dy > 65) closeContextMenu();
     };
@@ -2049,7 +2275,12 @@
         requestWakeLock();
       }
       navigator.serviceWorker?.controller?.postMessage({ type: "CHECK_BOOKS" });
+      activeSWReg?.update().catch(() => {});
     }
+  });
+
+  addEventListener("pageshow", () => {
+    activeSWReg?.update().catch(() => {});
   });
 
   /* --------- Speech Synthesis + Media Session + Audio Session --------- */
@@ -2528,8 +2759,12 @@
     let refreshing = false;
     const updateToast = $("#update-toast");
 
-    const showUpdateToast = (worker = null) => {
+    let swUpgraded = false;
+    const updateActionBtn = $("#update-refresh");
+
+    const showUpdateToast = (worker = null, label = "New books available · tap to refresh") => {
       if (worker) waitingWorker = worker;
+      if (updateActionBtn) updateActionBtn.textContent = label;
       if (updateToast) updateToast.hidden = false;
     };
 
@@ -2541,6 +2776,10 @@
       if (updateToast) updateToast.hidden = true;
       if (waitingWorker) {
         waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        return;
+      }
+      if (swUpgraded) {
+        location.reload();
         return;
       }
       try {
@@ -2569,8 +2808,11 @@
     });
 
     navigator.serviceWorker.addEventListener("message", (event) => {
-      if (event.data?.type === "BOOKS_UPDATED") {
-        showUpdateToast(null);
+      if (event.data?.type === "SW_UPDATED") {
+        swUpgraded = true;
+        showUpdateToast(null, "App updated · tap to reload");
+      } else if (event.data?.type === "BOOKS_UPDATED") {
+        if (!swUpgraded) showUpdateToast(null, "New books available · tap to refresh");
       } else if (event.data?.type === "NETWORK_OFFLINE") {
         const pill = $("#offline-pill");
         if (pill) pill.hidden = false;
@@ -2580,15 +2822,16 @@
     addEventListener("load", async () => {
       try {
         const reg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+        activeSWReg = reg;
         if (reg.waiting && navigator.serviceWorker.controller) {
-          showUpdateToast(reg.waiting);
+          showUpdateToast(reg.waiting, "App updated · tap to reload");
         }
         reg.addEventListener("updatefound", () => {
           const installing = reg.installing;
           if (!installing) return;
           installing.addEventListener("statechange", () => {
             if (installing.state === "installed" && navigator.serviceWorker.controller) {
-              showUpdateToast(installing);
+              showUpdateToast(installing, "App updated · tap to reload");
             }
           });
         });
