@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v13 (promo video bypasses SW for iOS Range) */
+/* Tree Book Service Worker — v14 (Rowan audio stays off the SW cache) */
 "use strict";
 
-const VERSION = "v13";
+const VERSION = "v14";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 
@@ -164,6 +164,8 @@ self.addEventListener("fetch", (event) => {
   // fetches past the service worker. Old cached MP4s die with the versioned cache.
   if (
     relPath.startsWith("explainer/") && relPath.endsWith(".mp4") ||
+    relPath.startsWith("audio/") ||
+    relPath.endsWith(".mp3") ||
     (request.headers.get("Range") || request.headers.get("range")) ||
     (request.destination === "video" || request.destination === "audio")
   ) {

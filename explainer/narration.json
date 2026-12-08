@@ -1,0 +1,98 @@
+{
+  "script": "Most of us read a book from the first page to the last, like a chronological story. And when we finish, we can't say what the author was actually arguing. We got lost in the leaves. Instead, think about the structure of a book. It's built like a tree. The trunk of the tree is the author's core argument: the one thesis everything rests on. The branches are the sub-arguments: the key truths that hold that thesis up. The leaves are the stories, examples, and details that show how each argument is built. Find the trunk first. Then the branches. Then let the leaves fill in the whole picture. When you can see the structure, you can step back and think critically about each argument. Does it hold up? How does it hook into the arguments from other books you've read, and into your own experience? That's how you truly grasp a book. Tree Book. Understand the argument, from the trunk up.",
+  "script_hash": "4b17c28c16e8",
+  "script_type": "promo",
+  "audio_file": "explainer/narration.mp3",
+  "voice_id": "kLhAstPcnnPxqzk6gS5i",
+  "model": "eleven_multilingual_v2",
+  "pause_s": 0.4,
+  "duration_s": 63.327,
+  "cue_source": "Per-sentence synthesis joined with a fixed pause; cue times are the join points",
+  "cues": [
+    {
+      "text": "Most of us read a book from the first page to the last, like a chronological story.",
+      "start": 0,
+      "end": 4.969
+    },
+    {
+      "text": "And when we finish, we can't say what the author was actually arguing.",
+      "start": 5.369,
+      "end": 9.827
+    },
+    {
+      "text": "We got lost in the leaves.",
+      "start": 10.227,
+      "end": 11.667
+    },
+    {
+      "text": "Instead, think about the structure of a book.",
+      "start": 12.067,
+      "end": 14.807
+    },
+    {
+      "text": "It's built like a tree.",
+      "start": 15.207,
+      "end": 16.554
+    },
+    {
+      "text": "The trunk of the tree is the author's core argument: the one thesis everything rests on.",
+      "start": 16.954,
+      "end": 23.688
+    },
+    {
+      "text": "The branches are the sub-arguments: the key truths that hold that thesis up.",
+      "start": 24.088,
+      "end": 29.289
+    },
+    {
+      "text": "The leaves are the stories, examples, and details that show how each argument is built.",
+      "start": 29.689,
+      "end": 35.587
+    },
+    {
+      "text": "Find the trunk first.",
+      "start": 35.987,
+      "end": 37.334
+    },
+    {
+      "text": "Then the branches.",
+      "start": 37.734,
+      "end": 38.895
+    },
+    {
+      "text": "Then let the leaves fill in the whole picture.",
+      "start": 39.295,
+      "end": 41.71
+    },
+    {
+      "text": "When you can see the structure, you can step back and think critically about each argument.",
+      "start": 42.11,
+      "end": 48.008
+    },
+    {
+      "text": "Does it hold up?",
+      "start": 48.408,
+      "end": 49.569
+    },
+    {
+      "text": "How does it hook into the arguments from other books you've read, and into your own experience?",
+      "start": 49.969,
+      "end": 55.356
+    },
+    {
+      "text": "That's how you truly grasp a book.",
+      "start": 55.756,
+      "end": 57.753
+    },
+    {
+      "text": "Tree Book.",
+      "start": 58.153,
+      "end": 59.128
+    },
+    {
+      "text": "Understand the argument, from the trunk up.",
+      "start": 59.528,
+      "end": 61.989
+    }
+  ]
+}

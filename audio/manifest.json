@@ -1,0 +1,1222 @@
+{
+  "voice_id": "kLhAstPcnnPxqzk6gS5i",
+  "model": "eleven_multilingual_v2",
+  "books": {
+    "snowball": [
+      {
+        "segment": "trunk",
+        "file": "audio/snowball/trunk-5e25d4780738.mp3",
+        "duration_s": 33.019,
+        "text_hash": "5e25d4780738"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/snowball/branch-0-c06c188f4829.mp3",
+        "duration_s": 11.889,
+        "text_hash": "c06c188f4829"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/snowball/leaves-0-ec0e32e76d5d.mp3",
+        "duration_s": 42.353,
+        "text_hash": "ec0e32e76d5d"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/snowball/branch-1-8f7ac5e16f93.mp3",
+        "duration_s": 12.028,
+        "text_hash": "8f7ac5e16f93"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/snowball/leaves-1-8e5747df9f50.mp3",
+        "duration_s": 34.458,
+        "text_hash": "8e5747df9f50"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/snowball/branch-2-33991bc788ff.mp3",
+        "duration_s": 15.325,
+        "text_hash": "33991bc788ff"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/snowball/leaves-2-54e46643dd72.mp3",
+        "duration_s": 50.805,
+        "text_hash": "54e46643dd72"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/snowball/branch-3-4744fe7b8ff5.mp3",
+        "duration_s": 13.607,
+        "text_hash": "4744fe7b8ff5"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/snowball/leaves-3-ab4fc58b9ffe.mp3",
+        "duration_s": 24.845,
+        "text_hash": "ab4fc58b9ffe"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/snowball/branch-4-913998e8d71c.mp3",
+        "duration_s": 12.585,
+        "text_hash": "913998e8d71c"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/snowball/leaves-4-786579788c6b.mp3",
+        "duration_s": 43.468,
+        "text_hash": "786579788c6b"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/snowball/branch-5-eee42b79eea5.mp3",
+        "duration_s": 12.632,
+        "text_hash": "eee42b79eea5"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/snowball/leaves-5-a9b3cb35bf30.mp3",
+        "duration_s": 30.557,
+        "text_hash": "a9b3cb35bf30"
+      }
+    ],
+    "hackers-and-painters": [
+      {
+        "segment": "trunk",
+        "file": "audio/hackers-and-painters/trunk-18c8813cd343.mp3",
+        "duration_s": 25.867,
+        "text_hash": "18c8813cd343"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/hackers-and-painters/branch-0-ae1adf870262.mp3",
+        "duration_s": 16.579,
+        "text_hash": "ae1adf870262"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/hackers-and-painters/leaves-0-da6525078db3.mp3",
+        "duration_s": 35.434,
+        "text_hash": "da6525078db3"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/hackers-and-painters/branch-1-bfe8c941c1c6.mp3",
+        "duration_s": 13.421,
+        "text_hash": "bfe8c941c1c6"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/hackers-and-painters/leaves-1-0102513a51da.mp3",
+        "duration_s": 32.461,
+        "text_hash": "0102513a51da"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/hackers-and-painters/branch-2-6d5f2023a526.mp3",
+        "duration_s": 19.505,
+        "text_hash": "6d5f2023a526"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/hackers-and-painters/leaves-2-3676f8175d17.mp3",
+        "duration_s": 37.338,
+        "text_hash": "3676f8175d17"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/hackers-and-painters/branch-3-7c400fb91da6.mp3",
+        "duration_s": 14.907,
+        "text_hash": "7c400fb91da6"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/hackers-and-painters/leaves-3-7292d4691d6b.mp3",
+        "duration_s": 40.542,
+        "text_hash": "7292d4691d6b"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/hackers-and-painters/branch-4-c6ea72657841.mp3",
+        "duration_s": 10.867,
+        "text_hash": "c6ea72657841"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/hackers-and-painters/leaves-4-e52dda30a254.mp3",
+        "duration_s": 35.341,
+        "text_hash": "e52dda30a254"
+      }
+    ],
+    "taste-for-makers": [
+      {
+        "segment": "trunk",
+        "file": "audio/taste-for-makers/trunk-a25b5039b733.mp3",
+        "duration_s": 23.174,
+        "text_hash": "a25b5039b733"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/taste-for-makers/branch-0-741965cfc05f.mp3",
+        "duration_s": 14.907,
+        "text_hash": "741965cfc05f"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/taste-for-makers/leaves-0-83b7b0cb4138.mp3",
+        "duration_s": 36.78,
+        "text_hash": "83b7b0cb4138"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/taste-for-makers/branch-1-abe00a296dcc.mp3",
+        "duration_s": 12.771,
+        "text_hash": "abe00a296dcc"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/taste-for-makers/leaves-1-ec07b41d0341.mp3",
+        "duration_s": 35.991,
+        "text_hash": "ec07b41d0341"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/taste-for-makers/branch-2-fa28968ebe7b.mp3",
+        "duration_s": 11.981,
+        "text_hash": "fa28968ebe7b"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/taste-for-makers/leaves-2-a9384e0fe023.mp3",
+        "duration_s": 23.034,
+        "text_hash": "a9384e0fe023"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/taste-for-makers/branch-3-1ac9e6ee5bc4.mp3",
+        "duration_s": 11.889,
+        "text_hash": "1ac9e6ee5bc4"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/taste-for-makers/leaves-3-295fc9b6a44e.mp3",
+        "duration_s": 37.105,
+        "text_hash": "295fc9b6a44e"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/taste-for-makers/branch-4-13ade2c1a133.mp3",
+        "duration_s": 21.084,
+        "text_hash": "13ade2c1a133"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/taste-for-makers/leaves-4-8d4de92d4d63.mp3",
+        "duration_s": 42.075,
+        "text_hash": "8d4de92d4d63"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/taste-for-makers/branch-5-63e2de99bfc2.mp3",
+        "duration_s": 10.774,
+        "text_hash": "63e2de99bfc2"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/taste-for-makers/leaves-5-890f84398dba.mp3",
+        "duration_s": 32.369,
+        "text_hash": "890f84398dba"
+      }
+    ],
+    "steal-like-an-artist": [
+      {
+        "segment": "trunk",
+        "file": "audio/steal-like-an-artist/trunk-68b9d132b655.mp3",
+        "duration_s": 24.102,
+        "text_hash": "68b9d132b655"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/steal-like-an-artist/branch-0-f9f2dd0a76ef.mp3",
+        "duration_s": 20.666,
+        "text_hash": "f9f2dd0a76ef"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/steal-like-an-artist/leaves-0-5d06e66a7778.mp3",
+        "duration_s": 55.96,
+        "text_hash": "5d06e66a7778"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/steal-like-an-artist/branch-1-de3161857fb5.mp3",
+        "duration_s": 15.697,
+        "text_hash": "de3161857fb5"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/steal-like-an-artist/leaves-1-3e5db7e17af5.mp3",
+        "duration_s": 55.031,
+        "text_hash": "3e5db7e17af5"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/steal-like-an-artist/branch-2-644b09011d92.mp3",
+        "duration_s": 12.678,
+        "text_hash": "644b09011d92"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/steal-like-an-artist/leaves-2-4c1bd19a5e65.mp3",
+        "duration_s": 49.505,
+        "text_hash": "4c1bd19a5e65"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/steal-like-an-artist/branch-3-088256360997.mp3",
+        "duration_s": 14.954,
+        "text_hash": "088256360997"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/steal-like-an-artist/leaves-3-1e28f9e0d506.mp3",
+        "duration_s": 53.127,
+        "text_hash": "1e28f9e0d506"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/steal-like-an-artist/branch-4-811c1e92403c.mp3",
+        "duration_s": 16.672,
+        "text_hash": "811c1e92403c"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/steal-like-an-artist/leaves-4-82f82164fe4e.mp3",
+        "duration_s": 45,
+        "text_hash": "82f82164fe4e"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/steal-like-an-artist/branch-5-1771240be8d4.mp3",
+        "duration_s": 16.858,
+        "text_hash": "1771240be8d4"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/steal-like-an-artist/leaves-5-d64c2dc61a69.mp3",
+        "duration_s": 48.623,
+        "text_hash": "d64c2dc61a69"
+      }
+    ],
+    "art-of-doing-science-and-engineering": [
+      {
+        "segment": "trunk",
+        "file": "audio/art-of-doing-science-and-engineering/trunk-e9584429591e.mp3",
+        "duration_s": 36.316,
+        "text_hash": "e9584429591e"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/art-of-doing-science-and-engineering/branch-0-f6d169345aa4.mp3",
+        "duration_s": 18.901,
+        "text_hash": "f6d169345aa4"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-0-77678242e358.mp3",
+        "duration_s": 69.149,
+        "text_hash": "77678242e358"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/art-of-doing-science-and-engineering/branch-1-85ab02a4444b.mp3",
+        "duration_s": 14.675,
+        "text_hash": "85ab02a4444b"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-1-83b345e0e534.mp3",
+        "duration_s": 61.115,
+        "text_hash": "83b345e0e534"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/art-of-doing-science-and-engineering/branch-2-6ffbe4eb12db.mp3",
+        "duration_s": 16.022,
+        "text_hash": "6ffbe4eb12db"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-2-2fb77d353bb2.mp3",
+        "duration_s": 63.065,
+        "text_hash": "2fb77d353bb2"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/art-of-doing-science-and-engineering/branch-3-bfd6368972e9.mp3",
+        "duration_s": 16.486,
+        "text_hash": "bfd6368972e9"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-3-edfb7dd44742.mp3",
+        "duration_s": 64.644,
+        "text_hash": "edfb7dd44742"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/art-of-doing-science-and-engineering/branch-4-2726194e2b00.mp3",
+        "duration_s": 19.412,
+        "text_hash": "2726194e2b00"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-4-0c37adfab023.mp3",
+        "duration_s": 68.499,
+        "text_hash": "0c37adfab023"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/art-of-doing-science-and-engineering/branch-5-8d539a09846b.mp3",
+        "duration_s": 16.486,
+        "text_hash": "8d539a09846b"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/art-of-doing-science-and-engineering/leaves-5-0bc154979baa.mp3",
+        "duration_s": 52.57,
+        "text_hash": "0bc154979baa"
+      }
+    ],
+    "the-mom-test": [
+      {
+        "segment": "trunk",
+        "file": "audio/the-mom-test/trunk-6e850547aeb5.mp3",
+        "duration_s": 21.084,
+        "text_hash": "6e850547aeb5"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/the-mom-test/branch-0-bddf9c29e26c.mp3",
+        "duration_s": 11.889,
+        "text_hash": "bddf9c29e26c"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/the-mom-test/leaves-0-ec3487a1c504.mp3",
+        "duration_s": 49.737,
+        "text_hash": "ec3487a1c504"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/the-mom-test/branch-1-6431768ec60d.mp3",
+        "duration_s": 18.251,
+        "text_hash": "6431768ec60d"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/the-mom-test/leaves-1-52f8660dd111.mp3",
+        "duration_s": 43.561,
+        "text_hash": "52f8660dd111"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/the-mom-test/branch-2-c85229353c2d.mp3",
+        "duration_s": 13.7,
+        "text_hash": "c85229353c2d"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/the-mom-test/leaves-2-31bacfb2f842.mp3",
+        "duration_s": 39.66,
+        "text_hash": "31bacfb2f842"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/the-mom-test/branch-3-a71bcdcb0850.mp3",
+        "duration_s": 15.929,
+        "text_hash": "a71bcdcb0850"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/the-mom-test/leaves-3-03be137114a5.mp3",
+        "duration_s": 41.424,
+        "text_hash": "03be137114a5"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/the-mom-test/branch-4-03ec0ee9fd22.mp3",
+        "duration_s": 13.328,
+        "text_hash": "03ec0ee9fd22"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/the-mom-test/leaves-4-9dce972d912b.mp3",
+        "duration_s": 39.474,
+        "text_hash": "9dce972d912b"
+      }
+    ],
+    "outlive": [
+      {
+        "segment": "trunk",
+        "file": "audio/outlive/trunk-eea926c49647.mp3",
+        "duration_s": 42.121,
+        "text_hash": "eea926c49647"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/outlive/branch-0-52a16600ef1a.mp3",
+        "duration_s": 15.604,
+        "text_hash": "52a16600ef1a"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/outlive/leaves-0-7725e1df0d37.mp3",
+        "duration_s": 47.74,
+        "text_hash": "7725e1df0d37"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/outlive/branch-1-91b111ba9544.mp3",
+        "duration_s": 16.068,
+        "text_hash": "91b111ba9544"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/outlive/leaves-1-e5e664e17786.mp3",
+        "duration_s": 50.991,
+        "text_hash": "e5e664e17786"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/outlive/branch-2-fadfd176653f.mp3",
+        "duration_s": 18.204,
+        "text_hash": "fadfd176653f"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/outlive/leaves-2-fcde0e63b79f.mp3",
+        "duration_s": 52.988,
+        "text_hash": "fcde0e63b79f"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/outlive/branch-3-3fca1b3f68e6.mp3",
+        "duration_s": 14.489,
+        "text_hash": "3fca1b3f68e6"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/outlive/leaves-3-0ac1f19e7b0b.mp3",
+        "duration_s": 43.7,
+        "text_hash": "0ac1f19e7b0b"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/outlive/branch-4-af38431641e1.mp3",
+        "duration_s": 14.071,
+        "text_hash": "af38431641e1"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/outlive/leaves-4-881aeedb643d.mp3",
+        "duration_s": 41.192,
+        "text_hash": "881aeedb643d"
+      }
+    ],
+    "the-missing-billionaires": [
+      {
+        "segment": "trunk",
+        "file": "audio/the-missing-billionaires/trunk-0a588c6f8ff3.mp3",
+        "duration_s": 26.239,
+        "text_hash": "0a588c6f8ff3"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/the-missing-billionaires/branch-0-6341f85a05cf.mp3",
+        "duration_s": 16.904,
+        "text_hash": "6341f85a05cf"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/the-missing-billionaires/leaves-0-35a0fb696e60.mp3",
+        "duration_s": 53.638,
+        "text_hash": "35a0fb696e60"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/the-missing-billionaires/branch-1-547be76fbfa8.mp3",
+        "duration_s": 14.675,
+        "text_hash": "547be76fbfa8"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/the-missing-billionaires/leaves-1-a7f5764e2a4d.mp3",
+        "duration_s": 46.533,
+        "text_hash": "a7f5764e2a4d"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/the-missing-billionaires/branch-2-fd288a7e0f3e.mp3",
+        "duration_s": 15.929,
+        "text_hash": "fd288a7e0f3e"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/the-missing-billionaires/leaves-2-f78bf7b5c995.mp3",
+        "duration_s": 45.093,
+        "text_hash": "f78bf7b5c995"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/the-missing-billionaires/branch-3-5001dd48c514.mp3",
+        "duration_s": 13.793,
+        "text_hash": "5001dd48c514"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/the-missing-billionaires/leaves-3-7d01748f33ae.mp3",
+        "duration_s": 53.685,
+        "text_hash": "7d01748f33ae"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/the-missing-billionaires/branch-4-fcbc764df556.mp3",
+        "duration_s": 16.347,
+        "text_hash": "fcbc764df556"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/the-missing-billionaires/leaves-4-e71229311d22.mp3",
+        "duration_s": 41.61,
+        "text_hash": "e71229311d22"
+      }
+    ],
+    "80-20-running": [
+      {
+        "segment": "trunk",
+        "file": "audio/80-20-running/trunk-3df1c5cd517f.mp3",
+        "duration_s": 29.211,
+        "text_hash": "3df1c5cd517f"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/80-20-running/branch-0-4a9a0e97db17.mp3",
+        "duration_s": 11.889,
+        "text_hash": "4a9a0e97db17"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/80-20-running/leaves-0-26ea68116a31.mp3",
+        "duration_s": 45.836,
+        "text_hash": "26ea68116a31"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/80-20-running/branch-1-b030a50bea25.mp3",
+        "duration_s": 17.786,
+        "text_hash": "b030a50bea25"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/80-20-running/leaves-1-b193c4651dbf.mp3",
+        "duration_s": 42.771,
+        "text_hash": "b193c4651dbf"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/80-20-running/branch-2-dbb21f41d95c.mp3",
+        "duration_s": 14.071,
+        "text_hash": "dbb21f41d95c"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/80-20-running/leaves-2-d85adb58af52.mp3",
+        "duration_s": 53.313,
+        "text_hash": "d85adb58af52"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/80-20-running/branch-3-bdb5a6c51185.mp3",
+        "duration_s": 17.183,
+        "text_hash": "bdb5a6c51185"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/80-20-running/leaves-3-3141d9ce9abb.mp3",
+        "duration_s": 38.081,
+        "text_hash": "3141d9ce9abb"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/80-20-running/branch-4-b2c3eedaff61.mp3",
+        "duration_s": 14.768,
+        "text_hash": "b2c3eedaff61"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/80-20-running/leaves-4-2ca7325242c6.mp3",
+        "duration_s": 48.344,
+        "text_hash": "2ca7325242c6"
+      }
+    ],
+    "the-psychology-of-money": [
+      {
+        "segment": "trunk",
+        "file": "audio/the-psychology-of-money/trunk-3de6c0cc6ab6.mp3",
+        "duration_s": 31.672,
+        "text_hash": "3de6c0cc6ab6"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/the-psychology-of-money/branch-0-a08992b4604a.mp3",
+        "duration_s": 15.743,
+        "text_hash": "a08992b4604a"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/the-psychology-of-money/leaves-0-42617c99bed6.mp3",
+        "duration_s": 47.183,
+        "text_hash": "42617c99bed6"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/the-psychology-of-money/branch-1-dd4e19a53e51.mp3",
+        "duration_s": 15.975,
+        "text_hash": "dd4e19a53e51"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/the-psychology-of-money/leaves-1-6906651a073f.mp3",
+        "duration_s": 46.951,
+        "text_hash": "6906651a073f"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/the-psychology-of-money/branch-2-42d3a4ebd98d.mp3",
+        "duration_s": 14.025,
+        "text_hash": "42d3a4ebd98d"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/the-psychology-of-money/leaves-2-efbbee866952.mp3",
+        "duration_s": 48.53,
+        "text_hash": "efbbee866952"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/the-psychology-of-money/branch-3-179c9d798497.mp3",
+        "duration_s": 15.372,
+        "text_hash": "179c9d798497"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/the-psychology-of-money/leaves-3-d0fbf3d244f9.mp3",
+        "duration_s": 39.474,
+        "text_hash": "d0fbf3d244f9"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/the-psychology-of-money/branch-4-84bc29dbb665.mp3",
+        "duration_s": 14.443,
+        "text_hash": "84bc29dbb665"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/the-psychology-of-money/leaves-4-57f4b44943cf.mp3",
+        "duration_s": 43.328,
+        "text_hash": "57f4b44943cf"
+      }
+    ],
+    "obviously-awesome": [
+      {
+        "segment": "trunk",
+        "file": "audio/obviously-awesome/trunk-92169dd95c4b.mp3",
+        "duration_s": 21.548,
+        "text_hash": "92169dd95c4b"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/obviously-awesome/branch-0-32cbdc6a2c9d.mp3",
+        "duration_s": 14.443,
+        "text_hash": "32cbdc6a2c9d"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/obviously-awesome/leaves-0-eea703334815.mp3",
+        "duration_s": 49.598,
+        "text_hash": "eea703334815"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/obviously-awesome/branch-1-293a6dc4a0d2.mp3",
+        "duration_s": 12.585,
+        "text_hash": "293a6dc4a0d2"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/obviously-awesome/leaves-1-36d5d2c64419.mp3",
+        "duration_s": 41.146,
+        "text_hash": "36d5d2c64419"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/obviously-awesome/branch-2-9d331caa99a7.mp3",
+        "duration_s": 15.279,
+        "text_hash": "9d331caa99a7"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/obviously-awesome/leaves-2-342efb89612a.mp3",
+        "duration_s": 43.793,
+        "text_hash": "342efb89612a"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/obviously-awesome/branch-3-fdcce3b57ecd.mp3",
+        "duration_s": 16.533,
+        "text_hash": "fdcce3b57ecd"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/obviously-awesome/leaves-3-a7f7081410a6.mp3",
+        "duration_s": 40.356,
+        "text_hash": "a7f7081410a6"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/obviously-awesome/branch-4-4cca7c9cd33b.mp3",
+        "duration_s": 14.907,
+        "text_hash": "4cca7c9cd33b"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/obviously-awesome/leaves-4-10b848b4588b.mp3",
+        "duration_s": 45.372,
+        "text_hash": "10b848b4588b"
+      }
+    ],
+    "seven-principles-for-making-marriage-work": [
+      {
+        "segment": "trunk",
+        "file": "audio/seven-principles-for-making-marriage-work/trunk-24d26db10d1a.mp3",
+        "duration_s": 32.879,
+        "text_hash": "24d26db10d1a"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/seven-principles-for-making-marriage-work/branch-0-c9c9922d2251.mp3",
+        "duration_s": 14.582,
+        "text_hash": "c9c9922d2251"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/seven-principles-for-making-marriage-work/leaves-0-5370554e67d4.mp3",
+        "duration_s": 49.969,
+        "text_hash": "5370554e67d4"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/seven-principles-for-making-marriage-work/branch-1-f03b4e7b7aa9.mp3",
+        "duration_s": 15.65,
+        "text_hash": "f03b4e7b7aa9"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/seven-principles-for-making-marriage-work/leaves-1-dd52ae21235e.mp3",
+        "duration_s": 40.867,
+        "text_hash": "dd52ae21235e"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/seven-principles-for-making-marriage-work/branch-2-9a1fa1d24e4a.mp3",
+        "duration_s": 17.601,
+        "text_hash": "9a1fa1d24e4a"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/seven-principles-for-making-marriage-work/leaves-2-3b3113d06dad.mp3",
+        "duration_s": 54.706,
+        "text_hash": "3b3113d06dad"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/seven-principles-for-making-marriage-work/branch-3-a491a4bbeb45.mp3",
+        "duration_s": 15.882,
+        "text_hash": "a491a4bbeb45"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/seven-principles-for-making-marriage-work/leaves-3-d6d0bb9e0936.mp3",
+        "duration_s": 43.328,
+        "text_hash": "d6d0bb9e0936"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/seven-principles-for-making-marriage-work/branch-4-30a0c52594cf.mp3",
+        "duration_s": 14.768,
+        "text_hash": "30a0c52594cf"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/seven-principles-for-making-marriage-work/leaves-4-4a82b6d8acb9.mp3",
+        "duration_s": 35.991,
+        "text_hash": "4a82b6d8acb9"
+      }
+    ],
+    "never-split-the-difference": [
+      {
+        "segment": "trunk",
+        "file": "audio/never-split-the-difference/trunk-fcdea54c0845.mp3",
+        "duration_s": 39.381,
+        "text_hash": "fcdea54c0845"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/never-split-the-difference/branch-0-8b9636ea3a04.mp3",
+        "duration_s": 15.464,
+        "text_hash": "8b9636ea3a04"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/never-split-the-difference/leaves-0-dbed21c414b5.mp3",
+        "duration_s": 55.124,
+        "text_hash": "dbed21c414b5"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/never-split-the-difference/branch-1-3ff381275053.mp3",
+        "duration_s": 14.675,
+        "text_hash": "3ff381275053"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/never-split-the-difference/leaves-1-a66e792b31ac.mp3",
+        "duration_s": 50.898,
+        "text_hash": "a66e792b31ac"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/never-split-the-difference/branch-2-b0eb0a8b0f68.mp3",
+        "duration_s": 16.3,
+        "text_hash": "b0eb0a8b0f68"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/never-split-the-difference/leaves-2-cea37138b73b.mp3",
+        "duration_s": 43.189,
+        "text_hash": "cea37138b73b"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/never-split-the-difference/branch-3-f47b3bdb6f80.mp3",
+        "duration_s": 16.765,
+        "text_hash": "f47b3bdb6f80"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/never-split-the-difference/leaves-3-fff8d9b7d9d3.mp3",
+        "duration_s": 53.034,
+        "text_hash": "fff8d9b7d9d3"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/never-split-the-difference/branch-4-ac6830f2654a.mp3",
+        "duration_s": 19.133,
+        "text_hash": "ac6830f2654a"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/never-split-the-difference/leaves-4-268202c25786.mp3",
+        "duration_s": 42.91,
+        "text_hash": "268202c25786"
+      }
+    ],
+    "superforecasting": [
+      {
+        "segment": "trunk",
+        "file": "audio/superforecasting/trunk-dddfa42370db.mp3",
+        "duration_s": 32.183,
+        "text_hash": "dddfa42370db"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/superforecasting/branch-0-a1090fda5770.mp3",
+        "duration_s": 14.396,
+        "text_hash": "a1090fda5770"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/superforecasting/leaves-0-ef717c4693d4.mp3",
+        "duration_s": 54.52,
+        "text_hash": "ef717c4693d4"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/superforecasting/branch-1-b72c81acfb25.mp3",
+        "duration_s": 16.393,
+        "text_hash": "b72c81acfb25"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/superforecasting/leaves-1-b5a32aa36448.mp3",
+        "duration_s": 47.229,
+        "text_hash": "b5a32aa36448"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/superforecasting/branch-2-a8c38dda293d.mp3",
+        "duration_s": 15.372,
+        "text_hash": "a8c38dda293d"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/superforecasting/leaves-2-fcae5a52a6bc.mp3",
+        "duration_s": 48.623,
+        "text_hash": "fcae5a52a6bc"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/superforecasting/branch-3-ea80c2eb84e4.mp3",
+        "duration_s": 15.372,
+        "text_hash": "ea80c2eb84e4"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/superforecasting/leaves-3-1ab051c1c658.mp3",
+        "duration_s": 39.474,
+        "text_hash": "1ab051c1c658"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/superforecasting/branch-4-9bbe629717b2.mp3",
+        "duration_s": 18.204,
+        "text_hash": "9bbe629717b2"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/superforecasting/leaves-4-1d74c9424c76.mp3",
+        "duration_s": 49.551,
+        "text_hash": "1d74c9424c76"
+      }
+    ],
+    "how-big-things-get-done": [
+      {
+        "segment": "trunk",
+        "file": "audio/how-big-things-get-done/trunk-059d0afc43cd.mp3",
+        "duration_s": 40.635,
+        "text_hash": "059d0afc43cd"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/how-big-things-get-done/branch-0-85200eb087ad.mp3",
+        "duration_s": 15.186,
+        "text_hash": "85200eb087ad"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/how-big-things-get-done/leaves-0-55a383fd128e.mp3",
+        "duration_s": 54.01,
+        "text_hash": "55a383fd128e"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/how-big-things-get-done/branch-1-4d400380e176.mp3",
+        "duration_s": 15.093,
+        "text_hash": "4d400380e176"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/how-big-things-get-done/leaves-1-1d25f2796ccb.mp3",
+        "duration_s": 52.57,
+        "text_hash": "1d25f2796ccb"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/how-big-things-get-done/branch-2-e7aea57db318.mp3",
+        "duration_s": 16.115,
+        "text_hash": "e7aea57db318"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/how-big-things-get-done/leaves-2-1fc0c51e83ad.mp3",
+        "duration_s": 47.09,
+        "text_hash": "1fc0c51e83ad"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/how-big-things-get-done/branch-3-e0d30870a024.mp3",
+        "duration_s": 15.697,
+        "text_hash": "e0d30870a024"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/how-big-things-get-done/leaves-3-3338d4205823.mp3",
+        "duration_s": 44.861,
+        "text_hash": "3338d4205823"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/how-big-things-get-done/branch-4-f04d44ea3dfc.mp3",
+        "duration_s": 15.139,
+        "text_hash": "f04d44ea3dfc"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/how-big-things-get-done/leaves-4-47a795f87e82.mp3",
+        "duration_s": 45.65,
+        "text_hash": "47a795f87e82"
+      }
+    ],
+    "the-checklist-manifesto": [
+      {
+        "segment": "trunk",
+        "file": "audio/the-checklist-manifesto/trunk-fafdc08ba753.mp3",
+        "duration_s": 36.548,
+        "text_hash": "fafdc08ba753"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/the-checklist-manifesto/branch-0-116523edb794.mp3",
+        "duration_s": 16.115,
+        "text_hash": "116523edb794"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/the-checklist-manifesto/leaves-0-2ef080b6917d.mp3",
+        "duration_s": 52.756,
+        "text_hash": "2ef080b6917d"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/the-checklist-manifesto/branch-1-e6a3bc42398d.mp3",
+        "duration_s": 16.765,
+        "text_hash": "e6a3bc42398d"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/the-checklist-manifesto/leaves-1-a96efc38b711.mp3",
+        "duration_s": 57.353,
+        "text_hash": "a96efc38b711"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/the-checklist-manifesto/branch-2-13109521f435.mp3",
+        "duration_s": 15.836,
+        "text_hash": "13109521f435"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/the-checklist-manifesto/leaves-2-c98c82ee2f5e.mp3",
+        "duration_s": 52.198,
+        "text_hash": "c98c82ee2f5e"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/the-checklist-manifesto/branch-3-569fe0ac56cc.mp3",
+        "duration_s": 17.415,
+        "text_hash": "569fe0ac56cc"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/the-checklist-manifesto/leaves-3-356df73e0e60.mp3",
+        "duration_s": 60.743,
+        "text_hash": "356df73e0e60"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/the-checklist-manifesto/branch-4-b90d4cae2782.mp3",
+        "duration_s": 16.718,
+        "text_hash": "b90d4cae2782"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/the-checklist-manifesto/leaves-4-8ba805ab0868.mp3",
+        "duration_s": 56.239,
+        "text_hash": "8ba805ab0868"
+      }
+    ],
+    "six-easy-pieces": [
+      {
+        "segment": "trunk",
+        "file": "audio/six-easy-pieces/trunk-c6e2fbdb8fd6.mp3",
+        "duration_s": 35.991,
+        "text_hash": "c6e2fbdb8fd6"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/six-easy-pieces/branch-0-48b324ad6e3d.mp3",
+        "duration_s": 15.836,
+        "text_hash": "48b324ad6e3d"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/six-easy-pieces/leaves-0-acd2fd7aeb76.mp3",
+        "duration_s": 45.047,
+        "text_hash": "acd2fd7aeb76"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/six-easy-pieces/branch-1-dd37de83baba.mp3",
+        "duration_s": 17.276,
+        "text_hash": "dd37de83baba"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/six-easy-pieces/leaves-1-47f36b1e975d.mp3",
+        "duration_s": 56.378,
+        "text_hash": "47f36b1e975d"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/six-easy-pieces/branch-2-fcad130a0160.mp3",
+        "duration_s": 16.579,
+        "text_hash": "fcad130a0160"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/six-easy-pieces/leaves-2-5a1f487a97ec.mp3",
+        "duration_s": 48.298,
+        "text_hash": "5a1f487a97ec"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/six-easy-pieces/branch-3-720425cfcf18.mp3",
+        "duration_s": 18.204,
+        "text_hash": "720425cfcf18"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/six-easy-pieces/leaves-3-023e5f023a52.mp3",
+        "duration_s": 49.551,
+        "text_hash": "023e5f023a52"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/six-easy-pieces/branch-4-e776d1148b21.mp3",
+        "duration_s": 15.975,
+        "text_hash": "e776d1148b21"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/six-easy-pieces/leaves-4-2c109bdc97d0.mp3",
+        "duration_s": 45.14,
+        "text_hash": "2c109bdc97d0"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/six-easy-pieces/branch-5-d4a89c0fd181.mp3",
+        "duration_s": 16.254,
+        "text_hash": "d4a89c0fd181"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/six-easy-pieces/leaves-5-1742614c7cd9.mp3",
+        "duration_s": 50.62,
+        "text_hash": "1742614c7cd9"
+      }
+    ]
+  }
+}
