@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v20 (promo visual redo) */
+/* Tree Book Service Worker — v21 (WPA sequoia poster style) */
 "use strict";
 
-const VERSION = "v20";
+const VERSION = "v21";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
