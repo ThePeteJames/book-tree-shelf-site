@@ -420,6 +420,7 @@
       if (!el) return;
       el.style.marginLeft = "";
       el.style.width = "";
+      el.style.paddingRight = "";
     });
     const segs = window.viewport && window.viewport.segments;
     if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x > segs[0].width) {
@@ -427,6 +428,7 @@
         if (!el) return;
         el.style.marginLeft = segs[1].x + "px";
         el.style.width = segs[1].width + "px";
+        el.style.paddingRight = "max(1rem, calc(var(--safe-right) + 1rem))";
       });
     }
   }
@@ -988,15 +990,26 @@
   });
 
   /* ------------------ Open / Close / View Transitions ----------------- */
+  const SHELF_BG = "#f4f0e8";
+
+  function setAppSurfaceColor(color) {
+    const c = color || SHELF_BG;
+    document.documentElement.style.setProperty("--app-bg", c);
+    document.documentElement.style.backgroundColor = c;
+    document.body.style.backgroundColor = c;
+    $$('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", c));
+  }
+
   function applyBookTheme(b) {
     const t = b.theme || {};
-    detail.style.setProperty("--bg", t.bg);
+    const bg = t.bg || SHELF_BG;
+    detail.style.setProperty("--bg", bg);
     detail.style.setProperty("--fg", t.fg);
     detail.style.setProperty("--muted", t.muted);
     detail.style.setProperty("--accent", t.accent);
-    detail.style.setProperty("--tree", t.dark ? "color-mix(in srgb, " + t.fg + " 55%, " + t.bg + ")" : "#5b4636");
+    detail.style.setProperty("--tree", t.dark ? "color-mix(in srgb, " + t.fg + " 55%, " + bg + ")" : "#5b4636");
     detail.style.setProperty("--leaf", t.dark ? "#8fc27a" : "#6c9a4f");
-    $('meta[name="theme-color"]')?.setAttribute("content", t.bg);
+    setAppSurfaceColor(bg);
   }
 
   function runViewTransition(fn, onDone) {
@@ -1215,7 +1228,7 @@
 
     const idx = openIdx;
     openIdx = -1;
-    $('meta[name="theme-color"]')?.setAttribute("content", "#f4f0e8");
+    setAppSurfaceColor(SHELF_BG);
     document.title = "Tree Book";
     centerOn(idx, true);
 
