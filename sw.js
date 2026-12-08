@@ -1,9 +1,11 @@
-/* Tree Book Service Worker — v14 (Rowan audio stays off the SW cache) */
+/* Tree Book Service Worker — v15 (Rowan player; tree-audio cache is app-owned) */
 "use strict";
 
-const VERSION = "v14";
+const VERSION = "v15";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
+// Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
+// Activate only deletes tree-book-* caches, so tree-audio survives SW bumps.
 
 const SHELL_PATHS = [
   "./",
@@ -76,6 +78,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
+      // Keep "tree-audio" (and any non tree-book-* buckets) across upgrades.
       const stale = names.filter(
         (n) => n.startsWith("tree-book-") && n !== SHELL_CACHE && n !== DATA_CACHE
       );

@@ -702,6 +702,19 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   padding: .65rem .75rem;
 }
 .speech-premium-hint[hidden] { display: none; }
+.speech-offline-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .75rem;
+}
+.speech-offline-status {
+  font-size: .75rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.speech-offline-status[hidden] { display: none; }
+#save-audio-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
 .speech-silent-hint {
   margin: 0; font-size: .78rem; color: var(--muted); line-height: 1.4;
 }

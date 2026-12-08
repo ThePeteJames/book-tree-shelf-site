@@ -1546,15 +1546,19 @@
       <div class="speech-settings" id="speech-settings" hidden>
         <div class="speech-voice-row" id="speech-voice-row">
           <label class="speech-field">Voice
-            <select id="speech-voice" aria-label="Premium narration voice"></select>
+            <select id="speech-voice" aria-label="Narration voice"></select>
           </label>
           <button type="button" class="pill-btn ghost speech-preview-btn" id="speech-voice-preview">Preview</button>
         </div>
-        <p class="speech-premium-hint" id="speech-premium-hint" hidden>Download a Premium voice: Settings, Accessibility, Spoken Content (Read &amp; Speak on newer iOS), Voices, English.</p>
+        <p class="speech-premium-hint" id="speech-premium-hint" hidden>On-device Premium voices are optional. Download one in Settings, Accessibility, Spoken Content (Read &amp; Speak on newer iOS), Voices, English — or keep Rowan.</p>
         <label class="speech-field">Speed
           <input id="speech-rate" type="range" min="0.75" max="1.35" step="0.05" value="1" aria-label="Narration speed" />
           <span id="speech-rate-val">1.0×</span>
         </label>
+        <div class="speech-offline-row">
+          <button type="button" class="pill-btn ghost" id="save-audio-btn" hidden>Save for offline</button>
+          <span class="speech-offline-status" id="save-audio-status" hidden></span>
+        </div>
         <p class="speech-silent-hint">On iPhone, the Ring/Silent switch can mute spoken audio.</p>
       </div>` : ""}
       <ol class="toc-list" id="toc-list" aria-label="Table of contents">
@@ -1618,6 +1622,10 @@
       toggleSpeakSection(b, "book");
     });
     wireSpeechSettings(right);
+    void loadAudioManifest().then(() => {
+      if (wantsRowan()) prefetchBookAudio(b.id);
+      updateSaveAudioButton(b.id);
+    });
 
     const recallInput = $("#recall-input", right);
     const recallStatus = $("#recall-status", right);
@@ -2440,19 +2448,30 @@
 
   const SPEECH_VOICE_KEY = "treebook.speechVoice";
   const SPEECH_RATE_KEY = "treebook.speechRate";
+  const ROWAN_VOICE = "rowan";
+  const AUDIO_CACHE_NAME = "tree-audio";
+  const AUDIO_ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
   const PAUSE_SVG = '<path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
   const PLAY_SVG = '<path d="M8 6l10 6-10 6V6z" fill="currentColor"/>';
+
+  let audioManifest = null;
+  let audioManifestPromise = null;
+  let speechBlobUrl = "";
 
   function getSpeechRate() {
     const n = parseFloat(localStorage.getItem(SPEECH_RATE_KEY) || "1");
     return Number.isFinite(n) ? Math.min(1.35, Math.max(0.75, n)) : 1;
   }
 
+  function wantsRowan() {
+    const saved = localStorage.getItem(SPEECH_VOICE_KEY);
+    return !saved || saved === ROWAN_VOICE;
+  }
+
   function isPremiumVoice(v) {
     if (!v) return false;
     const uri = String(v.voiceURI || "");
     const name = String(v.name || "");
-    // Apple Premium: com.apple.voice.premium.en-US.Ava — also accept "(Premium)" in the name.
     return /\.premium\./i.test(uri) || /\(\s*premium\s*\)/i.test(name);
   }
 
@@ -2485,11 +2504,12 @@
     );
   }
 
+  /** Premium on-device voice for synth fallback / explicit Premium pick. */
   function pickSpeechVoice() {
     const premium = getPremiumVoices();
-    if (!premium.length) return null; // fall back to system default utterance
+    if (!premium.length) return null;
     const saved = localStorage.getItem(SPEECH_VOICE_KEY);
-    if (saved) {
+    if (saved && saved !== ROWAN_VOICE) {
       const hit = premium.find((v) => v.voiceURI === saved || v.name === saved);
       if (hit) return hit;
     }
@@ -2505,8 +2525,169 @@
     try {
       speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
     } catch {}
-    // Older WebKit
     speechSynthesis.onvoiceschanged = onVoicesChanged;
+  }
+
+  async function loadAudioManifest() {
+    if (audioManifest) return audioManifest;
+    if (audioManifestPromise) return audioManifestPromise;
+    audioManifestPromise = (async () => {
+      try {
+        const res = await fetch("audio/manifest.json", { cache: "no-cache" });
+        if (!res.ok) throw new Error("manifest missing");
+        audioManifest = await res.json();
+        await pruneAudioCache(audioManifest);
+      } catch {
+        audioManifest = { books: {} };
+      }
+      return audioManifest;
+    })();
+    return audioManifestPromise;
+  }
+
+  function bookAudioSegments(bookId) {
+    return (audioManifest?.books && audioManifest.books[bookId]) || [];
+  }
+
+  function bookHasRowanAudio(b) {
+    return Boolean(b && bookAudioSegments(b.id).length);
+  }
+
+  function rowanFile(bookId, segmentId) {
+    const hit = bookAudioSegments(bookId).find((s) => s.segment === segmentId);
+    return hit?.file || "";
+  }
+
+  async function pruneAudioCache(manifest) {
+    if (!("caches" in window)) return;
+    const keep = new Set();
+    for (const segs of Object.values(manifest?.books || {})) {
+      for (const s of segs) {
+        try { keep.add(new URL(s.file, location.href).href); } catch {}
+      }
+    }
+    try {
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const keys = await cache.keys();
+      await Promise.all(
+        keys.map(async (req) => {
+          if (!keep.has(req.url)) await cache.delete(req);
+        })
+      );
+    } catch {}
+  }
+
+  /** Fetch the whole MP3 (never Range), store in tree-audio, return a blob URL. */
+  async function getOrFetchAudioBlob(relPath) {
+    if (!relPath) throw new Error("missing audio path");
+    const abs = new URL(relPath, location.href).href;
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    let res = await cache.match(abs);
+    if (!res) {
+      // Full-file GET — no Range header — so iOS never needs 206 from Cache Storage.
+      res = await fetch(abs, {
+        method: "GET",
+        headers: { Accept: "audio/mpeg" },
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error(`audio ${res.status}`);
+      await cache.put(abs, res.clone());
+    }
+    const blob = await res.blob();
+    if (!blob || blob.size < 32) throw new Error("empty audio");
+    return URL.createObjectURL(blob);
+  }
+
+  async function prefetchBookAudio(bookId) {
+    const segs = bookAudioSegments(bookId);
+    if (!segs.length || !("caches" in window)) return;
+    await Promise.allSettled(
+      segs.map(async (s) => {
+        const abs = new URL(s.file, location.href).href;
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        if (await cache.match(abs)) return;
+        const res = await fetch(abs, {
+          method: "GET",
+          headers: { Accept: "audio/mpeg" },
+          cache: "no-store"
+        });
+        if (res.ok) await cache.put(abs, res.clone());
+      })
+    );
+  }
+
+  async function bookAudioCachedCount(bookId) {
+    const segs = bookAudioSegments(bookId);
+    if (!segs.length || !("caches" in window)) return { have: 0, total: 0 };
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    let have = 0;
+    for (const s of segs) {
+      const abs = new URL(s.file, location.href).href;
+      if (await cache.match(abs)) have += 1;
+    }
+    return { have, total: segs.length };
+  }
+
+  async function formatAudioStorageHint() {
+    try {
+      if (!navigator.storage?.estimate) return "";
+      const est = await navigator.storage.estimate();
+      const used = est.usage || 0;
+      const mb = used / (1024 * 1024);
+      return mb >= 10 ? `${mb.toFixed(0)} MB used on this device` : `${mb.toFixed(1)} MB used on this device`;
+    } catch {
+      return "";
+    }
+  }
+
+  async function updateSaveAudioButton(bookId) {
+    const btn = $("#save-audio-btn");
+    const status = $("#save-audio-status");
+    if (!btn) return;
+    const segs = bookAudioSegments(bookId);
+    if (!segs.length) {
+      btn.hidden = true;
+      if (status) status.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    const { have, total } = await bookAudioCachedCount(bookId);
+    const saved = total > 0 && have >= total;
+    btn.disabled = saved;
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.textContent = saved ? "Saved offline" : "Save for offline";
+    if (status) {
+      const hint = await formatAudioStorageHint();
+      status.hidden = false;
+      status.textContent = saved
+        ? `All ${total} clips on this device${hint ? ` · ${hint}` : ""}`
+        : `${have}/${total} clips cached${hint ? ` · ${hint}` : ""}`;
+    }
+  }
+
+  async function saveBookAudioOffline(bookId) {
+    const btn = $("#save-audio-btn");
+    const status = $("#save-audio-status");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+    }
+    try {
+      await loadAudioManifest();
+      await prefetchBookAudio(bookId);
+      await updateSaveAudioButton(bookId);
+      showToast("Book audio saved for offline");
+    } catch {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Save for offline";
+      }
+      if (status) {
+        status.hidden = false;
+        status.textContent = "Couldn't save audio. Try again online.";
+      }
+      showToast("Couldn't save audio offline");
+    }
   }
 
   function chunkTextForSpeech(text) {
@@ -2552,29 +2733,69 @@
     return "";
   }
 
+  function spokenTrunkText(b) {
+    let text = `The trunk. ${b.title}, by ${b.author}. ${b.trunk || ""}`;
+    if (b.trunkQuote?.text) {
+      text += b.trunkQuote.by
+        ? ` ${b.trunkQuote.by} said: ${b.trunkQuote.text}`
+        : ` ${b.trunkQuote.text}`;
+    }
+    return text.replace(/\s+/g, " ").trim();
+  }
+
+  function spokenBranchText(br, k) {
+    const ord = AUDIO_ORDINALS[k] || `${k + 1}th`;
+    return `The ${ord} branch. ${br.title}. ${br.text || ""}`.replace(/\s+/g, " ").trim();
+  }
+
+  function spokenLeavesText(br) {
+    const leaves = (br.leaves || []).map((l) => String(l || "").trim()).filter(Boolean);
+    if (!leaves.length) return "";
+    return `The leaves. ${leaves.join(" ")}`.replace(/\s+/g, " ").trim();
+  }
+
   function buildSectionsForBook(b, onlyIdx = null) {
+    const useRowan = wantsRowan();
     const mkTrunk = () => ({
       idx: -1,
-      title: `Trunk · ${b.title}`,
-      text: `${b.title}, by ${b.author}. Trunk: ${b.trunk}` +
-        (b.trunkQuote ? ` Quote by ${b.trunkQuote.by}: ${b.trunkQuote.text}` : ""),
-      audio: sectionAudioUrl(b, -1)
+      kind: "trunk",
+      title: `The trunk · ${b.title}`,
+      text: spokenTrunkText(b),
+      audio: useRowan ? (rowanFile(b.id, "trunk") || sectionAudioUrl(b, -1)) : ""
     });
-    const mkBranch = (br, k) => {
-      const leavesText = (br.leaves || []).length
-        ? " Leaves: " + br.leaves.join(" ")
-        : "";
+    const mkBranch = (br, k) => ({
+      idx: k,
+      kind: "branch",
+      title: `The ${AUDIO_ORDINALS[k] || `${k + 1}th`} branch: ${br.short || br.title}`,
+      text: spokenBranchText(br, k),
+      audio: useRowan ? (rowanFile(b.id, `branch-${k}`) || sectionAudioUrl(b, k)) : ""
+    });
+    const mkLeaves = (br, k) => {
+      const text = spokenLeavesText(br);
+      if (!text) return null;
       return {
         idx: k,
-        title: `Branch ${k + 1}: ${br.short || br.title}`,
-        text: `Branch ${k + 1}, ${br.title}. ${br.text}${leavesText}`,
-        audio: sectionAudioUrl(b, k)
+        kind: "leaves",
+        title: `Leaves · branch ${k + 1}`,
+        text,
+        audio: useRowan ? rowanFile(b.id, `leaves-${k}`) : ""
       };
     };
+
     if (onlyIdx === -1) return [mkTrunk()];
-    if (typeof onlyIdx === "number" && onlyIdx >= 0) return [mkBranch(b.branches[onlyIdx], onlyIdx)];
+    if (typeof onlyIdx === "number" && onlyIdx >= 0) {
+      const br = b.branches[onlyIdx];
+      const list = [mkBranch(br, onlyIdx)];
+      const leaves = mkLeaves(br, onlyIdx);
+      if (leaves) list.push(leaves);
+      return list;
+    }
     const list = [mkTrunk()];
-    b.branches.forEach((br, k) => list.push(mkBranch(br, k)));
+    b.branches.forEach((br, k) => {
+      list.push(mkBranch(br, k));
+      const leaves = mkLeaves(br, k);
+      if (leaves) list.push(leaves);
+    });
     return list;
   }
 
@@ -2618,37 +2839,56 @@
     if (!sel) return;
 
     const premium = getPremiumVoices();
-    const saved = localStorage.getItem(SPEECH_VOICE_KEY);
-
-    if (!premium.length) {
-      sel.innerHTML = "";
-      if (row) row.hidden = true;
-      if (hint) hint.hidden = false;
-      if (previewBtn) previewBtn.hidden = true;
-      return;
-    }
+    const saved = localStorage.getItem(SPEECH_VOICE_KEY) || ROWAN_VOICE;
 
     if (row) row.hidden = false;
-    if (hint) hint.hidden = true;
     if (previewBtn) previewBtn.hidden = false;
 
-    const list = premium.slice().sort((a, b) =>
-      formatVoiceLabel(a).localeCompare(formatVoiceLabel(b), undefined, { sensitivity: "base" })
-    );
-    sel.innerHTML = list
-      .map((v) => `<option value="${esc(v.voiceURI)}">${esc(formatVoiceLabel(v))}</option>`)
-      .join("");
+    const options = [`<option value="${ROWAN_VOICE}">Rowan (recommended)</option>`];
+    premium
+      .slice()
+      .sort((a, b) => formatVoiceLabel(a).localeCompare(formatVoiceLabel(b), undefined, { sensitivity: "base" }))
+      .forEach((v) => {
+        options.push(`<option value="${esc(v.voiceURI)}">${esc(formatVoiceLabel(v))}</option>`);
+      });
+    sel.innerHTML = options.join("");
 
-    const preferred = pickSpeechVoice();
-    const choose = (preferred && preferred.voiceURI) || list[0].voiceURI;
-    sel.value = choose;
-    // Persist default / repaired selection so read-aloud always uses a Premium voiceURI
-    if (choose && choose !== saved) {
-      localStorage.setItem(SPEECH_VOICE_KEY, choose);
+    if (saved === ROWAN_VOICE || !saved) {
+      sel.value = ROWAN_VOICE;
+      if (saved !== ROWAN_VOICE) localStorage.setItem(SPEECH_VOICE_KEY, ROWAN_VOICE);
+    } else if ([...sel.options].some((o) => o.value === saved)) {
+      sel.value = saved;
+    } else {
+      sel.value = ROWAN_VOICE;
+      localStorage.setItem(SPEECH_VOICE_KEY, ROWAN_VOICE);
+    }
+
+    if (hint) {
+      // Premium download hint only when no Premium voices and Rowan is the only choice.
+      hint.hidden = premium.length > 0;
     }
   }
 
-  function previewPremiumVoice() {
+  function previewSpeechVoice() {
+    if (wantsRowan()) {
+      void (async () => {
+        try {
+          if (speechActive) stopSpeech();
+          const blobUrl = await getOrFetchAudioBlob("explainer/narration.mp3");
+          const audio = new Audio(blobUrl);
+          speechAudioEl = audio;
+          speechBlobUrl = blobUrl;
+          audio.playbackRate = getSpeechRate();
+          audio.onended = () => {
+            clearSpeechAudio();
+          };
+          await audio.play();
+        } catch {
+          showToast("Rowan preview unavailable");
+        }
+      })();
+      return;
+    }
     if (!("speechSynthesis" in window)) return;
     const voice = pickSpeechVoice();
     const utter = new SpeechSynthesisUtterance(
@@ -2662,7 +2902,6 @@
     }
     utter.rate = getSpeechRate();
     utter.pitch = 1;
-    // Preview is an intentional replacement; cancel only if something is already running.
     let busy = false;
     try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch {}
     if (busy || speechActive) {
@@ -2692,7 +2931,6 @@
     if (!btn.dataset.wired) {
       btn.dataset.wired = "1";
       btn.addEventListener("click", () => {
-        // Re-query voices when opening (iOS often loads them late)
         refreshSpeechVoices();
         populateSpeechVoiceSelect();
         const open = panel.hidden;
@@ -2705,12 +2943,15 @@
       voiceSel.dataset.wired = "1";
       voiceSel.addEventListener("change", () => {
         localStorage.setItem(SPEECH_VOICE_KEY, voiceSel.value);
+        const book = speechBookRef || (openIdx >= 0 ? books[openIdx] : null);
+        if (book && wantsRowan()) prefetchBookAudio(book.id);
+        updateSaveAudioButton(book?.id);
       });
     }
     const previewBtn = $("#speech-voice-preview", panel);
     if (previewBtn && !previewBtn.dataset.wired) {
       previewBtn.dataset.wired = "1";
-      previewBtn.addEventListener("click", previewPremiumVoice);
+      previewBtn.addEventListener("click", previewSpeechVoice);
     }
     if (rate && !rate.dataset.wired) {
       rate.dataset.wired = "1";
@@ -2719,6 +2960,17 @@
         localStorage.setItem(SPEECH_RATE_KEY, String(v));
         if (rateVal) rateVal.textContent = `${v.toFixed(2).replace(/\.?0+$/, "")}×`.replace(/^1×$/, "1.0×");
         if (speechUtterance && speechActive) speechUtterance.rate = v;
+        if (speechAudioEl && speechActive) {
+          try { speechAudioEl.playbackRate = v; } catch {}
+        }
+      });
+    }
+    const saveBtn = $("#save-audio-btn", panel);
+    if (saveBtn && !saveBtn.dataset.wired) {
+      saveBtn.dataset.wired = "1";
+      saveBtn.addEventListener("click", () => {
+        const book = openIdx >= 0 ? books[openIdx] : null;
+        if (book) saveBookAudioOffline(book.id);
       });
     }
   }
@@ -2772,6 +3024,10 @@
         speechAudioEl.load();
       } catch {}
       speechAudioEl = null;
+    }
+    if (speechBlobUrl) {
+      try { URL.revokeObjectURL(speechBlobUrl); } catch {}
+      speechBlobUrl = "";
     }
   }
 
@@ -2846,11 +3102,12 @@
 
     // Start audio FIRST while still inside the user-gesture stack (iOS unlock).
     clearSpeechAudio();
-    if (item.audio) {
+    if (item.audio && wantsRowan()) {
       speechMode = "audio";
-      const audio = new Audio(item.audio);
+      const audio = new Audio();
       speechAudioEl = audio;
       audio.preload = "auto";
+      audio.playbackRate = getSpeechRate();
       audio.onended = () => {
         if (myToken !== speechToken) return;
         if (speechQueuePos + 1 < speechQueue.length) beginSectionAt(b, speechQueuePos + 1, { fromGesture: false });
@@ -2861,14 +3118,23 @@
         speechMode = "synth";
         startSynthSection(item, myToken, false);
       };
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
+      // Full file → Cache Storage → blob URL (avoids iOS Range/206 on <audio src>).
+      void (async () => {
+        try {
+          const blobUrl = await getOrFetchAudioBlob(item.audio);
+          if (myToken !== speechToken) {
+            try { URL.revokeObjectURL(blobUrl); } catch {}
+            return;
+          }
+          speechBlobUrl = blobUrl;
+          audio.src = blobUrl;
+          await audio.play();
+        } catch {
           if (myToken !== speechToken) return;
           speechMode = "synth";
           startSynthSection(item, myToken, false);
-        });
-      }
+        }
+      })();
     } else {
       speechMode = "synth";
       startSynthSection(item, myToken, fromGesture);
@@ -2935,13 +3201,15 @@
       }
     }
 
-    if (!("speechSynthesis" in window) && !sectionAudioUrl(b, wantsBook ? -1 : sectionIdx)) {
+    const hasRowan = wantsRowan() && bookHasRowanAudio(b);
+    if (!("speechSynthesis" in window) && !hasRowan && !sectionAudioUrl(b, wantsBook ? -1 : sectionIdx)) {
       showToast("Speech synthesis not supported on this browser");
       return;
     }
 
     // Warm voices synchronously during the gesture (iOS unlock path)
     refreshSpeechVoices();
+    if (hasRowan) prefetchBookAudio(b.id);
 
     speechQueue = wantsBook
       ? buildSectionsForBook(b)
