@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v16 (organic promo tree over new narration) */
+/* Tree Book Service Worker — v17 (redwood promo + shortened opening) */
 "use strict";
 
-const VERSION = "v16";
+const VERSION = "v17";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
