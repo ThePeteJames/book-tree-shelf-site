@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v9 (six easy pieces) */
+/* Tree Book Service Worker — v10 (promo explainer video + offline cache) */
 "use strict";
 
-const VERSION = "v9";
+const VERSION = "v10";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 
@@ -22,6 +22,11 @@ const SHELL_PATHS = [
   "icons/shortcut-latest-96.png",
   "icons/shortcut-random-96.png",
   "icons/shortcut-continue-96.png"
+];
+
+const PROMO_PATHS = [
+  "explainer/promo-portrait.mp4",
+  "explainer/promo-landscape.mp4"
 ];
 
 const scoped = (rel) => new URL(rel, self.registration.scope).href;
@@ -140,6 +145,18 @@ async function revalidateBooksJson(notifyOnDiff = true) {
   return freshRes;
 }
 
+async function cachePromoVideos() {
+  const shellCache = await caches.open(SHELL_CACHE);
+  await Promise.allSettled(
+    PROMO_PATHS.map(async (rel) => {
+      const url = scoped(rel);
+      if (await shellCache.match(url)) return;
+      const res = await fetch(url, { cache: "reload" });
+      if (res && res.ok) await shellCache.put(url, res.clone());
+    })
+  );
+}
+
 self.addEventListener("message", (event) => {
   const msg = event.data;
   if (!msg || typeof msg !== "object") return;
@@ -147,6 +164,8 @@ self.addEventListener("message", (event) => {
     self.skipWaiting();
   } else if (msg.type === "CHECK_BOOKS") {
     event.waitUntil(revalidateBooksJson(true).catch(() => {}));
+  } else if (msg.type === "CACHE_PROMO") {
+    event.waitUntil(cachePromoVideos().catch(() => {}));
   }
 });
 
@@ -247,7 +266,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 5. Icons & static assets: cache-first with network fallback
+  // 5. Promo explainer videos: cache-first (warmed on first play via CACHE_PROMO)
+  if (relPath.startsWith("explainer/") && relPath.endsWith(".mp4")) {
+    event.respondWith(
+      (async () => {
+        const shellCache = await caches.open(SHELL_CACHE);
+        const cached = await shellCache.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        try {
+          const res = await fetch(request);
+          if (res && res.ok) await shellCache.put(request, res.clone());
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })()
+    );
+    return;
+  }
+
+  // 6. Icons & static assets: cache-first with network fallback
   event.respondWith(
     (async () => {
       const shellCache = await caches.open(SHELL_CACHE);

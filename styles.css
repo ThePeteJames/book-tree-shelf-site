@@ -114,12 +114,12 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .top h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(1.12rem, min(2.5vw, 3.1dvh), 1.85rem); letter-spacing: -.01em; max-width: 28ch; line-height: 1.16; }
 .info-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 21px; height: 21px; margin-left: .42rem; padding: 0;
+  width: 22px; height: 22px; margin-left: .42rem; padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(29, 27, 24, .28);
   background: rgba(29, 27, 24, .04);
   color: var(--ink-soft);
-  font-family: var(--serif); font-style: italic; font-weight: 600; font-size: .78rem; line-height: 1;
+  font-family: var(--sans); font-style: normal; font-weight: 700; font-size: .62rem; line-height: 1;
   vertical-align: middle;
   transform: translateY(-2px);
   cursor: pointer;
@@ -860,15 +860,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .ctx-cancel {
   margin-top: .55rem; text-align: center; background: transparent; color: #575045;
 }
-.method-steps {
-  margin: .35rem 0 .75rem;
-  padding-left: 1.2rem;
-  display: grid;
-  gap: .55rem;
-  font-size: .92rem;
-  line-height: 1.45;
-  color: #1d1b18;
-}
+
 
 /* ---------- toasts & iOS A2HS hint ---------- */
 .toast {
@@ -1017,3 +1009,54 @@ html[data-vt="branch"]::view-transition-new(root) {
   .now { height: 2.6rem; margin-top: .45rem; }
   .now .t { font-size: 1.02rem; }
 }
+
+/* ---------- promo fullscreen player ---------- */
+.promo-player {
+  position: fixed; inset: 0; z-index: 120;
+  background: #0e0d0c;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+.promo-player[hidden] { display: none; }
+.promo-video {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  background: #0e0d0c;
+}
+.promo-chrome {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: max(.85rem, calc(var(--safe-top) + .55rem)) max(1rem, calc(var(--safe-right) + .75rem)) max(1rem, calc(var(--safe-bottom) + .75rem)) max(1rem, calc(var(--safe-left) + .75rem));
+}
+.promo-close,
+.promo-ctrl {
+  pointer-events: auto;
+  border: 0; cursor: pointer;
+  color: #f4f0e8;
+  background: rgba(244, 240, 232, .14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.promo-close {
+  align-self: flex-end;
+  width: 40px; height: 40px; border-radius: 50%;
+  font-size: 1.5rem; line-height: 1;
+}
+.promo-controls {
+  display: flex; justify-content: center; gap: .55rem;
+  pointer-events: none;
+}
+.promo-ctrl {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: .4rem;
+  min-height: 42px; padding: 0 .95rem;
+  border-radius: 999px;
+  font-size: .86rem; font-weight: 600;
+}
+.promo-ctrl svg { width: 18px; height: 18px; }
+.promo-ctrl[hidden] { display: none; }
+.promo-ctrl[aria-pressed="true"] {
+  background: rgba(178, 58, 42, .88);
+}
+

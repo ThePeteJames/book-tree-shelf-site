@@ -29,7 +29,7 @@
           <p class="eyebrow">Tree Book</p>
           <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
         </div>
-        <h1 id="shelf-title">The big idea first. Details when you want them.<button class="info-btn" id="method-btn" type="button" aria-label="How the book tree method works">i</button></h1>
+        <h1 id="shelf-title">The big idea first. Details when you want them.<button class="info-btn" id="method-btn" type="button" aria-label="Play Tree Book promo">▶</button></h1>
       </div>
       <div class="top-actions">
         <p class="count" id="count" aria-live="polite"></p>
@@ -149,17 +149,31 @@
     </div>
   </div>
 
-  <!-- Method explainer sheet -->
-  <div class="ctx-backdrop" id="method-backdrop" hidden>
-    <div class="ctx-sheet method-sheet" id="method-sheet" role="dialog" aria-modal="true" aria-labelledby="method-title">
-      <div class="sheet-grabber" aria-hidden="true"><span></span></div>
-      <p class="ctx-eyebrow" id="method-title">How Tree Book works</p>
-      <ol class="method-steps">
-        <li><strong>Trunk</strong> — The book's single core argument, readable in ten seconds.</li>
-        <li><strong>Branches</strong> — The four to six key ideas holding the argument up.</li>
-        <li><strong>Leaves</strong> — Stories, studies, and quotes, only when you want them.</li>
-      </ol>
-      <button type="button" class="ctx-cancel" id="method-close">Got it</button>
+  <!-- Promo explainer fullscreen player -->
+  <div class="promo-player" id="promo-player" hidden role="dialog" aria-modal="true" aria-label="Tree Book promo">
+    <video
+      id="promo-video"
+      class="promo-video"
+      playsinline
+      webkit-playsinline
+      preload="metadata"
+      poster="icons/icon-512.png"
+    >
+      <source src="explainer/promo-portrait.mp4" type="video/mp4" media="(orientation: portrait)">
+      <source src="explainer/promo-landscape.mp4" type="video/mp4" media="(orientation: landscape)">
+      <source src="explainer/promo-portrait.mp4" type="video/mp4">
+    </video>
+    <div class="promo-chrome">
+      <button type="button" class="promo-close" id="promo-close" aria-label="Close promo">×</button>
+      <div class="promo-controls">
+        <button type="button" class="promo-ctrl" id="promo-replay" aria-label="Replay promo" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h7a5 5 0 1 1 0 10H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 7l3-3M7 7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Replay</span>
+        </button>
+        <button type="button" class="promo-ctrl" id="promo-mute" aria-label="Mute promo" aria-pressed="false">
+          <svg id="promo-mute-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
     </div>
   </div>
 

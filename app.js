@@ -3027,45 +3027,101 @@
     });
   }
 
-  /* ------------------ Method Info Sheet ------------------------------- */
-  const methodBackdrop = $("#method-backdrop");
-  const methodSheet = $("#method-sheet");
-  function openMethodSheet() {
-    if (!methodBackdrop) return;
-    methodBackdrop.hidden = false;
-    $("#method-close")?.focus({ preventScroll: true });
+  /* ------------------ Promo Explainer Player -------------------------- */
+  const promoPlayer = $("#promo-player");
+  const promoVideo = $("#promo-video");
+  const promoMuteBtn = $("#promo-mute");
+  const promoReplayBtn = $("#promo-replay");
+  const MUTE_SVG = '<path d="M4 10v4h3l5 4V6L7 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  const UNMUTE_SVG = '<path d="M4 10v4h3l5 4V6L7 10H4zM20 9l-6 6M14 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  let promoMuted = false;
+
+  function syncPromoMuteUI() {
+    if (!promoMuteBtn) return;
+    promoMuteBtn.setAttribute("aria-pressed", String(promoMuted));
+    promoMuteBtn.setAttribute("aria-label", promoMuted ? "Unmute promo" : "Mute promo");
+    const icon = $("#promo-mute-icon");
+    if (icon) icon.innerHTML = promoMuted ? UNMUTE_SVG : MUTE_SVG;
+    if (promoVideo) promoVideo.muted = promoMuted;
   }
-  function closeMethodSheet() {
-    if (methodBackdrop && !methodBackdrop.hidden) {
-      methodBackdrop.hidden = true;
-      $("#method-btn")?.focus({ preventScroll: true });
+
+  function openPromoPlayer() {
+    if (!promoPlayer || !promoVideo) return;
+    promoPlayer.hidden = false;
+    document.body.classList.add("locked");
+    if (promoReplayBtn) promoReplayBtn.hidden = true;
+    // User gesture: start with sound on
+    promoMuted = false;
+    syncPromoMuteUI();
+    try {
+      promoVideo.currentTime = 0;
+    } catch {}
+    const playPromise = promoVideo.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        // If autoplay-with-sound is blocked somehow, keep UI open for a second tap on replay
+        if (promoReplayBtn) promoReplayBtn.hidden = false;
+        showToast("Tap Replay to play with sound");
+      });
     }
+    // Warm offline cache
+    try {
+      navigator.serviceWorker?.controller?.postMessage({ type: "CACHE_PROMO" });
+    } catch {}
+    $("#promo-close")?.focus({ preventScroll: true });
   }
-  $("#method-btn")?.addEventListener("click", openMethodSheet);
-  $("#method-close")?.addEventListener("click", closeMethodSheet);
-  methodBackdrop?.addEventListener("click", (e) => {
-    if (e.target === methodBackdrop) closeMethodSheet();
+
+  function closePromoPlayer() {
+    if (!promoPlayer || promoPlayer.hidden) return;
+    try { promoVideo?.pause(); } catch {}
+    promoPlayer.hidden = true;
+    if (openIdx < 0) document.body.classList.remove("locked");
+    $("#method-btn")?.focus({ preventScroll: true });
+  }
+
+  $("#method-btn")?.addEventListener("click", openPromoPlayer);
+  $("#promo-close")?.addEventListener("click", closePromoPlayer);
+  promoMuteBtn?.addEventListener("click", () => {
+    promoMuted = !promoMuted;
+    syncPromoMuteUI();
   });
-  if (methodSheet) {
-    let mPid = null, mSy = 0;
-    methodSheet.addEventListener("pointerdown", (e) => {
+  promoReplayBtn?.addEventListener("click", () => {
+    if (!promoVideo) return;
+    promoReplayBtn.hidden = true;
+    promoMuted = false;
+    syncPromoMuteUI();
+    try { promoVideo.currentTime = 0; } catch {}
+    promoVideo.play().catch(() => {});
+  });
+  promoVideo?.addEventListener("ended", () => {
+    if (promoReplayBtn) promoReplayBtn.hidden = false;
+  });
+  promoPlayer?.addEventListener("click", (e) => {
+    if (e.target === promoPlayer) closePromoPlayer();
+  });
+
+  // Pull-down dismiss
+  if (promoPlayer) {
+    let pPid = null, pSy = 0;
+    promoPlayer.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".promo-ctrl, .promo-close")) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      mPid = e.pointerId; mSy = e.clientY;
+      pPid = e.pointerId; pSy = e.clientY;
     });
-    methodSheet.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== mPid) return;
-      const dy = Math.max(0, e.clientY - mSy);
-      if (dy > 6) methodSheet.style.transform = `translate3d(0, ${(dy * 0.75).toFixed(1)}px, 0)`;
+    promoPlayer.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pPid || !promoVideo) return;
+      const dy = Math.max(0, e.clientY - pSy);
+      if (dy > 8) promoVideo.style.transform = `translate3d(0, ${(dy * 0.7).toFixed(1)}px, 0)`;
     });
-    const mDone = (e) => {
-      if (e.pointerId !== mPid) return;
-      mPid = null;
-      const dy = e.type === "pointercancel" ? 0 : e.clientY - mSy;
-      methodSheet.style.transform = "";
-      if (dy > 65) closeMethodSheet();
+    const pDone = (e) => {
+      if (e.pointerId !== pPid) return;
+      pPid = null;
+      const dy = e.type === "pointercancel" ? 0 : e.clientY - pSy;
+      if (promoVideo) promoVideo.style.transform = "";
+      if (dy > 90) closePromoPlayer();
     };
-    methodSheet.addEventListener("pointerup", mDone);
-    methodSheet.addEventListener("pointercancel", mDone);
+    promoPlayer.addEventListener("pointerup", pDone);
+    promoPlayer.addEventListener("pointercancel", pDone);
   }
 
   /* ------------------ Keyboard & Button Wiring ------------------------ */
@@ -3080,9 +3136,9 @@
   document.addEventListener("keydown", (e) => {
     const inEditable = Boolean(e.target?.matches?.("textarea, input, [contenteditable]"));
 
-    if (methodBackdrop && !methodBackdrop.hidden) {
+    if (promoPlayer && !promoPlayer.hidden) {
       if (e.key === "Escape") {
-        closeMethodSheet();
+        closePromoPlayer();
         e.preventDefault();
       }
       return;
