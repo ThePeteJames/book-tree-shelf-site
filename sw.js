@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v6 (calm single-screen 100dvh shelf + edge-to-edge #f4f0e8) */
+/* Tree Book Service Worker — v7 (open-book TOC accordion + iOS read-aloud fix) */
 "use strict";
 
-const VERSION = "v6";
+const VERSION = "v7";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

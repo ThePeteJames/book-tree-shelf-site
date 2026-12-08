@@ -1140,8 +1140,11 @@
       !reduceMotion &&
       !opts.skipVT;
 
+    const expandLeaves =
+      Boolean(opts.leaves) ||
+      Boolean(opts.fromRoute && location.hash.includes("/branch-"));
     const commitDOM = () => {
-      renderDetail(b, i, initialBranch, Boolean(opts.leaves));
+      renderDetail(b, i, initialBranch, expandLeaves);
       detail.hidden = false;
       document.body.classList.add("locked");
       detail.classList.add("open");
@@ -1311,10 +1314,19 @@
   }
 
   /* -------------------------- Detail Rendering ------------------------ */
+  function leafGist(text) {
+    const t = String(text || "").trim();
+    if (t.length <= 110) return t;
+    const cut = t.slice(0, 108);
+    const sp = cut.lastIndexOf(" ");
+    return (sp > 60 ? cut.slice(0, sp) : cut) + "…";
+  }
+
   function renderDetail(b, i, initialBranch = 0, initialLeaves = false) {
     const left = $("#pane-left");
     const right = $("#pane-right");
     const prog = getBookProgress(b.id);
+    const canSpeak = "speechSynthesis" in window || typeof Audio !== "undefined";
 
     left.innerHTML = `
       <div class="left-head">
@@ -1329,7 +1341,7 @@
       <div class="trunk-card" id="trunk">
         <div class="card-head">
           <p class="label">${treeGlyph()} Trunk</p>
-          ${"speechSynthesis" in window ? `<button class="pill-btn" id="speak-trunk" type="button" aria-pressed="false">${SPEAK_ICON}<span>Read trunk</span></button>` : ""}
+          ${canSpeak ? `<button class="pill-btn" id="speak-trunk" type="button" aria-pressed="false">${SPEAK_ICON}<span>Listen</span></button>` : ""}
         </div>
         <p class="trunk-text">${esc(b.trunk)}</p>
         ${b.trunkQuote ? `<blockquote class="quote">“${esc(b.trunkQuote.text)}”<cite>— ${esc(b.trunkQuote.by)}</cite></blockquote>` : ""}
@@ -1337,26 +1349,66 @@
       </div>`;
 
     right.innerHTML = `
-      <div class="tree-head">
-        <p class="label">Branches &amp; leaves · tap, swipe or pinch</p>
-        <div class="tree-zoom-bar" aria-label="Tree zoom controls">
-          <button class="zoom-btn" id="zoom-out" type="button" aria-label="Zoom out tree">−</button>
-          <button class="zoom-btn" id="zoom-in" type="button" aria-label="Zoom in tree">+</button>
-          <button class="zoom-btn" id="zoom-reset" type="button" aria-label="Reset tree zoom" hidden>1×</button>
+      <div class="toc-head">
+        <div class="toc-head-copy">
+          <p class="label">Contents</p>
+          <p class="toc-sub">Branches &amp; leaves — tap a branch to open it</p>
+        </div>
+        <div class="toc-head-actions">
+          ${canSpeak ? `<button class="pill-btn" id="speak-book" type="button" aria-pressed="false">${SPEAK_ICON}<span>Listen to book</span></button>` : ""}
+          ${canSpeak ? `<button class="pill-btn ghost" id="speech-settings-btn" type="button" aria-expanded="false" aria-controls="speech-settings">Voice</button>` : ""}
         </div>
       </div>
-      <div class="tree-wrap" id="tree-viewport">
-        <div class="tree-canvas" id="tree-canvas">${treeSVG(b)}</div>
-      </div>
-      <div class="branch-tabs" role="tablist" aria-label="Branches" data-no-book-swipe>
-        ${b.branches
-          .map((br, k) => {
-            const seen = (prog.branches || []).includes(k);
-            return `<button class="tab" type="button" role="tab" id="tab-${k}" aria-controls="branch-panel" aria-selected="false" data-k="${k}"><span>${k + 1}. ${esc(br.short || br.title)}</span>${seen ? '<span class="seen-dot" aria-hidden="true"></span>' : ""}</button>`;
-          })
-          .join("")}
-      </div>
-      <div class="branch-card" id="branch-panel" role="tabpanel" aria-live="polite"></div>
+      ${canSpeak ? `
+      <div class="speech-settings" id="speech-settings" hidden>
+        <label class="speech-field">Voice
+          <select id="speech-voice" aria-label="Narration voice"></select>
+        </label>
+        <label class="speech-field">Speed
+          <input id="speech-rate" type="range" min="0.75" max="1.35" step="0.05" value="1" aria-label="Narration speed" />
+          <span id="speech-rate-val">1.0×</span>
+        </label>
+        <p class="speech-silent-hint">On iPhone, the Ring/Silent switch can mute spoken audio.</p>
+      </div>` : ""}
+      <ol class="toc-list" id="toc-list" aria-label="Table of contents">
+        ${b.branches.map((br, k) => {
+          const seen = (prog.branches || []).includes(k);
+          const n = (br.leaves || []).length;
+          const gist = esc(br.short || leafGist(br.text));
+          return `<li class="toc-item" id="toc-item-${k}" data-k="${k}">
+            <div class="toc-row">
+              <button class="toc-toggle" type="button" id="tab-${k}" aria-expanded="false" aria-controls="toc-panel-${k}" data-k="${k}">
+                <span class="toc-num">${k + 1}</span>
+                <span class="toc-copy">
+                  <span class="toc-title">${esc(br.title)}</span>
+                  <span class="toc-gist">${gist}</span>
+                </span>
+                ${seen ? '<span class="seen-dot" aria-hidden="true"></span>' : ""}
+                <span class="toc-chevron" aria-hidden="true"></span>
+              </button>
+              ${canSpeak ? `<button class="toc-listen pill-btn" type="button" data-speak-k="${k}" aria-label="Listen to branch ${k + 1}">${SPEAK_ICON}</button>` : ""}
+            </div>
+            <div class="toc-panel" id="toc-panel-${k}" role="region" aria-labelledby="tab-${k}" hidden>
+              <p class="toc-detail">${esc(br.text)}</p>
+              ${n ? `<p class="label leaves-label">${LEAF_ICON}<span>Leaves · ${n}</span></p>
+                <ul class="leaves" id="leaves-${k}">
+                  ${br.leaves.map((l, j) => {
+                    const full = String(l);
+                    const short = leafGist(full);
+                    const needsExpand = full.trim().length > short.trim().length;
+                    return `<li class="leaf-item" data-leaf="${j}" style="--i:${j}">
+                      ${LEAF_ICON}
+                      <button type="button" class="leaf-btn" data-leaf="${j}" aria-expanded="${needsExpand ? "false" : "true"}">
+                        <span class="leaf-short">${esc(short)}</span>
+                        ${needsExpand ? `<span class="leaf-full" hidden>${esc(full)}</span>` : ""}
+                      </button>
+                    </li>`;
+                  }).join("")}
+                </ul>` : ""}
+            </div>
+          </li>`;
+        }).join("")}
+      </ol>
       <div class="notes">
         <div class="note" id="recall-note-card">
           <p class="label">Recall check</p>
@@ -1370,7 +1422,15 @@
         ${b.verdict ? `<div class="note wide"><p class="label">Read it or skip it?</p><p>${esc(b.verdict)}</p></div>` : ""}
       </div>`;
 
-    $("#speak-trunk", left)?.addEventListener("click", () => toggleSpeakSection(b, -1));
+    $("#speak-trunk", left)?.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleSpeakSection(b, -1);
+    });
+    $("#speak-book", right)?.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleSpeakSection(b, "book");
+    });
+    wireSpeechSettings(right);
 
     const recallInput = $("#recall-input", right);
     const recallStatus = $("#recall-status", right);
@@ -1387,100 +1447,97 @@
       }, 280);
     });
 
-    $$(".tab", right).forEach((t) => {
-      const k = +t.dataset.k;
-      t.addEventListener("click", () => {
+    $$(".toc-toggle", right).forEach((btn) => {
+      const k = +btn.dataset.k;
+      btn.addEventListener("click", () => {
         haptic("tick");
-        const toggleLeaves = k === activeBranch ? !leavesOpen : false;
-        selectBranch(b, k, toggleLeaves, false, true);
+        const open = btn.getAttribute("aria-expanded") === "true";
+        if (open && activeBranch === k) {
+          selectBranch(b, k, false, false, true);
+        } else {
+          selectBranch(b, k, true, false, true);
+        }
       });
-      attachLongPress(t, () => branchContextPayload(b, k));
+      attachLongPress(btn, () => branchContextPayload(b, k));
     });
 
-    $(".branch-tabs", right).addEventListener("keydown", (e) => {
-      if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
-      const k = (activeBranch + (e.key === "ArrowRight" ? 1 : -1) + b.branches.length) % b.branches.length;
-      selectBranch(b, k, false, false, true);
-      $("#tab-" + k)?.focus();
-      e.preventDefault();
+    $$(".toc-listen", right).forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSpeakSection(b, +btn.dataset.speakK);
+      });
     });
 
-    wireTreeInteractions(b, right);
-    selectBranch(b, initialBranch, initialLeaves, true, false);
+    $$(".leaf-btn", right).forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const full = $(".leaf-full", btn);
+        if (!full) return;
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", String(!open));
+        full.hidden = open;
+        $(".leaf-short", btn).hidden = !open;
+      });
+    });
+
+    $$(".leaf-item", right).forEach((li) => {
+      const j = +li.dataset.leaf;
+      const k = +li.closest(".toc-item")?.dataset.k;
+      if (Number.isFinite(k)) attachLongPress(li, () => leafContextPayload(b, k, j));
+    });
+
+    // Deep-link: expand target branch (or none). initialLeaves true => expand.
+    const expand = Boolean(initialLeaves) || initialBranch > 0 || Boolean(location.hash.match(/\/branch-\d+/));
+    selectBranch(b, initialBranch, expand, true, false);
+    if (expand) {
+      requestAnimationFrame(() => {
+        $("#toc-item-" + initialBranch)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+      });
+    }
   }
 
   function selectBranch(b, k, showLeaves, silent, withTransition = false) {
     const updateDOM = () => {
+      const br = b.branches[k];
+      if (!br) return;
       activeBranch = k;
       leavesOpen = Boolean(showLeaves);
-      const br = b.branches[k];
-      const panel = $("#branch-panel");
-      if (!panel || !br) return;
 
-      panel.setAttribute("aria-labelledby", `tab-${k}`);
-      $$(".tab").forEach((t, j) => {
-        t.setAttribute("aria-selected", j === k ? "true" : "false");
-        t.tabIndex = j === k ? 0 : -1;
-      });
-      $$(".tree-svg .grp").forEach((g, j) => {
-        g.classList.toggle("active", j === k);
-        g.classList.toggle("dim", j !== k);
-      });
-      $$(".tree-svg .node").forEach((g, j) => g.classList.toggle("active", j === k));
-
-      const n = (br.leaves || []).length;
-      panel.innerHTML = `
-        <div class="card-head branch-head">
-          <p class="label">Branch ${k + 1} of ${b.branches.length}</p>
-          ${"speechSynthesis" in window ? `<button class="pill-btn" id="speak-branch" type="button" aria-pressed="false">${SPEAK_ICON}<span>Read branch</span></button>` : ""}
-        </div>
-        <h3 id="branch-heading">${esc(br.title)}</h3>
-        <p>${esc(br.text)}</p>
-        ${
-          n
-            ? `<button class="leaf-toggle" type="button" data-no-book-swipe aria-expanded="${leavesOpen}" aria-controls="leaves-sheet-${k}">${LEAF_ICON}<span>${leavesOpen ? "Hide leaves" : `Show ${n} leaves · tap or swipe`}</span></button>
-               <div class="leaves-sheet" id="leaves-sheet-${k}" ${leavesOpen ? "" : "hidden"}>
-                 <div class="leaves-grabber" role="button" tabindex="0" aria-label="Pull down or tap to hide leaves">
-                   <span>Leaves (${n})</span>
-                   <span class="leaves-grabber-pill" aria-hidden="true"></span>
-                   <span>Pull down to close</span>
-                 </div>
-                 <ul class="leaves" id="leaves-${k}">
-                   ${br.leaves.map((l, j) => `<li class="leaf-item" data-leaf="${j}" style="--i:${j}">${LEAF_ICON}<span>${esc(l)}</span></li>`).join("")}
-                 </ul>
-               </div>`
-            : ""
-        }`;
-
-      $("#speak-branch", panel)?.addEventListener("click", () => toggleSpeakSection(b, k));
-      attachLongPress($(".branch-head", panel), () => branchContextPayload(b, k));
-      attachLongPress($("#branch-heading", panel), () => branchContextPayload(b, k));
-
-      $$(".leaf-item", panel).forEach((li) => {
-        const j = +li.dataset.leaf;
-        attachLongPress(li, () => leafContextPayload(b, k, j));
+      $$(".toc-item").forEach((item) => {
+        const idx = +item.dataset.k;
+        const open = leavesOpen && idx === k;
+        item.classList.toggle("is-open", open);
+        item.classList.toggle("is-active", idx === k);
+        const toggle = $(".toc-toggle", item);
+        const panel = $(".toc-panel", item);
+        if (toggle) toggle.setAttribute("aria-expanded", String(open));
+        if (panel) {
+          panel.hidden = !open;
+        }
       });
 
-      wireLeafPanelGestures(b, k, panel, n);
-      markBranchSeen(b.id, k, leavesOpen);
+      if (leavesOpen) markBranchSeen(b.id, k, true);
+      else markBranchSeen(b.id, k, false);
       syncSpeechButtons();
 
+      // Highlight currently spoken branch
+      $$(".toc-item").forEach((item) => {
+        item.classList.toggle("is-speaking", speechActive && speechSectionIdx === +item.dataset.k);
+      });
+      $("#trunk")?.classList.toggle("is-speaking", speechActive && speechSectionIdx === -1);
+
       if (!silent) {
-        history.replaceState(
-          { book: b.id, branch: k + 1 },
-          "",
-          k > 0 ? `#/${b.id}/branch-${k + 1}` : `#/${b.id}`
-        );
-      }
-      const tab = $("#tab-" + k);
-      if (tab && !silent) {
-        tab.scrollIntoView({ block: "nearest", inline: "center", behavior: reduceMotion ? "auto" : "smooth" });
-      }
-      if (!silent && innerWidth < 860 && !matchMedia("(horizontal-viewport-segments: 2)").matches) {
-        const pr = panel.getBoundingClientRect();
-        if (pr.top > innerHeight * 0.82 || pr.top < 0) {
-          panel.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+        if (leavesOpen) {
+          history.replaceState({ book: b.id, branch: k + 1 }, "", `#/${b.id}/branch-${k + 1}`);
+        } else {
+          history.replaceState({ book: b.id }, "", `#/${b.id}`);
         }
+      }
+
+      if (!silent && leavesOpen) {
+        const item = $("#toc-item-" + k);
+        item?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
       }
     };
 
@@ -1493,468 +1550,7 @@
   }
 
   function setLeavesVisible(b, k, on) {
-    leavesOpen = on;
-    const panel = $("#branch-panel");
-    if (!panel) return;
-    const tog = $(".leaf-toggle", panel);
-    const sheet = $(`#leaves-sheet-${k}`, panel);
-    const n = (b.branches[k]?.leaves || []).length;
-    if (!tog || !sheet) return;
-    sheet.style.transform = "";
-    sheet.style.opacity = "";
-    sheet.hidden = !on;
-    tog.setAttribute("aria-expanded", String(on));
-    tog.querySelector("span").textContent = on ? "Hide leaves" : `Show ${n} leaves · tap or swipe`;
-    if (on) markBranchSeen(b.id, k, true);
-    haptic("tick");
-  }
-
-  /* ------- Leaf Toggle Swipe & Open Leaf Sheet Pull-Down Dismiss ------- */
-  function wireLeafPanelGestures(b, k, panel, n) {
-    if (!n) return;
-    const tog = $(".leaf-toggle", panel);
-    const sheet = $(`#leaves-sheet-${k}`, panel);
-    const grabber = $(".leaves-grabber", panel);
-
-    if (tog) {
-      let tActive = false;
-      let tStartX = 0;
-      let tStartY = 0;
-      let swiped = false;
-      tog.addEventListener("pointerdown", (e) => {
-        tActive = true;
-        tStartX = e.clientX;
-        tStartY = e.clientY;
-        swiped = false;
-        try { tog.setPointerCapture(e.pointerId); } catch {}
-      });
-      const onTogMove = (e) => {
-        if (!tActive || swiped) return;
-        const dx = e.clientX - tStartX;
-        const dy = e.clientY - tStartY;
-        if (Math.hypot(dx, dy) > 18) {
-          swiped = true;
-          tActive = false;
-          setLeavesVisible(b, k, dy < -8 || dx > 8 ? true : !leavesOpen);
-        }
-      };
-      const onTogEnd = () => { tActive = false; };
-      panel.addEventListener("pointermove", onTogMove);
-      panel.addEventListener("pointerup", onTogEnd);
-      panel.addEventListener("pointercancel", onTogEnd);
-      tog.addEventListener("click", () => {
-        if (swiped) { swiped = false; return; }
-        setLeavesVisible(b, k, !leavesOpen);
-      });
-    }
-
-    if (grabber) {
-      grabber.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          setLeavesVisible(b, k, false);
-        }
-      });
-    }
-
-    if (sheet) {
-      let lpId = null;
-      let sy = 0;
-      let sx = 0;
-      let pulling = false;
-      let t0 = 0;
-      let crossed = false;
-
-      const onDown = (e) => {
-        if (sheet.hidden) return;
-        if (e.button !== 0 && e.pointerType === "mouse") return;
-        lpId = e.pointerId;
-        sy = e.clientY;
-        sx = e.clientX;
-        t0 = performance.now();
-        pulling = false;
-        crossed = false;
-      };
-
-      const onMove = (e) => {
-        if (e.pointerId !== lpId) return;
-        const dy = e.clientY - sy;
-        const dx = e.clientX - sx;
-        if (!pulling) {
-          const fromGrabber = Boolean(e.target?.closest?.(".leaves-grabber"));
-          if ((dy > 8 && dy > Math.abs(dx) * 1.2) || (fromGrabber && Math.abs(dy) > 5)) {
-            pulling = true;
-            cancelLongPress();
-            e.stopPropagation();
-            try { sheet.setPointerCapture(e.pointerId); } catch {}
-          } else if (Math.abs(dx) > 14) {
-            lpId = null;
-            return;
-          } else {
-            return;
-          }
-        }
-        e.stopPropagation();
-        const ry =
-          dy < 0
-            ? -Math.sqrt(-dy) * 2.4
-            : dy < 70
-              ? dy * 0.8
-              : 56 + Math.sqrt(dy - 70) * 5;
-        sheet.style.transform = `translate3d(0, ${ry}px, 0)`;
-        sheet.style.opacity = String(Math.max(0.32, 1 - Math.max(0, dy) / 220));
-        if (dy > 58 && !crossed) {
-          crossed = true;
-          haptic("tick");
-        } else if (dy <= 58) {
-          crossed = false;
-        }
-      };
-
-      const onUp = (e) => {
-        if (e.pointerId !== lpId) return;
-        lpId = null;
-        if (!pulling) {
-          if (e.target?.closest?.(".leaves-grabber") && e.type === "pointerup") {
-            setLeavesVisible(b, k, false);
-          }
-          return;
-        }
-        e.stopPropagation();
-        pulling = false;
-        const isCancel = e.type === "pointercancel";
-        const dy = isCancel ? 0 : e.clientY - sy;
-        const vy = isCancel ? 0 : dy / Math.max(1, performance.now() - t0);
-        if (!isCancel && (dy > 58 || (dy > 22 && vy > 0.38))) {
-          if (!reduceMotion) {
-            const anim = sheet.animate(
-              [
-                { transform: sheet.style.transform || "none", opacity: sheet.style.opacity || 1 },
-                { transform: "translate3d(0, 48px, 0)", opacity: 0 }
-              ],
-              { duration: 170, easing: "cubic-bezier(.2,.8,.2,1)" }
-            );
-            anim.onfinish = () => setLeavesVisible(b, k, false);
-          } else {
-            setLeavesVisible(b, k, false);
-          }
-        } else {
-          if (!reduceMotion) {
-            sheet.animate(
-              [{ transform: sheet.style.transform || "none", opacity: sheet.style.opacity || 1 }, { transform: "none", opacity: 1 }],
-              { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" }
-            );
-          }
-          sheet.style.transform = "";
-          sheet.style.opacity = "";
-        }
-      };
-
-      sheet.addEventListener("pointerdown", onDown);
-      sheet.addEventListener("pointermove", onMove);
-      sheet.addEventListener("pointerup", onUp);
-      sheet.addEventListener("pointercancel", onUp);
-      sheet.addEventListener("touchmove", (e) => {
-        if (pulling && e.cancelable) e.preventDefault();
-      }, { passive: false });
-    }
-  }
-
-  /* --------- Tree SVG, Branch Tap/Swipe & Pinch-Zoom + Pan ------------ */
-  let treeZoomState = { scale: 1, tx: 0, ty: 0, apply: null };
-
-  function treeSVG(b) {
-    const W = 640, H = 500, cx = W / 2, groundY = 470, trunkTop = 300;
-    const n = b.branches.length;
-    const spread = n <= 3 ? 100 : 150;
-    let out = "";
-    out += `<path class="root" stroke-width="5" d="M${cx - 8} ${groundY} C ${cx - 40} ${groundY + 8}, ${cx - 80} ${groundY + 6}, ${cx - 120} ${groundY + 22}"/>`;
-    out += `<path class="root" stroke-width="4" d="M${cx + 8} ${groundY} C ${cx + 40} ${groundY + 10}, ${cx + 70} ${groundY + 8}, ${cx + 110} ${groundY + 24}"/>`;
-    out += `<line class="ground" x1="${cx - 220}" y1="${groundY}" x2="${cx + 220}" y2="${groundY}"/>`;
-    out += `<path class="trunk-shape" d="M${cx - 30} ${groundY} C ${cx - 22} ${groundY - 60}, ${cx - 14} ${trunkTop + 60}, ${cx - 10} ${trunkTop - 20} L ${cx + 10} ${trunkTop - 20} C ${cx + 14} ${trunkTop + 60}, ${cx + 22} ${groundY - 60}, ${cx + 30} ${groundY} Z"/>`;
-    out += `<text class="trunk-label" x="${cx}" y="${groundY - 70}" transform="rotate(-90 ${cx} ${groundY - 70})" aria-hidden="true">TRUNK</text>`;
-
-    b.branches.forEach((br, k) => {
-      const t = n === 1 ? 0.5 : k / (n - 1);
-      const ang = ((-spread / 2 + t * spread) * Math.PI) / 180;
-      const startY = trunkTop + 40 + Math.abs(t - 0.5) * 2 * 60 - (Math.abs(t - 0.5) < 0.2 ? 50 : 0);
-      const sx = cx + Math.sin(ang) * 6, sy = startY;
-      const R = 205 - Math.abs(Math.sin(ang)) * 10;
-      const ex = cx + Math.sin(ang) * R * 1.25, ey = trunkTop + 30 - Math.cos(ang) * R;
-      const c1x = cx + Math.sin(ang) * 40, c1y = sy - 70;
-      const c2x = ex - Math.sin(ang) * 50, c2y = ey + 40;
-      const len = Math.round(Math.hypot(ex - sx, ey - sy) * 1.35);
-      const d = (0.45 + k * 0.12).toFixed(2) + "s";
-      let leaves = "";
-      const L = (br.leaves || []).length;
-      const P = (u) => {
-        const m = 1 - u;
-        return [
-          m * m * m * sx + 3 * m * m * u * c1x + 3 * m * u * u * c2x + u * u * u * ex,
-          m * m * m * sy + 3 * m * m * u * c1y + 3 * m * u * u * c2y + u * u * u * ey
-        ];
-      };
-      for (let j = 0; j < L; j++) {
-        const u = 0.5 + (j + 1) * (0.4 / (L + 1));
-        const [px, py] = P(u), [qx, qy] = P(u + 0.02);
-        const dir = (Math.atan2(qy - py, qx - px) * 180) / Math.PI;
-        const side = j % 2 ? 1 : -1;
-        const a = dir + side * 55;
-        leaves += `<ellipse class="leaf" style="--ld:${(j * 0.08).toFixed(2)}s" cx="${(px + 13).toFixed(1)}" cy="${py.toFixed(1)}" rx="13" ry="6" transform="rotate(${a.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;
-      }
-      const sn = Math.sin(ang);
-      const side = Math.abs(sn) > 0.35;
-      const anchor = sn < -0.05 ? "end" : sn > 0.05 ? "start" : "middle";
-      const lblX = ex + (side ? (sn < 0 ? -26 : 26) : anchor === "end" ? 10 : anchor === "start" ? -10 : 0);
-      const lblY = side ? ey + 5 : ey - 30;
-      out += `<g class="grp" data-k="${k}" style="--d:${d}">
-        <path class="branch" data-k="${k}" style="--len:${len}" stroke-width="${9 - Math.min(4, Math.abs(t - 0.5) * 6)}" d="M${sx.toFixed(1)} ${sy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}"/>
-        <g class="leafhit" data-k="${k}" style="cursor:pointer" aria-hidden="true">${leaves}</g>
-        <g class="node" style="--d:${d}" data-k="${k}" tabindex="0" role="button" aria-label="Branch ${k + 1}: ${esc(br.title)}">
-          <circle class="halo" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="26"/>
-          <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="16"/>
-          <text class="num" x="${ex.toFixed(1)}" y="${ey.toFixed(1)}" aria-hidden="true">${k + 1}</text>
-          <text class="lbl" x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${anchor}" aria-hidden="true">${esc(br.short || "")}</text>
-        </g>
-      </g>`;
-    });
-    return `<svg class="tree-svg ${reduceMotion ? "" : "grow"}" viewBox="-90 -10 ${W + 180} ${H + 30}" role="group" aria-label="Tree diagram of ${esc(b.title)}: a trunk with ${n} branches">${out}</svg>`;
-  }
-
-  function wireTreeInteractions(b, right) {
-    const viewport = $("#tree-viewport", right);
-    const canvas = $("#tree-canvas", right);
-    const resetBtn = $("#zoom-reset", right);
-    const zoomInBtn = $("#zoom-in", right);
-    const zoomOutBtn = $("#zoom-out", right);
-    if (!viewport || !canvas) return;
-
-    let scale = 1;
-    let tx = 0;
-    let ty = 0;
-    let suppressTreeClick = false;
-
-    const clampPan = (s, x, y) => {
-      if (s <= 1.01) return { x: 0, y: 0 };
-      const rect = viewport.getBoundingClientRect();
-      const minX = rect.width * (1 - s);
-      const minY = rect.height * (1 - s);
-      return {
-        x: Math.min(rect.width * 0.12, Math.max(minX - rect.width * 0.12, x)),
-        y: Math.min(rect.height * 0.12, Math.max(minY - rect.height * 0.12, y))
-      };
-    };
-
-    const applyTransform = (animate = false) => {
-      const clamped = clampPan(scale, tx, ty);
-      tx = clamped.x;
-      ty = clamped.y;
-      canvas.style.transition = animate && !reduceMotion ? "transform .24s cubic-bezier(.2,.8,.2,1)" : "none";
-      canvas.style.transform = scale <= 1.005 && tx === 0 && ty === 0
-        ? ""
-        : `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-      const zoomed = scale > 1.02;
-      viewport.classList.toggle("is-zoomed", zoomed);
-      if (zoomed) viewport.setAttribute("data-no-book-swipe", "");
-      else viewport.removeAttribute("data-no-book-swipe");
-      if (resetBtn) {
-        resetBtn.hidden = !zoomed;
-        resetBtn.textContent = `${scale.toFixed(1)}×`;
-      }
-      treeZoomState = { scale, tx, ty, apply: setZoomAround };
-    };
-
-    function setZoomAround(nextScale, focalClientX, focalClientY, animate = true) {
-      const rect = viewport.getBoundingClientRect();
-      const fx = (focalClientX ?? rect.left + rect.width / 2) - rect.left;
-      const fy = (focalClientY ?? rect.top + rect.height / 2) - rect.top;
-      const clampedScale = Math.max(1, Math.min(3.5, nextScale));
-      const ratio = clampedScale / scale;
-      tx = fx - (fx - tx) * ratio;
-      ty = fy - (fy - ty) * ratio;
-      scale = clampedScale;
-      if (scale <= 1.01) {
-        scale = 1;
-        tx = 0;
-        ty = 0;
-      }
-      applyTransform(animate);
-    }
-
-    zoomInBtn?.addEventListener("click", () => setZoomAround(scale * 1.35));
-    zoomOutBtn?.addEventListener("click", () => setZoomAround(scale / 1.35));
-    resetBtn?.addEventListener("click", () => setZoomAround(1));
-
-    viewport.addEventListener("wheel", (e) => {
-      if (!e.ctrlKey && !e.metaKey && scale <= 1.02) return;
-      e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
-        const factor = Math.exp(-e.deltaY * 0.004);
-        setZoomAround(scale * factor, e.clientX, e.clientY, false);
-      } else {
-        tx -= e.deltaX;
-        ty -= e.deltaY;
-        applyTransform(false);
-      }
-    }, { passive: false });
-
-    // Prevent browser page zoom during 2-finger pinch on the tree SVG
-    viewport.addEventListener("touchmove", (e) => {
-      if (e.touches.length >= 2 && e.cancelable) {
-        e.preventDefault();
-      }
-    }, { passive: false });
-
-    const pts = new Map();
-    let pinchStartDist = 0;
-    let pinchStartScale = 1;
-    let pinchMidX = 0;
-    let pinchMidY = 0;
-    let pinchStartTx = 0;
-    let pinchStartTy = 0;
-    let panStartX = 0;
-    let panStartY = 0;
-    let panStartTx = 0;
-    let panStartTy = 0;
-    let branchSwipeK = -1;
-    let branchStartX = 0;
-    let branchStartY = 0;
-    let lastTapAt = 0;
-    let lastTapX = 0;
-    let lastTapY = 0;
-
-    viewport.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 && e.pointerType === "mouse") return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (pts.size === 2) {
-        cancelLongPress();
-        suppressTreeClick = true;
-        const [p1, p2] = [...pts.values()];
-        pinchStartDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-        pinchStartScale = scale;
-        const rect = viewport.getBoundingClientRect();
-        pinchMidX = (p1.x + p2.x) / 2 - rect.left;
-        pinchMidY = (p1.y + p2.y) / 2 - rect.top;
-        pinchStartTx = tx;
-        pinchStartTy = ty;
-        try { viewport.setPointerCapture(e.pointerId); } catch {}
-      } else if (pts.size === 1) {
-        panStartX = e.clientX;
-        panStartY = e.clientY;
-        panStartTx = tx;
-        panStartTy = ty;
-        const grp = e.target?.closest?.(".grp");
-        branchSwipeK = grp && scale <= 1.02 ? +grp.dataset.k : -1;
-        branchStartX = e.clientX;
-        branchStartY = e.clientY;
-      }
-    });
-
-    viewport.addEventListener("pointermove", (e) => {
-      if (!pts.has(e.pointerId)) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (pts.size === 2) {
-        e.stopPropagation();
-        const [p1, p2] = [...pts.values()];
-        const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-        const rawScale = pinchStartScale * (dist / pinchStartDist);
-        const nextScale =
-          rawScale < 1
-            ? Math.max(0.85, 1 - (1 - rawScale) * 0.4)
-            : rawScale > 3.5
-              ? 3.5 + Math.sqrt(rawScale - 3.5) * 0.45
-              : rawScale;
-        const rect = viewport.getBoundingClientRect();
-        const curMidX = (p1.x + p2.x) / 2 - rect.left;
-        const curMidY = (p1.y + p2.y) / 2 - rect.top;
-        const ratio = nextScale / pinchStartScale;
-        scale = nextScale;
-        tx = curMidX - (pinchMidX - pinchStartTx) * ratio;
-        ty = curMidY - (pinchMidY - pinchStartTy) * ratio;
-        canvas.style.transition = "none";
-        canvas.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-        return;
-      }
-
-      if (pts.size === 1 && scale > 1.02) {
-        const dx = e.clientX - panStartX;
-        const dy = e.clientY - panStartY;
-        if (Math.hypot(dx, dy) > 6) {
-          suppressTreeClick = true;
-          cancelLongPress();
-          e.stopPropagation();
-          tx = panStartTx + dx;
-          ty = panStartTy + dy;
-          applyTransform(false);
-        }
-        return;
-      }
-    });
-
-    const endTreePointer = (e) => {
-      if (!pts.has(e.pointerId)) return;
-      const wasSingleTap =
-        pts.size === 1 &&
-        !suppressTreeClick &&
-        Math.hypot(e.clientX - panStartX, e.clientY - panStartY) < 10;
-      pts.delete(e.pointerId);
-
-      if (pts.size === 0) {
-        if (scale < 1 || scale > 3.5) {
-          scale = Math.max(1, Math.min(3.5, scale));
-          if (scale <= 1.02) { scale = 1; tx = 0; ty = 0; }
-          applyTransform(true);
-        } else {
-          applyTransform(false);
-        }
-        if (wasSingleTap && e.type === "pointerup" && !e.target?.closest?.(".node, .leafhit, .branch")) {
-          const nowTs = performance.now();
-          if (nowTs - lastTapAt < 300 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 28) {
-            setZoomAround(scale > 1.2 ? 1 : 2, e.clientX, e.clientY, true);
-            lastTapAt = 0;
-          } else {
-            lastTapAt = nowTs;
-            lastTapX = e.clientX;
-            lastTapY = e.clientY;
-          }
-        }
-        setTimeout(() => { suppressTreeClick = false; }, 40);
-      } else if (pts.size === 1) {
-        const rem = [...pts.values()][0];
-        panStartX = rem.x;
-        panStartY = rem.y;
-        panStartTx = tx;
-        panStartTy = ty;
-      }
-    };
-
-    viewport.addEventListener("pointerup", endTreePointer);
-    viewport.addEventListener("pointercancel", endTreePointer);
-
-    // Branch & leaf click + keyboard + long-press
-    $$(".node, .leafhit, .branch", right).forEach((el) => {
-      const k = +el.dataset.k;
-      const activate = () => {
-        if (suppressTreeClick || longPressTriggered) return;
-        haptic("tick");
-        const reveal = el.classList.contains("leafhit") || k !== activeBranch || !leavesOpen;
-        selectBranch(b, k, reveal, false, true);
-      };
-      el.addEventListener("click", activate);
-      if (el.classList.contains("node")) {
-        el.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            activate();
-          }
-        });
-        attachLongPress(el, () => branchContextPayload(b, k));
-      }
-    });
-
-    applyTransform(false);
+    selectBranch(b, k, on, false, true);
   }
 
   const treeGlyph = () =>
@@ -2631,42 +2227,162 @@
   });
 
   /* --------- Speech Synthesis + Media Session + Audio Session --------- */
+  /*
+   * iOS Home Screen PWA notes (root cause of broken Read trunk):
+   * Safari often swallows an utterance when cancel() runs in the same turn
+   * immediately before speak(). First start must call speak() synchronously
+   * inside the tap handler with no await, keep a live utterance reference,
+   * chunk long text, and wait for voiceschanged before picking a voice.
+   */
   let speechQueue = [];
-  let speechSectionIdx = -2; // -1 = trunk, 0..N-1 = branch
+  let speechChunkQueue = [];
+  let speechChunkPos = 0;
+  let speechSectionIdx = -2; // -1 = trunk, 0..N-1 = branch, "book" playthrough uses section idxs
+  let speechQueuePos = 0;
   let speechActive = false;
   let speechPaused = false;
   let speechToken = 0;
+  let speechUtterance = null; // retain against GC
+  let speechBookRef = null;
+  let speechAudioEl = null;
+  let speechMode = "synth"; // synth | audio
+  let speechStartedAt = 0;
+  let speechSilentHintTimer = 0;
+  let speechVoices = [];
+  let speechSettingsWired = false;
 
+  const SPEECH_VOICE_KEY = "treebook.speechVoice";
+  const SPEECH_RATE_KEY = "treebook.speechRate";
   const PAUSE_SVG = '<path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
   const PLAY_SVG = '<path d="M8 6l10 6-10 6V6z" fill="currentColor"/>';
 
-  function buildSectionsForBook(b) {
-    const list = [
-      {
-        idx: -1,
-        title: `Trunk · ${b.title}`,
-        text: `${b.title}, by ${b.author}. Trunk: ${b.trunk}` +
-          (b.trunkQuote ? ` Quote by ${b.trunkQuote.by}: ${b.trunkQuote.text}` : "")
+  function getSpeechRate() {
+    const n = parseFloat(localStorage.getItem(SPEECH_RATE_KEY) || "1");
+    return Number.isFinite(n) ? Math.min(1.35, Math.max(0.75, n)) : 1;
+  }
+
+  function scoreVoice(v) {
+    let score = 0;
+    const name = `${v.name || ""} ${v.voiceURI || ""}`.toLowerCase();
+    const lang = (v.lang || "").toLowerCase();
+    if (lang.startsWith("en")) score += 50;
+    if (lang.startsWith("en-gb") || lang.startsWith("en_gb")) score += 18;
+    if (lang.startsWith("en-us") || lang.startsWith("en_us")) score += 14;
+    if (v.localService) score += 20;
+    if (/premium|enhanced|siri|neural|natural|quality/.test(name)) score += 25;
+    if (/google|microsoft|samsung/.test(name)) score += 6;
+    if (v.default) score += 4;
+    return score;
+  }
+
+  function refreshSpeechVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    try {
+      speechVoices = speechSynthesis.getVoices() || [];
+    } catch {
+      speechVoices = [];
+    }
+    return speechVoices;
+  }
+
+  function pickSpeechVoice() {
+    const voices = refreshSpeechVoices();
+    if (!voices.length) return null;
+    const saved = localStorage.getItem(SPEECH_VOICE_KEY);
+    if (saved) {
+      const hit = voices.find((v) => v.voiceURI === saved || v.name === saved);
+      if (hit) return hit;
+    }
+    return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
+  }
+
+  if ("speechSynthesis" in window) {
+    refreshSpeechVoices();
+    try {
+      speechSynthesis.addEventListener("voiceschanged", () => {
+        refreshSpeechVoices();
+        populateSpeechVoiceSelect();
+      });
+    } catch {}
+    // Older WebKit
+    speechSynthesis.onvoiceschanged = () => {
+      refreshSpeechVoices();
+      populateSpeechVoiceSelect();
+    };
+  }
+
+  function chunkTextForSpeech(text) {
+    const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+    if (!cleaned) return [];
+    const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+    const chunks = [];
+    let buf = "";
+    for (const part of parts) {
+      const sentence = part.trim();
+      if (!sentence) continue;
+      if ((buf + " " + sentence).trim().length > 220) {
+        if (buf) chunks.push(buf.trim());
+        if (sentence.length > 220) {
+          let rest = sentence;
+          while (rest.length > 220) {
+            let cut = rest.lastIndexOf(" ", 220);
+            if (cut < 80) cut = 220;
+            chunks.push(rest.slice(0, cut).trim());
+            rest = rest.slice(cut).trim();
+          }
+          buf = rest;
+        } else {
+          buf = sentence;
+        }
+      } else {
+        buf = (buf + " " + sentence).trim();
       }
-    ];
-    b.branches.forEach((br, k) => {
+    }
+    if (buf) chunks.push(buf.trim());
+    return chunks.length ? chunks : [cleaned];
+  }
+
+  function sectionAudioUrl(b, idx) {
+    if (!b) return "";
+    if (idx === -1) {
+      return b.audioTrunk || b.audio?.trunk || b.trunkAudio || "";
+    }
+    const br = b.branches?.[idx];
+    if (!br) return "";
+    if (br.audio) return br.audio;
+    if (Array.isArray(b.audio?.branches)) return b.audio.branches[idx] || "";
+    return "";
+  }
+
+  function buildSectionsForBook(b, onlyIdx = null) {
+    const mkTrunk = () => ({
+      idx: -1,
+      title: `Trunk · ${b.title}`,
+      text: `${b.title}, by ${b.author}. Trunk: ${b.trunk}` +
+        (b.trunkQuote ? ` Quote by ${b.trunkQuote.by}: ${b.trunkQuote.text}` : ""),
+      audio: sectionAudioUrl(b, -1)
+    });
+    const mkBranch = (br, k) => {
       const leavesText = (br.leaves || []).length
         ? " Leaves: " + br.leaves.join(" ")
         : "";
-      list.push({
+      return {
         idx: k,
         title: `Branch ${k + 1}: ${br.short || br.title}`,
-        text: `Branch ${k + 1}, ${br.title}. ${br.text}${leavesText}`
-      });
-    });
+        text: `Branch ${k + 1}, ${br.title}. ${br.text}${leavesText}`,
+        audio: sectionAudioUrl(b, k)
+      };
+    };
+    if (onlyIdx === -1) return [mkTrunk()];
+    if (typeof onlyIdx === "number" && onlyIdx >= 0) return [mkBranch(b.branches[onlyIdx], onlyIdx)];
+    const list = [mkTrunk()];
+    b.branches.forEach((br, k) => list.push(mkBranch(br, k)));
     return list;
   }
 
   function configureAudioAndMediaSession(b, sectionTitle) {
     try {
-      if (navigator.audioSession) {
-        navigator.audioSession.type = "playback";
-      }
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
     } catch {}
     if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
     try {
@@ -2696,21 +2412,78 @@
     } catch {}
   }
 
+  function populateSpeechVoiceSelect() {
+    const sel = $("#speech-voice");
+    if (!sel) return;
+    const voices = refreshSpeechVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
+    const list = voices.length ? voices : refreshSpeechVoices();
+    const saved = localStorage.getItem(SPEECH_VOICE_KEY);
+    const preferred = pickSpeechVoice();
+    sel.innerHTML = list
+      .slice()
+      .sort((a, b) => scoreVoice(b) - scoreVoice(a))
+      .map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`)
+      .join("");
+    const choose = saved || preferred?.voiceURI || list[0]?.voiceURI || "";
+    if (choose) sel.value = choose;
+  }
+
+  function wireSpeechSettings(root = document) {
+    const panel = $("#speech-settings", root);
+    const btn = $("#speech-settings-btn", root);
+    if (!panel || !btn) return;
+    populateSpeechVoiceSelect();
+    const rate = $("#speech-rate", panel);
+    const rateVal = $("#speech-rate-val", panel);
+    const cur = getSpeechRate();
+    if (rate) rate.value = String(cur);
+    if (rateVal) rateVal.textContent = `${cur.toFixed(2).replace(/0$/, "")}×`.replace("1.00", "1.0");
+    if (!btn.dataset.wired) {
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        btn.setAttribute("aria-expanded", String(open));
+      });
+    }
+    const voiceSel = $("#speech-voice", panel);
+    voiceSel?.addEventListener("change", () => {
+      localStorage.setItem(SPEECH_VOICE_KEY, voiceSel.value);
+    });
+    rate?.addEventListener("input", () => {
+      const v = parseFloat(rate.value) || 1;
+      localStorage.setItem(SPEECH_RATE_KEY, String(v));
+      if (rateVal) rateVal.textContent = `${v.toFixed(2).replace(/\.?0+$/, "")}×`.replace(/^1×$/, "1.0×");
+      if (speechUtterance && speechActive) speechUtterance.rate = v;
+    });
+  }
+
   function syncSpeechButtons() {
     const trunkBtn = $("#speak-trunk");
     if (trunkBtn) {
       const on = speechActive && speechSectionIdx === -1;
       trunkBtn.setAttribute("aria-pressed", String(on));
       const sp = trunkBtn.querySelector("span");
-      if (sp) sp.textContent = on ? (speechPaused ? "Paused" : "Stop") : "Read trunk";
+      if (sp) sp.textContent = on ? (speechPaused ? "Paused" : "Stop") : "Listen";
     }
-    const brBtn = $("#speak-branch");
-    if (brBtn) {
-      const on = speechActive && speechSectionIdx === activeBranch;
-      brBtn.setAttribute("aria-pressed", String(on));
-      const sp = brBtn.querySelector("span");
-      if (sp) sp.textContent = on ? (speechPaused ? "Paused" : "Stop") : "Read branch";
+    const bookBtn = $("#speak-book");
+    if (bookBtn) {
+      const on = speechActive && speechQueue.length > 1;
+      bookBtn.setAttribute("aria-pressed", String(on && speechSectionIdx !== -99));
+      const sp = bookBtn.querySelector("span");
+      if (sp) sp.textContent = on ? (speechPaused ? "Paused" : "Stop book") : "Listen to book";
     }
+    $$(".toc-listen").forEach((btn) => {
+      const k = +btn.dataset.speakK;
+      const on = speechActive && speechSectionIdx === k;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("is-on", on);
+    });
+    $$(".toc-item").forEach((item) => {
+      item.classList.toggle("is-speaking", speechActive && speechSectionIdx === +item.dataset.k);
+    });
+    $("#trunk")?.classList.toggle("is-speaking", speechActive && speechSectionIdx === -1);
+
     const bar = $("#speech-bar");
     if (bar) {
       bar.hidden = !speechActive;
@@ -2724,44 +2497,66 @@
     }
   }
 
-  function speakFromQueueIndex(b, pos) {
-    if (!("speechSynthesis" in window)) return;
-    if (pos < 0 || pos >= speechQueue.length) {
-      stopSpeech();
-      return;
+  function clearSpeechAudio() {
+    if (speechAudioEl) {
+      try {
+        speechAudioEl.onended = null;
+        speechAudioEl.onerror = null;
+        speechAudioEl.pause();
+        speechAudioEl.removeAttribute("src");
+        speechAudioEl.load();
+      } catch {}
+      speechAudioEl = null;
     }
-    const item = speechQueue[pos];
-    speechSectionIdx = item.idx;
-    speechActive = true;
-    speechPaused = false;
-    const myToken = ++speechToken;
+  }
 
-    if (item.idx >= 0 && item.idx !== activeBranch && openIdx >= 0) {
-      selectBranch(b, item.idx, leavesOpen, false, false);
-    }
+  function scheduleSilentHint() {
+    clearTimeout(speechSilentHintTimer);
+    speechSilentHintTimer = setTimeout(() => {
+      if (!speechActive || speechPaused) return;
+      if (speechMode === "synth" && "speechSynthesis" in window) {
+        // Still "speaking" with no reliable output meter — remind about Silent switch on iOS.
+        if (isIOS()) {
+          showToast("No sound? Check the iPhone Silent switch");
+        }
+      }
+    }, 4500);
+  }
 
-    $("#speech-label").textContent = item.title;
-    configureAudioAndMediaSession(b, item.title);
-    syncSpeechButtons();
-
-    try { speechSynthesis.cancel(); } catch {}
-    const utter = new SpeechSynthesisUtterance(item.text);
-    utter.lang = "en-US";
-    utter.rate = 1.0;
-    utter.onend = () => {
-      if (myToken !== speechToken) return;
-      if (pos + 1 < speechQueue.length) {
-        speakFromQueueIndex(b, pos + 1);
+  function speakNextChunk(myToken) {
+    if (myToken !== speechToken) return;
+    if (speechChunkPos >= speechChunkQueue.length) {
+      // advance section
+      if (speechQueuePos + 1 < speechQueue.length) {
+        beginSectionAt(speechBookRef, speechQueuePos + 1, { fromGesture: false });
       } else {
         stopSpeech();
       }
+      return;
+    }
+    const text = speechChunkQueue[speechChunkPos];
+    const utter = new SpeechSynthesisUtterance(text);
+    speechUtterance = utter;
+    const voice = pickSpeechVoice();
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang || "en-US";
+    } else {
+      utter.lang = "en-US";
+    }
+    utter.rate = getSpeechRate();
+    utter.pitch = 1;
+    utter.onend = () => {
+      if (myToken !== speechToken) return;
+      speechChunkPos += 1;
+      speakNextChunk(myToken);
     };
     utter.onerror = (ev) => {
       if (myToken !== speechToken) return;
+      const err = ev?.error || "";
+      if (err === "interrupted" || err === "canceled") return;
       stopSpeech();
-      if (ev && ev.error && ev.error !== "interrupted" && ev.error !== "canceled") {
-        showToast("Voice narration unavailable on this device");
-      }
+      showToast("Voice narration unavailable on this device");
     };
     try {
       speechSynthesis.speak(utter);
@@ -2770,49 +2565,168 @@
     }
   }
 
-  function toggleSpeakSection(b, sectionIdx) {
-    if (!("speechSynthesis" in window)) {
-      showToast("Speech synthesis not supported on this browser");
-      return;
-    }
-    if (speechActive && speechSectionIdx === sectionIdx) {
+  function beginSectionAt(b, pos, { fromGesture = false } = {}) {
+    if (!b || pos < 0 || pos >= speechQueue.length) {
       stopSpeech();
       return;
     }
-    speechQueue = buildSectionsForBook(b);
-    const pos = speechQueue.findIndex((s) => s.idx === sectionIdx);
-    speakFromQueueIndex(b, Math.max(0, pos));
+    speechBookRef = b;
+    speechQueuePos = pos;
+    const item = speechQueue[pos];
+    speechSectionIdx = item.idx;
+    speechActive = true;
+    speechPaused = false;
+    speechStartedAt = performance.now();
+    const myToken = ++speechToken;
+
+    // Start audio FIRST while still inside the user-gesture stack (iOS unlock).
+    clearSpeechAudio();
+    if (item.audio) {
+      speechMode = "audio";
+      const audio = new Audio(item.audio);
+      speechAudioEl = audio;
+      audio.preload = "auto";
+      audio.onended = () => {
+        if (myToken !== speechToken) return;
+        if (speechQueuePos + 1 < speechQueue.length) beginSectionAt(b, speechQueuePos + 1, { fromGesture: false });
+        else stopSpeech();
+      };
+      audio.onerror = () => {
+        if (myToken !== speechToken) return;
+        speechMode = "synth";
+        startSynthSection(item, myToken, false);
+      };
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          if (myToken !== speechToken) return;
+          speechMode = "synth";
+          startSynthSection(item, myToken, false);
+        });
+      }
+    } else {
+      speechMode = "synth";
+      startSynthSection(item, myToken, fromGesture);
+    }
+
+    // UI updates after speak()/play() so they cannot delay the unlock.
+    $("#speech-label").textContent = item.title;
+    configureAudioAndMediaSession(b, item.title);
+    syncSpeechButtons();
+    requestWakeLock().catch(() => {});
+    scheduleSilentHint();
+    requestAnimationFrame(() => {
+      if (item.idx >= 0) {
+        selectBranch(b, item.idx, true, false, false);
+        $("#toc-item-" + item.idx)?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      } else if (item.idx === -1) {
+        $("#trunk")?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      }
+      syncSpeechButtons();
+    });
+  }
+
+  function startSynthSection(item, myToken, fromGesture) {
+    if (!("speechSynthesis" in window)) {
+      showToast("Speech synthesis not supported on this browser");
+      stopSpeech();
+      return;
+    }
+    speechChunkQueue = chunkTextForSpeech(item.text);
+    speechChunkPos = 0;
+    // Critical iOS fix: do NOT cancel() immediately before the first speak() from a tap.
+    // Only cancel when replacing an already-running utterance after the gesture turn.
+    const alreadySpeaking = (() => {
+      try { return speechSynthesis.speaking || speechSynthesis.pending; } catch { return false; }
+    })();
+    if (alreadySpeaking && !fromGesture) {
+      try { speechSynthesis.cancel(); } catch {}
+      // After cancel, WebKit needs the next speak in a fresh task — gesture no longer required.
+      setTimeout(() => {
+        if (myToken !== speechToken) return;
+        speakNextChunk(myToken);
+      }, 40);
+      return;
+    }
+    if (alreadySpeaking && fromGesture) {
+      // Stop previous without nuking the new speak in the same sync turn: pause then resume path
+      try { speechSynthesis.cancel(); } catch {}
+    }
+    speakNextChunk(myToken);
+  }
+
+  function toggleSpeakSection(b, sectionIdx) {
+    const wantsBook = sectionIdx === "book";
+
+    // Same control pressed again → stop
+    if (speechActive) {
+      if (wantsBook && speechQueue.length > 1) {
+        stopSpeech();
+        return;
+      }
+      if (!wantsBook && speechSectionIdx === sectionIdx) {
+        stopSpeech();
+        return;
+      }
+    }
+
+    if (!("speechSynthesis" in window) && !sectionAudioUrl(b, wantsBook ? -1 : sectionIdx)) {
+      showToast("Speech synthesis not supported on this browser");
+      return;
+    }
+
+    // Warm voices synchronously during the gesture (iOS unlock path)
+    refreshSpeechVoices();
+
+    speechQueue = wantsBook
+      ? buildSectionsForBook(b)
+      : buildSectionsForBook(b, sectionIdx);
+    beginSectionAt(b, 0, { fromGesture: true });
   }
 
   function speakCustomText(b, label, text) {
-    if (!("speechSynthesis" in window)) return;
-    speechQueue = [{ idx: -99, title: label, text }];
-    speakFromQueueIndex(b, 0);
+    refreshSpeechVoices();
+    speechQueue = [{ idx: -99, title: label, text, audio: "" }];
+    beginSectionAt(b, 0, { fromGesture: true });
   }
 
   function pauseSpeech() {
     if (!speechActive || speechPaused) return;
-    try { speechSynthesis.pause(); } catch {}
     speechPaused = true;
+    if (speechMode === "audio" && speechAudioEl) {
+      try { speechAudioEl.pause(); } catch {}
+    } else {
+      try { speechSynthesis.pause(); } catch {}
+    }
     if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
     syncSpeechButtons();
   }
 
   function resumeSpeech() {
     if (!speechActive || !speechPaused) return;
-    try { speechSynthesis.resume(); } catch {}
     speechPaused = false;
+    if (speechMode === "audio" && speechAudioEl) {
+      speechAudioEl.play().catch(() => {});
+    } else {
+      try {
+        speechSynthesis.resume();
+        // iOS sometimes leaves synth paused forever — kick current chunk if needed
+        if (speechSynthesis.paused) {
+          try { speechSynthesis.cancel(); } catch {}
+          const myToken = ++speechToken;
+          setTimeout(() => speakNextChunk(myToken), 30);
+        }
+      } catch {}
+    }
     if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
     syncSpeechButtons();
+    requestWakeLock().catch(() => {});
   }
 
   function stepSpeech(delta) {
-    if (!speechActive || openIdx < 0) return;
-    const b = books[openIdx];
-    const curPos = speechQueue.findIndex((s) => s.idx === speechSectionIdx);
-    if (curPos < 0) return;
-    const nextPos = Math.max(0, Math.min(speechQueue.length - 1, curPos + delta));
-    speakFromQueueIndex(b, nextPos);
+    if (!speechActive || !speechBookRef) return;
+    const nextPos = Math.max(0, Math.min(speechQueue.length - 1, speechQueuePos + delta));
+    beginSectionAt(speechBookRef, nextPos, { fromGesture: false });
   }
 
   function stopSpeech() {
@@ -2820,12 +2734,28 @@
     speechActive = false;
     speechPaused = false;
     speechSectionIdx = -2;
+    speechQueuePos = 0;
+    speechChunkQueue = [];
+    speechChunkPos = 0;
+    speechUtterance = null;
+    speechBookRef = null;
+    clearTimeout(speechSilentHintTimer);
+    clearSpeechAudio();
     try { window.speechSynthesis?.cancel(); } catch {}
     try {
       if (navigator.mediaSession) navigator.mediaSession.playbackState = "none";
     } catch {}
     syncSpeechButtons();
   }
+
+  // Keep synth alive when iOS pauses it in the background mid-utterance
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && speechActive && !speechPaused && speechMode === "synth") {
+      try {
+        if (speechSynthesis.paused) speechSynthesis.resume();
+      } catch {}
+    }
+  });
 
   $("#speech-toggle")?.addEventListener("click", () => (speechPaused ? resumeSpeech() : pauseSpeech()));
   $("#speech-prev")?.addEventListener("click", () => stepSpeech(-1));
@@ -2909,9 +2839,7 @@
     }
 
     if (e.key === "Escape" || (!inEditable && e.key === "Backspace")) {
-      if (treeZoomState.scale > 1.02 && treeZoomState.apply) {
-        treeZoomState.apply(1);
-      } else if (leavesOpen) {
+      if (leavesOpen) {
         setLeavesVisible(books[openIdx], activeBranch, false);
       } else {
         close(false);
@@ -2935,28 +2863,36 @@
 
     if (inEditable) return;
 
-    const inTabs = Boolean(e.target?.closest?.(".branch-tabs"));
-    if (!inTabs && e.key === "ArrowLeft" && !e.metaKey && !e.ctrlKey) {
+    const inToc = Boolean(e.target?.closest?.(".toc-list, .speech-settings"));
+    if (!inToc && e.key === "ArrowLeft" && !e.metaKey && !e.ctrlKey) {
       open((openIdx - 1 + books.length) % books.length, null, { swap: true, dir: -1 });
       e.preventDefault();
-    } else if (!inTabs && e.key === "ArrowRight" && !e.metaKey && !e.ctrlKey) {
+    } else if (!inToc && e.key === "ArrowRight" && !e.metaKey && !e.ctrlKey) {
       open((openIdx + 1) % books.length, null, { swap: true, dir: 1 });
+      e.preventDefault();
+    } else if (e.key === "ArrowDown" && inToc) {
+      const b = books[openIdx];
+      if (!b) return;
+      const next = Math.min(b.branches.length - 1, activeBranch + 1);
+      selectBranch(b, next, true, false, true);
+      $("#tab-" + next)?.focus();
+      e.preventDefault();
+    } else if (e.key === "ArrowUp" && inToc) {
+      const b = books[openIdx];
+      if (!b) return;
+      const prev = Math.max(0, activeBranch - 1);
+      selectBranch(b, prev, true, false, true);
+      $("#tab-" + prev)?.focus();
       e.preventDefault();
     } else if (e.key >= "1" && e.key <= "9") {
       const b = books[openIdx];
       const idx = Number(e.key) - 1;
       if (b && idx < b.branches.length) {
-        selectBranch(b, idx, leavesOpen, false, true);
+        selectBranch(b, idx, true, false, true);
       }
     } else if (e.key === "l" || e.key === "L") {
       const b = books[openIdx];
       if (b) setLeavesVisible(b, activeBranch, !leavesOpen);
-    } else if (e.key === "+" || e.key === "=") {
-      treeZoomState.apply?.(treeZoomState.scale * 1.3);
-    } else if (e.key === "-") {
-      treeZoomState.apply?.(treeZoomState.scale / 1.3);
-    } else if (e.key === "0") {
-      treeZoomState.apply?.(1);
     } else if (e.key === "s" || e.key === "S") {
       const b = books[openIdx];
       if (b) toggleSpeakSection(b, -1);
@@ -3063,8 +2999,17 @@
             open(i, slots[i]?.querySelector("button"), { branch, fromRoute: true })
           );
         }
-      } else if (branch !== activeBranch) {
-        selectBranch(books[i], branch, false, true, true);
+      } else {
+        const expand = location.hash.includes("/branch-");
+        selectBranch(books[i], branch, expand, true, true);
+        if (expand) {
+          requestAnimationFrame(() => {
+            $("#toc-item-" + branch)?.scrollIntoView({
+              block: "start",
+              behavior: reduceMotion ? "auto" : "smooth"
+            });
+          });
+        }
       }
     } else if (openIdx >= 0) {
       close(true);
