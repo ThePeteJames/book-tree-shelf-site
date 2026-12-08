@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v15 (Rowan player; tree-audio cache is app-owned) */
+/* Tree Book Service Worker — v16 (organic promo tree over new narration) */
 "use strict";
 
-const VERSION = "v15";
+const VERSION = "v16";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
