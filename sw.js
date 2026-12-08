@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v10 (promo explainer video + offline cache) */
+/* Tree Book Service Worker — v11 (Premium voice picker) */
 "use strict";
 
-const VERSION = "v10";
+const VERSION = "v11";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

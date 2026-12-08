@@ -1524,9 +1524,13 @@
       </div>
       ${canSpeak ? `
       <div class="speech-settings" id="speech-settings" hidden>
-        <label class="speech-field">Voice
-          <select id="speech-voice" aria-label="Narration voice"></select>
-        </label>
+        <div class="speech-voice-row" id="speech-voice-row">
+          <label class="speech-field">Voice
+            <select id="speech-voice" aria-label="Premium narration voice"></select>
+          </label>
+          <button type="button" class="pill-btn ghost speech-preview-btn" id="speech-voice-preview">Preview</button>
+        </div>
+        <p class="speech-premium-hint" id="speech-premium-hint" hidden>Download a Premium voice: Settings, Accessibility, Spoken Content (Read &amp; Speak on newer iOS), Voices, English.</p>
         <label class="speech-field">Speed
           <input id="speech-rate" type="range" min="0.75" max="1.35" step="0.05" value="1" aria-label="Narration speed" />
           <span id="speech-rate-val">1.0×</span>
@@ -2424,18 +2428,25 @@
     return Number.isFinite(n) ? Math.min(1.35, Math.max(0.75, n)) : 1;
   }
 
-  function scoreVoice(v) {
-    let score = 0;
-    const name = `${v.name || ""} ${v.voiceURI || ""}`.toLowerCase();
-    const lang = (v.lang || "").toLowerCase();
-    if (lang.startsWith("en")) score += 50;
-    if (lang.startsWith("en-gb") || lang.startsWith("en_gb")) score += 18;
-    if (lang.startsWith("en-us") || lang.startsWith("en_us")) score += 14;
-    if (v.localService) score += 20;
-    if (/premium|enhanced|siri|neural|natural|quality/.test(name)) score += 25;
-    if (/google|microsoft|samsung/.test(name)) score += 6;
-    if (v.default) score += 4;
-    return score;
+  function isPremiumVoice(v) {
+    if (!v) return false;
+    const uri = String(v.voiceURI || "");
+    const name = String(v.name || "");
+    // Apple Premium: com.apple.voice.premium.en-US.Ava — also accept "(Premium)" in the name.
+    return /\.premium\./i.test(uri) || /\(\s*premium\s*\)/i.test(name);
+  }
+
+  function accentFromLang(lang) {
+    const m = String(lang || "").match(/en[-_]([a-z]{2})/i);
+    return m ? m[1].toUpperCase() : "EN";
+  }
+
+  function formatVoiceLabel(v) {
+    const name = String(v.name || "Voice")
+      .replace(/\s*\(\s*premium\s*\)\s*/ig, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return `${name}, ${accentFromLang(v.lang)}`;
   }
 
   function refreshSpeechVoices() {
@@ -2448,30 +2459,34 @@
     return speechVoices;
   }
 
+  function getPremiumVoices() {
+    return refreshSpeechVoices().filter(
+      (v) => isPremiumVoice(v) && String(v.lang || "").toLowerCase().startsWith("en")
+    );
+  }
+
   function pickSpeechVoice() {
-    const voices = refreshSpeechVoices();
-    if (!voices.length) return null;
+    const premium = getPremiumVoices();
+    if (!premium.length) return null; // fall back to system default utterance
     const saved = localStorage.getItem(SPEECH_VOICE_KEY);
     if (saved) {
-      const hit = voices.find((v) => v.voiceURI === saved || v.name === saved);
+      const hit = premium.find((v) => v.voiceURI === saved || v.name === saved);
       if (hit) return hit;
     }
-    return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
+    return premium[0] || null;
   }
 
   if ("speechSynthesis" in window) {
     refreshSpeechVoices();
-    try {
-      speechSynthesis.addEventListener("voiceschanged", () => {
-        refreshSpeechVoices();
-        populateSpeechVoiceSelect();
-      });
-    } catch {}
-    // Older WebKit
-    speechSynthesis.onvoiceschanged = () => {
+    const onVoicesChanged = () => {
       refreshSpeechVoices();
       populateSpeechVoiceSelect();
     };
+    try {
+      speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
+    } catch {}
+    // Older WebKit
+    speechSynthesis.onvoiceschanged = onVoicesChanged;
   }
 
   function chunkTextForSpeech(text) {
@@ -2577,18 +2592,71 @@
 
   function populateSpeechVoiceSelect() {
     const sel = $("#speech-voice");
+    const row = $("#speech-voice-row");
+    const hint = $("#speech-premium-hint");
+    const previewBtn = $("#speech-voice-preview");
     if (!sel) return;
-    const voices = refreshSpeechVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
-    const list = voices.length ? voices : refreshSpeechVoices();
+
+    const premium = getPremiumVoices();
     const saved = localStorage.getItem(SPEECH_VOICE_KEY);
-    const preferred = pickSpeechVoice();
+
+    if (!premium.length) {
+      sel.innerHTML = "";
+      if (row) row.hidden = true;
+      if (hint) hint.hidden = false;
+      if (previewBtn) previewBtn.hidden = true;
+      return;
+    }
+
+    if (row) row.hidden = false;
+    if (hint) hint.hidden = true;
+    if (previewBtn) previewBtn.hidden = false;
+
+    const list = premium.slice().sort((a, b) =>
+      formatVoiceLabel(a).localeCompare(formatVoiceLabel(b), undefined, { sensitivity: "base" })
+    );
     sel.innerHTML = list
-      .slice()
-      .sort((a, b) => scoreVoice(b) - scoreVoice(a))
-      .map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`)
+      .map((v) => `<option value="${esc(v.voiceURI)}">${esc(formatVoiceLabel(v))}</option>`)
       .join("");
-    const choose = saved || preferred?.voiceURI || list[0]?.voiceURI || "";
-    if (choose) sel.value = choose;
+
+    const preferred = pickSpeechVoice();
+    const choose = (preferred && preferred.voiceURI) || list[0].voiceURI;
+    sel.value = choose;
+    // Persist default / repaired selection so read-aloud always uses a Premium voiceURI
+    if (choose && choose !== saved) {
+      localStorage.setItem(SPEECH_VOICE_KEY, choose);
+    }
+  }
+
+  function previewPremiumVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voice = pickSpeechVoice();
+    const utter = new SpeechSynthesisUtterance(
+      "Tree Book helps you understand any book, from the trunk up."
+    );
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang || "en-US";
+    } else {
+      utter.lang = "en-US";
+    }
+    utter.rate = getSpeechRate();
+    utter.pitch = 1;
+    // Preview is an intentional replacement; cancel only if something is already running.
+    let busy = false;
+    try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch {}
+    if (busy || speechActive) {
+      try { speechSynthesis.cancel(); } catch {}
+      speechActive = false;
+      speechPaused = false;
+      speechUtterance = null;
+      syncSpeechButtons();
+    }
+    try {
+      speechSynthesis.speak(utter);
+    } catch {
+      showToast("Voice preview unavailable");
+    }
   }
 
   function wireSpeechSettings(root = document) {
@@ -2604,21 +2672,35 @@
     if (!btn.dataset.wired) {
       btn.dataset.wired = "1";
       btn.addEventListener("click", () => {
+        // Re-query voices when opening (iOS often loads them late)
+        refreshSpeechVoices();
+        populateSpeechVoiceSelect();
         const open = panel.hidden;
         panel.hidden = !open;
         btn.setAttribute("aria-expanded", String(open));
       });
     }
     const voiceSel = $("#speech-voice", panel);
-    voiceSel?.addEventListener("change", () => {
-      localStorage.setItem(SPEECH_VOICE_KEY, voiceSel.value);
-    });
-    rate?.addEventListener("input", () => {
-      const v = parseFloat(rate.value) || 1;
-      localStorage.setItem(SPEECH_RATE_KEY, String(v));
-      if (rateVal) rateVal.textContent = `${v.toFixed(2).replace(/\.?0+$/, "")}×`.replace(/^1×$/, "1.0×");
-      if (speechUtterance && speechActive) speechUtterance.rate = v;
-    });
+    if (voiceSel && !voiceSel.dataset.wired) {
+      voiceSel.dataset.wired = "1";
+      voiceSel.addEventListener("change", () => {
+        localStorage.setItem(SPEECH_VOICE_KEY, voiceSel.value);
+      });
+    }
+    const previewBtn = $("#speech-voice-preview", panel);
+    if (previewBtn && !previewBtn.dataset.wired) {
+      previewBtn.dataset.wired = "1";
+      previewBtn.addEventListener("click", previewPremiumVoice);
+    }
+    if (rate && !rate.dataset.wired) {
+      rate.dataset.wired = "1";
+      rate.addEventListener("input", () => {
+        const v = parseFloat(rate.value) || 1;
+        localStorage.setItem(SPEECH_RATE_KEY, String(v));
+        if (rateVal) rateVal.textContent = `${v.toFixed(2).replace(/\.?0+$/, "")}×`.replace(/^1×$/, "1.0×");
+        if (speechUtterance && speechActive) speechUtterance.rate = v;
+      });
+    }
   }
 
   function syncSpeechButtons() {
