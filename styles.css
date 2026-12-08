@@ -158,6 +158,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .shelf-tools {
   flex: 0 0 auto;
   display: grid; gap: .45rem;
+  min-width: 0;
   padding: .45rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
 }
 .shelf-search {
@@ -191,11 +192,32 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 }
 .search-clear[hidden] { display: none; }
 
+.cat-chips-wrap {
+  position: relative;
+  min-width: 0;
+}
+.cat-chips-wrap::before,
+.cat-chips-wrap::after {
+  content: "";
+  position: absolute; top: 0; bottom: 0; width: 1.15rem; z-index: 1;
+  pointer-events: none;
+}
+.cat-chips-wrap::before {
+  left: 0;
+  background: linear-gradient(to right, var(--paper), rgba(244, 240, 232, 0));
+}
+.cat-chips-wrap::after {
+  right: 0;
+  background: linear-gradient(to left, var(--paper), rgba(244, 240, 232, 0));
+}
 .cat-chips {
   display: flex; gap: .35rem;
-  overflow-x: auto; scrollbar-width: none;
-  padding-bottom: .1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: .05rem 0 .15rem;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   touch-action: pan-x;
 }
 .cat-chips::-webkit-scrollbar { display: none; }
@@ -209,6 +231,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   color: var(--ink-soft);
   font-size: .72rem; font-weight: 600; letter-spacing: .01em;
   white-space: nowrap; cursor: pointer;
+  touch-action: pan-x;
   transition: background .18s, color .18s, border-color .18s;
 }
 .cat-chip .chip-count {

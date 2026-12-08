@@ -1007,12 +1007,32 @@
       samples = [{ x: e.clientX, t: performance.now() }];
     });
 
-    // Prevent any vertical page scroll or rubber-band anywhere on the fixed single-screen shelf
-    appShell?.addEventListener("touchmove", (e) => {
-      if (openIdx < 0 && e.touches.length === 1 && e.cancelable) {
+    // Prevent vertical page rubber-band on the fixed single-screen shelf —
+    // but never steal horizontal pans that begin in the category chip row / search.
+    let shelfChromeTouch = false;
+    const isShelfChromeTouch = (t) =>
+      Boolean(t?.closest?.("#cat-chips, #shelf-search, .shelf-tools, .cat-chips-wrap"));
+    appShell?.addEventListener(
+      "touchstart",
+      (e) => {
+        shelfChromeTouch = isShelfChromeTouch(e.target);
+      },
+      { passive: true }
+    );
+    const clearShelfChromeTouch = () => {
+      shelfChromeTouch = false;
+    };
+    appShell?.addEventListener("touchend", clearShelfChromeTouch, { passive: true });
+    appShell?.addEventListener("touchcancel", clearShelfChromeTouch, { passive: true });
+    appShell?.addEventListener(
+      "touchmove",
+      (e) => {
+        if (openIdx >= 0 || e.touches.length !== 1 || !e.cancelable) return;
+        if (shelfChromeTouch || isShelfChromeTouch(e.target)) return;
         e.preventDefault();
-      }
-    }, { passive: false });
+      },
+      { passive: false }
+    );
 
     // Explicitly lock horizontal touch drag on iOS WebKit so UIScrollView never steals or cancels it
     shelf.addEventListener("touchmove", (e) => {

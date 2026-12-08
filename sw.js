@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v11 (Premium voice picker) */
+/* Tree Book Service Worker — v12 (category chip horizontal scroll) */
 "use strict";
 
-const VERSION = "v11";
+const VERSION = "v12";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 
