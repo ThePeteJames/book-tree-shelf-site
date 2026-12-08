@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v7 (open-book TOC accordion + iOS read-aloud fix) */
+/* Tree Book Service Worker — v8 (category chips + instant shelf search) */
 "use strict";
 
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

@@ -8,6 +8,10 @@
       "author": "Alice Schroeder",
       "year": 2008,
       "kind": "book",
+      "categories": [
+        "Money & Risk",
+        "Biography"
+      ],
       "cover": "covers/snowball.jpg",
       "coverCredit": "Cover via Open Library (Bloomsbury edition)",
       "spine": {
@@ -101,6 +105,9 @@
       "author": "Paul Graham",
       "year": 2004,
       "kind": "book",
+      "categories": [
+        "Build the Company"
+      ],
       "cover": "covers/hackers-and-painters.jpg",
       "coverCredit": "Cover via Open Library (O'Reilly edition)",
       "spine": {
@@ -180,6 +187,9 @@
       "author": "Paul Graham",
       "year": 2002,
       "kind": "essay",
+      "categories": [
+        "Craft & Taste"
+      ],
       "cover": "covers/taste-for-makers.svg",
       "coverCredit": "Booklet cover designed for this shelf (the essay has no cover). Read it at paulgraham.com/taste.html",
       "link": "https://paulgraham.com/taste.html",
@@ -270,6 +280,9 @@
       "author": "Austin Kleon",
       "year": 2012,
       "kind": "book",
+      "categories": [
+        "Craft & Taste"
+      ],
       "cover": "covers/steal-like-an-artist.jpg",
       "coverCredit": "Cover via Open Library (Workman edition)",
       "link": "https://austinkleon.com/steal/",
@@ -360,6 +373,9 @@
       "author": "Richard W. Hamming",
       "year": 1997,
       "kind": "book",
+      "categories": [
+        "Craft & Taste"
+      ],
       "cover": "covers/art-of-doing-science-and-engineering.jpg",
       "coverCredit": "Cover via Open Library (Stripe Press edition)",
       "link": "https://stripe.press/book/the-art-of-doing-science-and-engineering",
@@ -455,6 +471,9 @@
       "year": 2013,
       "kind": "book",
       "tag": "Start here",
+      "categories": [
+        "Build the Company"
+      ],
       "cover": "covers/the-mom-test.jpg",
       "coverCredit": "Cover via Open Library (CreateSpace edition)",
       "link": "https://www.momtestbook.com/",
@@ -536,6 +555,9 @@
       "year": 2023,
       "kind": "book",
       "tag": "Start here",
+      "categories": [
+        "Health & Longevity"
+      ],
       "cover": "covers/outlive.jpg",
       "coverCredit": "Cover via Open Library (Harmony edition)",
       "link": "https://peterattiamd.com/outlive/",
@@ -621,6 +643,9 @@
       "year": 2023,
       "kind": "book",
       "tag": "Start here",
+      "categories": [
+        "Money & Risk"
+      ],
       "cover": "covers/the-missing-billionaires.jpg",
       "coverCredit": "Cover via Open Library (Wiley edition)",
       "link": "https://elmwealth.com/the-missing-billionaires/",
@@ -701,6 +726,9 @@
       "author": "Matt Fitzgerald",
       "year": 2014,
       "kind": "book",
+      "categories": [
+        "Health & Longevity"
+      ],
       "cover": "covers/80-20-running.jpg",
       "coverCredit": "Cover via Open Library (NAL / Penguin edition)",
       "spine": {
@@ -780,6 +808,9 @@
       "author": "Morgan Housel",
       "year": 2020,
       "kind": "book",
+      "categories": [
+        "Money & Risk"
+      ],
       "cover": "covers/the-psychology-of-money.jpg",
       "coverCredit": "Cover via Open Library (Harriman House edition)",
       "spine": {
@@ -863,6 +894,9 @@
       "author": "April Dunford",
       "year": 2019,
       "kind": "book",
+      "categories": [
+        "Build the Company"
+      ],
       "cover": "covers/obviously-awesome.jpg",
       "coverCredit": "Cover via Open Library (Ambient Press edition)",
       "link": "https://www.aprildunford.com/books",
@@ -943,6 +977,9 @@
       "author": "John M. Gottman and Nan Silver",
       "year": 1999,
       "kind": "book",
+      "categories": [
+        "People"
+      ],
       "cover": "covers/seven-principles-for-making-marriage-work.jpg",
       "coverCredit": "Cover via Open Library (Three Rivers / Harmony edition)",
       "link": "https://www.gottman.com/product/the-seven-principles-for-making-marriage-work/",
@@ -1023,6 +1060,9 @@
       "author": "Chris Voss with Tahl Raz",
       "year": 2016,
       "kind": "book",
+      "categories": [
+        "People"
+      ],
       "cover": "covers/never-split-the-difference.jpg",
       "coverCredit": "Cover via Open Library (HarperBusiness edition)",
       "link": "https://www.blackswanltd.com/never-split-the-difference",
@@ -1107,6 +1147,9 @@
       "author": "Philip E. Tetlock and Dan Gardner",
       "year": 2015,
       "kind": "book",
+      "categories": [
+        "Judgment & Execution"
+      ],
       "cover": "covers/superforecasting.jpg",
       "coverCredit": "Cover via Open Library (Crown edition)",
       "link": "https://goodjudgment.com/",
@@ -1191,6 +1234,9 @@
       "author": "Bent Flyvbjerg and Dan Gardner",
       "year": 2023,
       "kind": "book",
+      "categories": [
+        "Judgment & Execution"
+      ],
       "cover": "covers/how-big-things-get-done.jpg",
       "coverCredit": "Cover via Open Library (Crown edition)",
       "link": "https://www.penguinrandomhouse.com/books/670422/how-big-things-get-done-by-bent-flyvbjerg-and-dan-gardner/",
@@ -1275,6 +1321,9 @@
       "author": "Atul Gawande",
       "year": 2009,
       "kind": "book",
+      "categories": [
+        "Judgment & Execution"
+      ],
       "cover": "covers/the-checklist-manifesto.jpg",
       "coverCredit": "Cover via Open Library (Metropolitan Books edition)",
       "link": "https://atulgawande.com/book/the-checklist-manifesto/",
