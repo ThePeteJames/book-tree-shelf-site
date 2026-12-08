@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v8 (category chips + instant shelf search) */
+/* Tree Book Service Worker — v9 (six easy pieces) */
 "use strict";
 
-const VERSION = "v8";
+const VERSION = "v9";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 

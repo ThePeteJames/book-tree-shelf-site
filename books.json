@@ -1400,6 +1400,103 @@
       "recall": "What is the difference between a DO-CONFIRM and a READ-DO checklist, and why does having every team member say their name before surgery reduce errors?",
       "critique": "A slender book that stretches a tight New Yorker essay with extended skyscraper and restaurant detours, and downplays \"checklist fatigue\" when administrators pile dozens of bureaucratic boxes onto frontline staff.",
       "verdict": "Quick, compelling two-hour read—especially strong on Boeing's checklist design rules (chapter 6), the eight-hospital WHO trial (chapter 7), and Flight 1549 (chapter 8)."
+    },
+    {
+      "id": "six-easy-pieces",
+      "title": "Six Easy Pieces",
+      "subtitle": "Essentials of Physics Explained by Its Most Brilliant Teacher",
+      "author": "Richard P. Feynman",
+      "year": 1994,
+      "kind": "book",
+      "categories": [
+        "Craft & Taste"
+      ],
+      "cover": "covers/six-easy-pieces.jpg",
+      "coverCredit": "Cover via Open Library (Basic Books edition)",
+      "link": "https://www.basicbooks.com/titles/richard-p-feynman/six-easy-pieces/9780465025275/",
+      "spine": {
+        "bg": "#c01028",
+        "fg": "#ffe566",
+        "accent": "#f0a030",
+        "width": 48
+      },
+      "theme": {
+        "bg": "#9a0c24",
+        "fg": "#fff4e8",
+        "muted": "#e8b4a8",
+        "accent": "#f0a030",
+        "dark": true
+      },
+      "trunk": "The whole physical world can be understood from a few deep, simple principles, and you get there by guessing a law, working out its consequences, and letting experiment alone judge it. Feynman's one sentence to save civilisation: all things are made of atoms—little particles in perpetual motion that attract when a little apart and repel when squeezed.",
+      "trunkQuote": {
+        "text": "If it disagrees with experiment, it is wrong.",
+        "by": "Richard P. Feynman"
+      },
+      "branches": [
+        {
+          "short": "Experiment judges",
+          "title": "Experiment is the sole judge of scientific truth",
+          "text": "Science is guess, compute the consequences, and compare with nature. No matter how elegant the theory, if it disagrees with experiment it is wrong.",
+          "leaves": [
+            "Feynman likens learning nature to watching a chess game without knowing the rules: you infer each rule from the moves you see, then revise when a strange move (castling, for example) forces a new one—and you still may never know why the rules are what they are.",
+            "The method of science, as he frames it in the opening lectures, is not certainty but a cycle: guess a law, compute what it implies, then test the implications against observation.",
+            "Beauty, cleverness, and the inventiveness of the author count for nothing against data: a theory that disagrees with experiment is wrong, however elegant it looked on the blackboard."
+          ]
+        },
+        {
+          "short": "Atoms everywhere",
+          "title": "Everything is made of atoms in perpetual motion",
+          "text": "One idea—tiny particles that attract when a little apart and repel when squeezed—explains heat, evaporation, pressure, dissolving, and much of the everyday world.",
+          "leaves": [
+            "Asked what single sentence would save the most scientific knowledge after a civilisational collapse, Feynman chooses the atomic hypothesis: all things are made of atoms—little particles that move around in perpetual motion, attracting each other when a little distance apart, but repelling upon being squeezed into one another.",
+            "He asks you to imagine a drop of water magnified until it is the size of the Earth: the atoms would then be about the size of an orange, crowded but with empty space between them, jiggling endlessly.",
+            "From that one picture he walks through steam (fast atoms flying free), dissolving (sugar molecules knocked into the water by collisions), and pressure (atoms bouncing off a piston)—everyday phenomena as consequences of perpetual atomic motion."
+          ]
+        },
+        {
+          "short": "Physics underlies",
+          "title": "Physics underlies every other science",
+          "text": "Chemistry, biology, astronomy, geology, and even psychology rest on the same atoms and laws; the open frontiers are where complexity hides the simple rules.",
+          "leaves": [
+            "Chemistry, in Feynman's telling, is the study of how atoms rearrange: the chemical bond is the same attraction-and-repulsion story that already explained the water drop, now applied to molecules joining and splitting.",
+            "Astronomy and geology lean on the same physics—gravity, heat flow, nuclear processes inside stars—so the Earth and the sky are not separate kingdoms so much as large laboratories for the same laws.",
+            "Where sciences feel unfinished (complex biology, psychology, weather), he argues the gap is usually not a missing fundamental force but complexity: too many atoms interacting for us to see the simple rules at work yet."
+          ]
+        },
+        {
+          "short": "Conservation",
+          "title": "Conservation laws are nature's bookkeeping",
+          "text": "Energy is an abstract number that never changes; you cannot see it, but you can always account for it, and that constraint lets you solve problems without knowing every detail.",
+          "leaves": [
+            "Feynman's analogy for conserved energy is Dennis the Menace with twenty-eight building blocks: Mother counts them at the start and end of the day, and when some seem missing she finds them under the rug, in the toy box, or thrown into the neighbour's yard—always twenty-eight once every hiding place is included.",
+            "Energy, unlike the blocks, has no single visible form: it appears as motion, heat, height, electrical potential, and more, so the bookkeeping rule is what makes the abstract quantity useful.",
+            "Because the total is fixed, you can often answer a question—will this machine work, how fast will that object arrive—by tracking the energy account without solving every intermediate collision."
+          ]
+        },
+        {
+          "short": "Simple laws",
+          "title": "Simple laws explain vast phenomena",
+          "text": "Gravity's inverse-square law, found via Tycho, Kepler, and Newton, explains the planets, the tides, and galaxies—though we still do not know why it works.",
+          "leaves": [
+            "Tycho Brahe's precise naked-eye observations of the planets gave Johannes Kepler the data to extract three empirical laws of planetary motion—ellipses, equal areas in equal times, and the period-distance relation.",
+            "Newton then showed that a single inverse-square attraction toward the Sun (and Earth) accounts for Kepler's laws, the Moon's motion, and the tides—one rule covering the heavens and the sea.",
+            "Feynman stresses the unfinished part: the law works with astonishing reach, from apples to galaxies, yet physics still has no deeper answer to why gravity is inverse-square rather than some other rule."
+          ]
+        },
+        {
+          "short": "Stranger than intuition",
+          "title": "Nature is stranger than everyday intuition",
+          "text": "Electrons behave neither like particles nor like waves (the double-slit experiment); you must accept nature as she is, and probability is fundamental.",
+          "leaves": [
+            "He first walks the double-slit thought experiment with bullets: each goes through one hole or the other, and the hits on the back screen pile into two broad humps with no interference fringes.",
+            "Water waves through the same two slits produce an interference pattern of peaks and troughs; electrons, sent one at a time, build that same interference pattern—as if each electron explored both paths—until you try to watch which slit it used, at which point the pattern collapses to the bullet-like humps.",
+            "The lesson he drives home is not a compromise \"wavicle\" picture but humility: at that scale nature follows probability amplitudes, and insisting she behave like everyday objects only gets in the way."
+          ]
+        }
+      ],
+      "recall": "What is Feynman's \"one sentence\" to pass on if all scientific knowledge were destroyed, and why does the Dennis-the-Menace blocks story capture conservation of energy?",
+      "critique": "\"Easy\" is relative—these chapters are the gentlest of the Feynman Lectures, but quantum behaviour and conservation still demand careful reading, and the 1960s Caltech framing skips later particle physics and cosmology.",
+      "verdict": "Read all six pieces in order; the atoms chapter and the gravity story are the clearest wins, and the double-slit chapter is the one to re-read slowly."
     }
   ]
 }
