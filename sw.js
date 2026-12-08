@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v18 (non-fiction promo opening) */
+/* Tree Book Service Worker — v19 (sequoia silhouette promo) */
 "use strict";
 
-const VERSION = "v18";
+const VERSION = "v19";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
