@@ -29,10 +29,13 @@
           <p class="eyebrow">Tree Book</p>
           <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
         </div>
-        <h1 id="shelf-title">Trunk first. Then branches. Leaves on request.</h1>
+        <h1 id="shelf-title">The big idea first. Details when you want them.<button class="info-btn" id="method-btn" type="button" aria-label="How the book tree method works">i</button></h1>
       </div>
       <div class="top-actions">
         <p class="count" id="count" aria-live="polite"></p>
+        <button class="shuffle-btn" id="random-btn" type="button" aria-label="Pick a random book" title="Random book">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <button class="install-pill" id="install-btn" type="button" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Install app</span>
@@ -44,10 +47,9 @@
       <section class="shelf-wrap" aria-labelledby="shelf-title">
         <div class="shelf" id="shelf" role="list" tabindex="0" aria-label="Bookshelf. Swipe or use left and right arrow keys to browse, Enter to open."></div>
         <div class="ledge" aria-hidden="true"></div>
-        <div class="now" id="now" aria-live="polite"></div>
-        <div class="shelf-foot">
-          <p class="hint">Swipe or scroll to fan through the spines · tap one to open</p>
-          <button class="ghost-pill" id="random-btn" type="button">Random spine</button>
+        <div class="now" id="now" aria-live="polite">
+          <div class="t" id="now-title"></div>
+          <div class="a" id="now-author"></div>
         </div>
       </section>
     </main>
@@ -120,6 +122,20 @@
         <button type="button" class="ctx-btn" data-ctx="speak">Read aloud</button>
       </div>
       <button type="button" class="ctx-cancel" id="ctx-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Method explainer sheet -->
+  <div class="ctx-backdrop" id="method-backdrop" hidden>
+    <div class="ctx-sheet method-sheet" id="method-sheet" role="dialog" aria-modal="true" aria-labelledby="method-title">
+      <div class="sheet-grabber" aria-hidden="true"><span></span></div>
+      <p class="ctx-eyebrow" id="method-title">How Tree Book works</p>
+      <ol class="method-steps">
+        <li><strong>Trunk</strong> — The book's single core argument, readable in ten seconds.</li>
+        <li><strong>Branches</strong> — The four to six key ideas holding the argument up.</li>
+        <li><strong>Leaves</strong> — Stories, studies, and quotes, only when you want them.</li>
+      </ol>
+      <button type="button" class="ctx-cancel" id="method-close">Got it</button>
     </div>
   </div>
 

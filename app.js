@@ -261,14 +261,9 @@
 
   function refreshShelfProgressUI() {
     if (!books.length) return;
-    const nBranches = books.reduce((n, b) => n + b.branches.length, 0);
-    const nLeaves = books.reduce((n, b) => n + b.branches.reduce((m, br) => m + (br.leaves || []).length, 0), 0);
-    const unread = books.filter((b) => !state.books[b.id]?.openedAt).length;
     const countEl = $("#count");
     if (countEl) {
-      countEl.textContent =
-        `${books.length} on the shelf · ${nBranches} branches · ${nLeaves} leaves` +
-        (unread > 0 ? ` · ${unread} unread` : "");
+      countEl.textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
     }
     slots.forEach((slot, i) => {
       const b = books[i];
@@ -283,7 +278,7 @@
         dot.remove();
       }
     });
-    if (current >= 0) showNow();
+    if (current >= 0) showNow(true);
   }
 
   /* ---------------------- Data Loading & Init ------------------------- */
@@ -415,21 +410,15 @@
   }
 
   function layoutDualScreenLabels() {
-    const foot = $(".shelf-foot");
-    [now, foot].forEach((el) => {
-      if (!el) return;
-      el.style.marginLeft = "";
-      el.style.width = "";
-      el.style.paddingRight = "";
-    });
+    if (!now) return;
+    now.style.marginLeft = "";
+    now.style.width = "";
+    now.style.paddingRight = "";
     const segs = window.viewport && window.viewport.segments;
     if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x > segs[0].width) {
-      [now, foot].forEach((el) => {
-        if (!el) return;
-        el.style.marginLeft = segs[1].x + "px";
-        el.style.width = segs[1].width + "px";
-        el.style.paddingRight = "max(1rem, calc(var(--safe-right) + 1rem))";
-      });
+      now.style.marginLeft = segs[1].x + "px";
+      now.style.width = segs[1].width + "px";
+      now.style.paddingRight = "max(1rem, calc(var(--safe-right) + 1rem))";
     }
   }
 
@@ -462,6 +451,7 @@
     }
     shelfVel = 0;
     shelf.classList.remove("dragging");
+    if (current >= 0) showNow(true);
   }
 
   function isShelfMovingNow() {
@@ -708,29 +698,52 @@
       current = best;
       showNow();
       if (hadPrev && !silentHaptic) haptic("tick");
+    } else if (
+      now.classList.contains("gliding") &&
+      Math.abs(shelfVel) <= 0.22 &&
+      Math.abs(instantDragSpeed) <= 0.3
+    ) {
+      showNow(true);
     }
   }
 
-  function showNow() {
-    const b = books[current];
-    if (!b) {
-      now.innerHTML =
-        `<div class="t">Next book</div>` +
-        `<div class="a">Ask the Books bot to run the book tree on any book and it lands here.</div>`;
+  const nowTitleEl = $("#now-title");
+  const nowAuthorEl = $("#now-author");
+  let displayedCaptionIdx = -2;
+  let instantDragSpeed = 0;
+
+  function renderCaption(idx) {
+    displayedCaptionIdx = idx;
+    const b = books[idx];
+    if (!nowTitleEl || !nowAuthorEl) {
+      now.innerHTML = b
+        ? `<div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}</div>`
+        : `<div class="t">Next book</div><div class="a">Ask the Books bot to add another book</div>`;
       return;
     }
-    const prog = state.books[b.id];
-    const tagBadge = b.tag ? `<span class="prog-badge starter">${esc(b.tag)}</span>` : "";
-    let badge = '<span class="prog-badge new">New</span>';
-    if (prog?.openedAt) {
-      const seenCount = (prog.branches || []).length;
-      const recallTag = prog.recall && prog.recall.trim() ? " · recall saved" : "";
-      badge = `<span class="prog-badge">${seenCount}/${b.branches.length} branches${recallTag}</span>`;
+    if (!b) {
+      nowTitleEl.textContent = "Next book";
+      nowAuthorEl.textContent = "Ask the Books bot to add another book";
+    } else {
+      nowTitleEl.textContent = b.title;
+      nowAuthorEl.textContent = b.author;
     }
-    now.innerHTML =
-      `<div class="t">${esc(b.title)}</div>` +
-      `<div class="a"><span>${esc(b.author)} · ${b.branches.length} branches</span>${tagBadge}${badge}</div>` +
-      `<p class="peek">${esc(firstSentence(b.trunk))}</p>`;
+  }
+
+  function showNow(forceImmediate = false) {
+    const fast =
+      !forceImmediate &&
+      !reduceMotion &&
+      (Math.abs(shelfVel) > 0.24 || Math.abs(instantDragSpeed) > 0.36);
+    if (fast) {
+      now.classList.add("gliding");
+      return;
+    }
+    const wasGliding = now.classList.contains("gliding");
+    now.classList.remove("gliding");
+    if (displayedCaptionIdx !== current || wasGliding || forceImmediate) {
+      renderCaption(current);
+    }
   }
 
   /* -------------- Shelf Pointer Gestures, Momentum & Snap ------------- */
@@ -834,6 +847,13 @@
       samples = [{ x: e.clientX, t: performance.now() }];
     });
 
+    // Prevent any vertical page scroll or rubber-band anywhere on the fixed single-screen shelf
+    appShell?.addEventListener("touchmove", (e) => {
+      if (openIdx < 0 && e.touches.length === 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
     // Explicitly lock horizontal touch drag on iOS WebKit so UIScrollView never steals or cancels it
     shelf.addEventListener("touchmove", (e) => {
       if (e.touches.length !== 1) return;
@@ -882,6 +902,12 @@
       const minX = targetXForSlot(Math.max(0, books.length - 1));
       const dim = cachedShelfWidth || 390;
       const rawX = startUnconstrainedX + dx;
+      const t = performance.now();
+      if (samples.length >= 1) {
+        const prevS = samples[samples.length - 1];
+        const dtMove = Math.max(1, t - prevS.t);
+        instantDragSpeed = (lastX - prevS.x) / dtMove;
+      }
       // 1:1 finger tracking inside bounds; Apple f(x) = (1 - 1/(x*c/d + 1))*d rubber-band outside bounds
       const nextX =
         rawX > maxX
@@ -891,7 +917,6 @@
             : rawX;
       setShelfX(nextX);
 
-      const t = performance.now();
       if (samples.length >= 2) {
         const prev = samples[samples.length - 1];
         const prevDir = prev.x - samples[samples.length - 2].x;
@@ -912,6 +937,7 @@
       const wasCatch = caughtMovingShelf;
       pId = null;
       axis = "";
+      instantDragSpeed = 0;
       shelf.classList.remove("dragging");
 
       if (!wasX) {
@@ -2806,6 +2832,47 @@
   $("#speech-next")?.addEventListener("click", () => stepSpeech(1));
   $("#speech-stop")?.addEventListener("click", stopSpeech);
 
+  /* ------------------ Method Info Sheet ------------------------------- */
+  const methodBackdrop = $("#method-backdrop");
+  const methodSheet = $("#method-sheet");
+  function openMethodSheet() {
+    if (!methodBackdrop) return;
+    methodBackdrop.hidden = false;
+    $("#method-close")?.focus({ preventScroll: true });
+  }
+  function closeMethodSheet() {
+    if (methodBackdrop && !methodBackdrop.hidden) {
+      methodBackdrop.hidden = true;
+      $("#method-btn")?.focus({ preventScroll: true });
+    }
+  }
+  $("#method-btn")?.addEventListener("click", openMethodSheet);
+  $("#method-close")?.addEventListener("click", closeMethodSheet);
+  methodBackdrop?.addEventListener("click", (e) => {
+    if (e.target === methodBackdrop) closeMethodSheet();
+  });
+  if (methodSheet) {
+    let mPid = null, mSy = 0;
+    methodSheet.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      mPid = e.pointerId; mSy = e.clientY;
+    });
+    methodSheet.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== mPid) return;
+      const dy = Math.max(0, e.clientY - mSy);
+      if (dy > 6) methodSheet.style.transform = `translate3d(0, ${(dy * 0.75).toFixed(1)}px, 0)`;
+    });
+    const mDone = (e) => {
+      if (e.pointerId !== mPid) return;
+      mPid = null;
+      const dy = e.type === "pointercancel" ? 0 : e.clientY - mSy;
+      methodSheet.style.transform = "";
+      if (dy > 65) closeMethodSheet();
+    };
+    methodSheet.addEventListener("pointerup", mDone);
+    methodSheet.addEventListener("pointercancel", mDone);
+  }
+
   /* ------------------ Keyboard & Button Wiring ------------------------ */
   $("#close")?.addEventListener("click", () => close(false));
   $("#prev")?.addEventListener("click", () =>
@@ -2817,6 +2884,14 @@
 
   document.addEventListener("keydown", (e) => {
     const inEditable = Boolean(e.target?.matches?.("textarea, input, [contenteditable]"));
+
+    if (methodBackdrop && !methodBackdrop.hidden) {
+      if (e.key === "Escape") {
+        closeMethodSheet();
+        e.preventDefault();
+      }
+      return;
+    }
 
     if (!$("#ctx-backdrop")?.hidden) {
       if (e.key === "Escape") {

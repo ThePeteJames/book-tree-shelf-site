@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v5 (edge-to-edge #f4f0e8 surface + Apple UIScrollView physics) */
+/* Tree Book Service Worker — v6 (calm single-screen 100dvh shelf + edge-to-edge #f4f0e8) */
 "use strict";
 
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 
