@@ -1069,6 +1069,20 @@ html[data-vt="branch"]::view-transition-new(root) {
   object-fit: contain;
   background: #0e0d0c;
 }
+.promo-error {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  margin: 0;
+  max-width: min(28rem, 86vw);
+  padding: .85rem 1rem;
+  border-radius: 14px;
+  background: rgba(14, 13, 12, .88);
+  color: #f4f0e8;
+  text-align: center;
+  font-size: .92rem; line-height: 1.4;
+}
+.promo-error[hidden] { display: none; }
 .promo-chrome {
   position: absolute; inset: 0;
   pointer-events: none;

@@ -3147,29 +3147,69 @@
     if (promoVideo) promoVideo.muted = promoMuted;
   }
 
+  function showPromoError(msg) {
+    const el = $("#promo-error");
+    if (!el) {
+      showToast(msg || "Video couldn't play");
+      return;
+    }
+    el.hidden = false;
+    el.textContent = msg || "Video couldn't play. Check your connection and try Replay.";
+  }
+
+  function hidePromoError() {
+    const el = $("#promo-error");
+    if (el) el.hidden = true;
+  }
+
+  function startPromoPlayback() {
+    if (!promoVideo) return;
+    hidePromoError();
+    promoMuted = false;
+    syncPromoMuteUI();
+    // play() must stay inside the tap turn (iOS gesture unlock). Don't await first.
+    try { promoVideo.currentTime = 0; } catch {}
+    let playPromise;
+    try {
+      playPromise = promoVideo.play();
+    } catch {
+      showPromoError("Video couldn't play. Tap Replay to try again.");
+      if (promoReplayBtn) promoReplayBtn.hidden = false;
+      return;
+    }
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise.then(() => {
+        hidePromoError();
+        // Prefer native fullscreen when the custom overlay can't go fullscreen (iOS)
+        try {
+          if (promoVideo.webkitDisplayingFullscreen) return;
+          if (typeof promoVideo.webkitEnterFullscreen === "function" && !document.fullscreenEnabled) {
+            // Custom overlay is the primary player; native fullscreen is a fallback only
+            // when the element itself requests it. We keep the overlay.
+          }
+        } catch {}
+      }).catch(() => {
+        if (promoReplayBtn) promoReplayBtn.hidden = false;
+        showPromoError("Video couldn't play. Tap Replay to try again.");
+      });
+    }
+  }
+
   function openPromoPlayer() {
     if (!promoPlayer || !promoVideo) return;
     promoPlayer.hidden = false;
     document.body.classList.add("locked");
     if (promoReplayBtn) promoReplayBtn.hidden = true;
-    // User gesture: start with sound on
-    promoMuted = false;
-    syncPromoMuteUI();
-    try {
-      promoVideo.currentTime = 0;
-    } catch {}
-    const playPromise = promoVideo.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        // If autoplay-with-sound is blocked somehow, keep UI open for a second tap on replay
-        if (promoReplayBtn) promoReplayBtn.hidden = false;
-        showToast("Tap Replay to play with sound");
-      });
+    hidePromoError();
+    // Ensure a concrete src (iOS is picky with <source media>)
+    const portrait = window.matchMedia("(orientation: portrait)").matches;
+    const src = portrait ? "explainer/promo-portrait.mp4" : "explainer/promo-landscape.mp4";
+    if (!promoVideo.currentSrc || !promoVideo.currentSrc.endsWith(src)) {
+      promoVideo.src = src;
     }
-    // Warm offline cache
-    try {
-      navigator.serviceWorker?.controller?.postMessage({ type: "CACHE_PROMO" });
-    } catch {}
+    promoVideo.setAttribute("playsinline", "");
+    promoVideo.setAttribute("webkit-playsinline", "");
+    startPromoPlayback();
     $("#promo-close")?.focus({ preventScroll: true });
   }
 
@@ -3190,13 +3230,15 @@
   promoReplayBtn?.addEventListener("click", () => {
     if (!promoVideo) return;
     promoReplayBtn.hidden = true;
-    promoMuted = false;
-    syncPromoMuteUI();
-    try { promoVideo.currentTime = 0; } catch {}
-    promoVideo.play().catch(() => {});
+    startPromoPlayback();
   });
   promoVideo?.addEventListener("ended", () => {
     if (promoReplayBtn) promoReplayBtn.hidden = false;
+  });
+  promoVideo?.addEventListener("error", () => {
+    if (promoPlayer?.hidden) return;
+    if (promoReplayBtn) promoReplayBtn.hidden = false;
+    showPromoError("Video couldn't play. Tap Replay to try again.");
   });
   promoPlayer?.addEventListener("click", (e) => {
     if (e.target === promoPlayer) closePromoPlayer();

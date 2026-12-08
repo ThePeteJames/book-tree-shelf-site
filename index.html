@@ -160,11 +160,9 @@
       webkit-playsinline
       preload="metadata"
       poster="icons/icon-512.png"
-    >
-      <source src="explainer/promo-portrait.mp4" type="video/mp4" media="(orientation: portrait)">
-      <source src="explainer/promo-landscape.mp4" type="video/mp4" media="(orientation: landscape)">
-      <source src="explainer/promo-portrait.mp4" type="video/mp4">
-    </video>
+      src="explainer/promo-portrait.mp4"
+    ></video>
+    <p class="promo-error" id="promo-error" hidden role="alert">Video couldn't play. Tap Replay to try again.</p>
     <div class="promo-chrome">
       <button type="button" class="promo-close" id="promo-close" aria-label="Close promo">×</button>
       <div class="promo-controls">
