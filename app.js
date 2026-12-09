@@ -553,7 +553,15 @@
     let h = Math.max(110, Math.floor(avail - padB - 16));
     // Phone portrait (narrow, tall screens): spines at two-thirds of the filled height; the
     // freed space stays plain cream above the books.
-    if (isPhonePortrait()) h = Math.max(110, Math.floor(h * 2 / 3));
+    if (isPhonePortrait()) {
+      // The extra top margin above the logo is only partly offset by the smaller gap above the
+      // chips; add the remainder back so the books keep their size (it comes out of the cream
+      // space above the books).
+      const extra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-extra")) || 0;
+      const reclaimed = Math.min(extra, 0.45 * 16);
+      h += Math.max(0, extra - reclaimed);
+      h = Math.max(110, Math.floor(h * 2 / 3));
+    }
     document.documentElement.style.setProperty("--shelf-h", h + "px");
   }
 

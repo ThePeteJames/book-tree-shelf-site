@@ -180,6 +180,20 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   .learn-copy .wordmark { font-size: 2.45rem; }
   .learn-prompt { font-size: .7rem; letter-spacing: 0; }
 }
+/* Extra breathing room above the header logo (Pete: "Add more margin at top above logo").
+   Phone portrait: +20px on top of the safe-area inset. Other layouts: a small +6px (landscape
+   phones +8px, where the logo sat only ~7px from the top). The matching chips-row top padding
+   is reduced below so the shelf keeps its height and the books stay the same size. */
+:root { --top-extra: 6px; }
+@media (max-height: 520px) { :root { --top-extra: 8px; } }
+@media (orientation: portrait) and (max-width: 480px) { :root { --top-extra: 20px; } }
+.top {
+  padding-top: calc(max(.85rem, calc(var(--safe-top) + .4rem)) + var(--top-extra));
+}
+@media (max-height: 520px) {
+  .top { padding-top: calc(max(.45rem, var(--safe-top)) + var(--top-extra)); }
+}
+
 /* iOS 26/27 installed-PWA "scroll edge" blur at the top: WebKit hides it when a fixed, opaque,
    full-width element sits at the top edge (and the black-translucent status-bar meta is gone).
    Invisible strip in the page's own cream; no effect on layout. */
@@ -219,7 +233,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   flex: 0 0 auto;
   display: grid; gap: .45rem;
   min-width: 0;
-  padding: .45rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
+  padding: max(0px, calc(.45rem - var(--top-extra))) max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
 }
 /* ---------- search: always-visible teal bar pinned to the bottom of the shelf screen ---------- */
 .search-bar {
@@ -1144,7 +1158,7 @@ html[data-vt="branch"]::view-transition-new(root) {
 }
 /* landscape phones / short screens: keep the shelf on one screen */
 @media (max-height: 520px) {
-  .top { padding-top: max(.45rem, var(--safe-top)); align-items: center; }
+  .top { padding-top: calc(max(.45rem, var(--safe-top)) + var(--top-extra)); align-items: center; }
   .shelf { padding-bottom: 12px; }
   .ledge { height: 10px; }
   .now { height: 2.6rem; margin-top: .45rem; }
