@@ -35,8 +35,8 @@
       document.body.appendChild(probe);
     }
     const cs = getComputedStyle(probe);
-    const vw = innerWidth;
-    const vh = innerHeight;
+    const vw = viewW();
+    const vh = viewH();
     if (mqH.matches) {
       const r0 = parseFloat(cs.marginLeft) || 0;
       const l1 = parseFloat(cs.marginRight) || 0;
@@ -66,14 +66,31 @@
     return mqH.matches || mqV.matches ? probeEnvSegments() : null;
   }
 
+  // Layout viewport size (one source of truth; segments are reported in the same CSS px).
+  const viewW = () => document.documentElement.clientWidth || innerWidth;
+  const viewH = () => document.documentElement.clientHeight || innerHeight;
+  const SINGLE = { mode: "single", fold: null, segments: null };
+
+  // Only trust segment data that really describes two screens tiling this viewport with a
+  // plausible hinge between them. Anything odd (one segment, NaN/0 sizes, rects that do not
+  // cover the viewport) falls back to a plain single-surface layout.
   function posture() {
     const segs = readSegments();
-    if (!segs || segs.length < 2) return { mode: "single", fold: null, segments: null };
+    if (!segs || segs.length !== 2) return SINGLE;
+    const ok = segs.every((r) => [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 40 && r.h > 40);
+    if (!ok) return SINGLE;
+    const vw = viewW(), vh = viewH(), tol = 4;
+    const near = (a, b) => Math.abs(a - b) <= tol;
     const [a, b] = segs;
-    if (b.x >= a.x + a.w - 1 && Math.abs(b.y - a.y) < 2) {
-      return { mode: "spanned-v", fold: { x: a.x + a.w, y: 0, w: Math.max(0, b.x - (a.x + a.w)), h: innerHeight }, segments: segs };
+    const gapX = b.x - (a.x + a.w);
+    if (near(a.x, 0) && near(a.y, 0) && near(b.y, 0) && near(a.h, vh) && near(b.h, vh) && near(b.x + b.w, vw) && gapX >= -1 && gapX < 200) {
+      return { mode: "spanned-v", fold: { x: a.x + a.w, y: 0, w: Math.max(0, gapX), h: vh }, segments: segs };
     }
-    return { mode: "spanned-h", fold: { x: 0, y: a.y + a.h, w: innerWidth, h: Math.max(0, b.y - (a.y + a.h)) }, segments: segs };
+    const gapY = b.y - (a.y + a.h);
+    if (near(a.x, 0) && near(a.y, 0) && near(b.x, 0) && near(a.w, vw) && near(b.w, vw) && near(b.y + b.h, vh) && gapY >= -1 && gapY < 200) {
+      return { mode: "spanned-h", fold: { x: 0, y: a.y + a.h, w: vw, h: Math.max(0, gapY) }, segments: segs };
+    }
+    return SINGLE;
   }
 
   const postureCbs = [];
@@ -123,8 +140,8 @@
   }
 
   function openGeometry() {
-    const vw = innerWidth;
-    const vh = innerHeight;
+    const vw = viewW();
+    const vh = viewH();
     const p = posture();
     if (p.mode === "spanned-v") {
       const s1 = p.segments[1];
@@ -152,7 +169,7 @@
     const t = book.theme || {};
     const face = spineEl?.querySelector(".spine-face");
     const r = (face || spineEl)?.getBoundingClientRect?.();
-    const onScreen = r && r.width > 2 && r.height > 20 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+    const onScreen = r && r.width > 2 && r.height > 20 && r.right > 0 && r.left < viewW() && r.bottom > 0 && r.top < viewH();
     const spine = onScreen
       ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }
       : { cx: g.left + g.W / 2, cy: g.top + g.H / 2, w: g.W * 0.18, h: g.H * 0.7 };

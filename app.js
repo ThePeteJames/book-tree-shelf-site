@@ -658,14 +658,18 @@
   const lastName = (n) => n.split(/\s+(?:with|and|&)\s+/i)[0].trim().replace(/,.*$/, "").split(/\s+/).slice(-1)[0];
 
   function measureSlots() {
-    cachedShelfWidth = shelf.clientWidth || innerWidth || 390;
-    // The shelf uses the full width on every layout, including a spanned Duo.
+    cachedShelfWidth = shelf.clientWidth || document.documentElement.clientWidth || 390;
+    // The focused spine sits at the exact centre of the shelf (Pete: "the highlighted book is
+    // not centered"). measureShelfBend() moves it to the centre of the right screen on a Duo
+    // spanned across a vertical hinge, so it is never hidden in the hinge.
     cachedFocusX = cachedShelfWidth / 2;
     slotCenters = slots.map((slot) => slot.offsetLeft + slot.offsetWidth / 2);
     slotLastZ = new Array(slots.length).fill(-1);
     slotParked = new Array(slots.length).fill(0);
-    measureWideAnchors();
+    slots.forEach((slot) => slot.style.removeProperty("visibility"));
+    shelfPersp = null;
     measureShelfBend();
+    updateLite3d();
   }
 
   /* ---- Shelf motion: hinge bend (spanned Duo) + velocity lean. See motion.js / motion.css. ---- */
@@ -683,7 +687,42 @@
     const p = window.TreeBookMotion?.posture?.();
     if (!p || p.mode !== "spanned-v" || !p.fold) return;
     const left = shelf.getBoundingClientRect().left;
+    const s1 = p.segments[1];
     shelfBend = { foldX: p.fold.x + p.fold.w / 2 - left, halfW: Math.max(200, p.fold.x) };
+    cachedFocusX = s1.x + s1.w / 2 - left;
+  }
+
+  /* ---- Per-spine 3D: each book is its own small 3D scene (flat .slot), so the browser never
+     depth-sorts intersecting planes from different books. Core Animation on iOS sorts layers
+     by depth without splitting them, so with one shared preserve-3d shelf the covers and
+     spines of neighbouring books swapped order frame to frame while scrolling (the flicker
+     on the right). The shared vanishing point is kept by putting the shelf's perspective into
+     each book's own transform, pivoting at the shelf's perspective origin. ---- */
+  let shelfPersp = null; // { d, oy } cached per layout
+  function perspFor() {
+    if (!shelfPersp) {
+      const h = shelf.clientHeight || 400;
+      const padB = parseFloat(getComputedStyle(shelf).paddingBottom) || 0;
+      // vanishing point 40% down the shelf; book transform-origin is its bottom centre
+      // cull: how far past either edge a spine can sit and still show its turned cover
+      shelfPersp = { d: shelfBend ? 900 : 1100, oy: h * 0.4 - (h - padB), cull: 120 + h * 0.7 };
+    }
+    return shelfPersp;
+  }
+
+  /* ---- Lite 3D for very large surfaces / spanned screens / slow frames: no blurred drop
+     shadows, no per-spine shading writes, no back/top faces. Looks almost the same. ---- */
+  let lite3d = false;
+  let slowFrames = 0;
+  function updateLite3d(force) {
+    const dpr = window.devicePixelRatio || 1;
+    const px = (document.documentElement.clientWidth || innerWidth) * (document.documentElement.clientHeight || innerHeight) * dpr * dpr;
+    const p = window.TreeBookMotion?.posture?.();
+    const want = force || slowFrames >= 6 || px > 4.5e6 || (p && p.mode !== "single");
+    if (want === lite3d) return;
+    lite3d = want;
+    shelf.classList.toggle("lite3d", lite3d);
+    if (lite3d) slotBtns.forEach((b) => b.style.removeProperty("--tbm-shade"));
   }
 
   // One rAF loop measures the shelf's real velocity (drag, wheel, momentum and springs alike)
@@ -698,6 +737,11 @@
       const moved = shelfX !== leanPrevX;
       leanPrevX = shelfX;
       leanPrevTs = ts;
+      // Frame-time monitor: repeated >25ms frames while the shelf moves switch to lite 3D.
+      if (moved && !lite3d) {
+        slowFrames = dt > 25 ? slowFrames + 1 : Math.max(0, slowFrames - 0.25);
+        if (slowFrames >= 6) updateLite3d();
+      }
       leanVel += (v - leanVel) * (1 - Math.exp(-dt / 80));
       const nextLean = Math.max(-7, Math.min(7, -leanVel * 2.4));
       const nextYaw = Math.max(-9, Math.min(9, -leanVel * 4));
@@ -720,53 +764,18 @@
     leanRaf = requestAnimationFrame(tick);
   }
 
-  /**
-   * All screen sizes: instead of parking the focused spine in the centre (which leaves the left half empty at the
-   * start of the shelf and the right half empty at the end), the focus line travels with the
-   * scroll. At the start the first spine sits at the left gutter; at the end the last spine
-   * (and the "+ next book" ghost) sits at the right gutter; in between it glides across.
-   */
-  let wideAnchors = null;
-  function measureWideAnchors() {
-    wideAnchors = null;
-    const n = Math.min(books.length, slots.length);
-    if (n < 2 || !slotCenters.length) return;
-    const top = document.querySelector(".top");
-    const gutter = top ? parseFloat(getComputedStyle(top).paddingLeft) || 18 : 18;
-    const firstLeft = slots[0].offsetLeft;
-    const lastSlot = slots[slots.length - 1];
-    const lastRight = lastSlot.offsetLeft + lastSlot.offsetWidth;
-    const startX = gutter - firstLeft;
-    const endX = cachedShelfWidth - gutter - lastRight;
-    if (startX <= endX) return; // everything fits: leave centred
-    wideAnchors = {
-      startX,
-      endX,
-      leftFocus: gutter + slots[0].offsetWidth / 2,
-      rightFocus: cachedShelfWidth - gutter - lastSlot.offsetWidth / 2,
-    };
-  }
-
-  function focusForShelfX(x) {
-    if (!wideAnchors) return cachedFocusX || (shelf.clientWidth || innerWidth) / 2;
-    const { startX, endX, leftFocus, rightFocus } = wideAnchors;
-    const p = Math.max(0, Math.min(1, (startX - x) / (startX - endX)));
-    return leftFocus + p * (rightFocus - leftFocus);
+  function focusForShelfX() {
+    return cachedFocusX || (shelf.clientWidth || document.documentElement.clientWidth) / 2;
   }
 
   function focusLocalX() {
-    return focusForShelfX(shelfX);
+    return focusForShelfX();
   }
 
   function targetXForSlot(i) {
     if (!slotCenters.length) return 0;
     const idx = Math.max(0, Math.min(slotCenters.length - 1, i));
-    if (!wideAnchors) return focusLocalX() - slotCenters[idx];
-    const { startX, endX, leftFocus, rightFocus } = wideAnchors;
-    const c0 = slotCenters[0];
-    const cL = slotCenters[slotCenters.length - 1];
-    const p = cL > c0 ? Math.max(0, Math.min(1, (slotCenters[idx] - c0) / (cL - c0))) : 0;
-    return leftFocus + p * (rightFocus - leftFocus) - slotCenters[idx];
+    return focusLocalX() - slotCenters[idx];
   }
 
   function nearestSlotAt(x, maxIdx = slots.length - 1) {
@@ -1006,7 +1015,12 @@
     if (!slots.length || !slotCenters.length) return;
     const w = cachedShelfWidth || 390;
     const mid = focusForShelfX(shelfX);
-    const denom = Math.max(220, w * 0.42);
+    // Capped so wide shelves turn their spines as much as a phone does; with the focus centred,
+    // a wider normaliser let the perspective cancel the turn and the covers vanished.
+    const denom = Math.max(220, Math.min(w * 0.42, 320));
+    const { d: persp, oy, cull } = perspFor();
+    // Vanishing point: the shelf centre, or the fold on a spanned Duo.
+    const vpX = shelfBend ? shelfBend.foldX : w / 2;
     let best = 0;
     let bestD = Infinity;
     for (let i = 0; i < slots.length; i++) {
@@ -1016,33 +1030,31 @@
         bestD = d;
         best = i;
       }
-      const rawN = off / denom;
-      // Skip redundant style writes for far off-screen spines already parked at ±1.6
-      if (d > denom * 1.65 && !shelfBend) {
-        const parkKey = off < 0 ? 1 : 2;
-        if (slotParked[i] === parkKey) continue;
-        slotParked[i] = parkKey;
-        const c = off < 0 ? -1.6 : 1.6;
-        slotBtns[i].style.transform = `translate3d(0, 0px, -112px) rotateY(${(-c * 32).toFixed(2)}deg)`;
-        if (slotLastZ[i] !== 36) {
-          slotLastZ[i] = 36;
-          slots[i].style.zIndex = "36";
+      const screenX = shelfX + slotCenters[i];
+      // Well off-screen: hide the spine so it is not composited at all.
+      const away = screenX < -cull || screenX > w + cull;
+      if (away) {
+        if (slotParked[i] !== 3) {
+          slotParked[i] = 3;
+          slots[i].style.visibility = "hidden";
         }
         continue;
       }
+      if (slotParked[i] === 3) slots[i].style.visibility = "";
       slotParked[i] = 0;
+      const rawN = off / denom;
       const c = Math.max(-1.6, Math.min(1.6, rawN));
       let ang = -c * 32;
       let z = -Math.abs(c) * 70;
       // Smooth C1 cosine bell lift around center — zero step jump, no CSS transition needed
       const lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
       if (shelfBend) {
-        // Spanned Duo: each half of the shelf yaws toward the hinge (a shallow V, like the
-        // reference's folded crate) and recedes in depth as it approaches the fold.
-        const hx = shelfX + slotCenters[i] - shelfBend.foldX;
-        const nd = Math.min(1, Math.abs(hx) / shelfBend.halfW);
-        ang = -Math.tanh(hx / 60) * 24 - c * 10;
-        z = -150 * Math.pow(1 - nd, 1.4) - Math.abs(c) * 24;
+        // Spanned Duo: near the hinge each half of the shelf yaws toward the fold (a shallow V,
+        // like the reference's folded crate) and recedes in depth; away from it the normal fan.
+        const hx = screenX - shelfBend.foldX;
+        const near = Math.max(0, 1 - Math.abs(hx) / (shelfBend.halfW * 0.45));
+        ang = ang * (1 - near) + -Math.tanh(hx / 60) * 24 * near;
+        z = z * (1 - near) - 150 * Math.pow(near, 1.4);
       }
       if (reduceMotion) {
         ang = 0;
@@ -1051,13 +1063,24 @@
         ang += shelfYawKick * (1 - 0.35 * Math.min(1, Math.abs(c)));
       }
       const lean = reduceMotion ? 0 : shelfLean;
+      const dx = (vpX - screenX).toFixed(1);
+      const pre = reduceMotion ? "" : `translate(${dx}px, ${oy.toFixed(1)}px) perspective(${persp}px) translate(${-dx}px, ${(-oy).toFixed(1)}px) `;
       slotBtns[i].style.transform =
+        pre +
         `translate3d(0, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)` +
         (lean ? ` rotateZ(${lean.toFixed(2)}deg)` : "");
-      const shade = Math.min(0.42, Math.abs(Math.sin((ang * Math.PI) / 180)) * 0.5).toFixed(2);
-      const bs = slotBtns[i].style;
-      if (bs.getPropertyValue("--tbm-shade") !== shade) bs.setProperty("--tbm-shade", shade);
-      const zIdx = 100 - Math.round(Math.abs(c) * 40);
+      if (!lite3d) {
+        const shade = Math.min(0.42, Math.abs(Math.sin((ang * Math.PI) / 180)) * 0.5).toFixed(2);
+        const bs = slotBtns[i].style;
+        if (bs.getPropertyValue("--tbm-shade") !== shade) bs.setProperty("--tbm-shade", shade);
+      }
+      // Painter's order (no shared 3D sort). Seen from the vanishing point, each book shows
+      // either its right side (cover) or its left side (back); that side runs back in depth
+      // under the neighbour on that side, so the neighbour must paint on top of it. Right side
+      // visible when the rotated +x normal (cos, -sin) faces the eye at (vpX, +persp).
+      const rad = (ang * Math.PI) / 180;
+      const rightSide = Math.cos(rad) * (vpX - screenX) - Math.sin(rad) * (persp - z) > 0;
+      const zIdx = Math.round(1000 + (rightSide ? screenX : -screenX) / 8);
       if (slotLastZ[i] !== zIdx) {
         slotLastZ[i] = zIdx;
         slots[i].style.zIndex = String(zIdx);
@@ -1430,6 +1453,21 @@
   };
   addEventListener("resize", handleViewportResize);
   addEventListener("orientationchange", handleViewportResize);
+  // Slot margins (vw-based) and filter collapses animate for ~.28s, so a measure taken during
+  // the transition leaves the focused spine a few px off centre. Re-measure when they finish.
+  let slotSettleRaf = 0;
+  shelf.addEventListener("transitionend", (e) => {
+    if (!e.target.classList?.contains("slot") || !/^(margin|max-width)/.test(e.propertyName)) return;
+    cancelAnimationFrame(slotSettleRaf);
+    slotSettleRaf = requestAnimationFrame(() => {
+      if (!slots.length || shelf.classList.contains("dragging")) return;
+      measureSlots();
+      const keep = openIdx >= 0 ? openIdx : current;
+      if (keep < 0) return;
+      if (shelfAnimRaf) centerOn(keep);
+      else centerOn(keep, true);
+    });
+  });
   // Spanning / unspanning a foldable: re-measure so the shelf bends (or straightens) live.
   window.TreeBookMotion?.onPostureChange(handleViewportResize);
   // Re-fit the spines whenever the shelf's own box changes (fonts loading, chips wrapping,
@@ -3645,9 +3683,16 @@
 
     // Keep the fixed shelf from jumping when the iOS keyboard opens
     const vv = window.visualViewport;
+    // Only while the search field has focus (the keyboard can only be up then), at normal zoom,
+    // and never more than 60% of the screen. iOS reports a stale innerHeight around rotation and
+    // after the keyboard closes; an unguarded value lifted the whole bar off the top of the
+    // screen, and its teal under-extension then hid the header and chips (Pete's video).
     const syncVV = () => {
       if (!vv) return;
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const focused = document.activeElement === input;
+      const raw = window.innerHeight - vv.height - vv.offsetTop;
+      const sane = focused && Math.abs(vv.scale - 1) < 0.01 && raw > 0 && raw < window.innerHeight * 0.6;
+      const kb = sane ? Math.round(raw) : 0;
       document.documentElement.style.setProperty("--kb", kb + "px");
       // The bottom bar rides above the keyboard via --kb (see .search-bar in styles.css).
       if (kb > 40) {
@@ -3660,6 +3705,7 @@
     input.addEventListener("blur", () => {
       document.documentElement.style.setProperty("--kb", "0px");
     });
+    addEventListener("orientationchange", () => requestAnimationFrame(syncVV));
 
     document.addEventListener("keydown", (e) => {
       if (openIdx >= 0) return;

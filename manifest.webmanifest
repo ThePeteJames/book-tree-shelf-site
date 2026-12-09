@@ -13,8 +13,8 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#5d9e8c",
-  "theme_color": "#5d9e8c",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
   "categories": [
     "books",
     "education",

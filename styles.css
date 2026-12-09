@@ -235,17 +235,16 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   min-width: 0;
   padding: max(0px, calc(.45rem - var(--top-extra))) max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
 }
-/* ---------- search: always-visible teal bar pinned to the bottom of the shelf screen ---------- */
+/* ---------- search: always-visible bar pinned to the bottom of the shelf screen. Same cream as
+   the page (Pete: "remove teal background behind search"); only the field itself is drawn. ---------- */
 .search-bar {
   position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 20;
   display: flex; justify-content: center;
   padding: .6rem max(var(--gutter), calc(var(--safe-right) + var(--gutter))) calc(.6rem + var(--safe-bottom)) max(var(--gutter), calc(var(--safe-left) + var(--gutter)));
-  background: var(--teal);
-  border-top: 1px solid rgba(20, 64, 58, .35);
-  box-shadow: 0 -8px 22px -12px rgba(20, 64, 58, .5);
+  background: var(--app-bg);
   touch-action: manipulation;
 }
-.search-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: var(--teal); pointer-events: none; }
+.search-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: var(--app-bg); pointer-events: none; }
 body.locked .search-bar { visibility: hidden; }
 .shelf-search {
   position: relative;
@@ -267,14 +266,14 @@ body.locked .search-bar { visibility: hidden; }
   height: 52px;
   border-radius: 999px;
   border: 2px solid var(--teal-ink);
-  background: #fbf8f1;
+  background: #fffdf8;
   color: var(--ink);
   padding: 0 3rem 0 2.9rem;
   font-family: var(--brand-sans); font-weight: 500;
   font-size: 16px; /* >=16px stops iOS Safari zooming the page on focus */
   outline: none;
   -webkit-appearance: none; appearance: none;
-  box-shadow: 0 2px 0 rgba(20, 64, 58, .25);
+  box-shadow: 0 2px 8px -2px rgba(20, 64, 58, .22);
 }
 .shelf-search-input::placeholder { color: #4d5753; opacity: 1; }
 .shelf-search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
@@ -386,8 +385,8 @@ body.locked .search-bar { visibility: hidden; }
   overflow: hidden;
   isolation: isolate;
   contain: layout paint;
-  perspective: 1100px;
-  perspective-origin: 50% 40%;
+  /* No shared perspective/preserve-3d: each book carries the shelf's perspective in its own
+     transform (see fan() in app.js), so books never depth-sort against each other. */
   padding-bottom: 18px;
   touch-action: none;
   cursor: grab;
@@ -396,7 +395,6 @@ body.locked .search-bar { visibility: hidden; }
   display: flex; align-items: flex-end;
   height: 100%;
   will-change: transform;
-  transform-style: preserve-3d;
 }
 .shelf.dragging {
   cursor: grabbing;
