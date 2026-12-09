@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f0e8">
-<meta name="theme-color" content="#f4f0e8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#f4f0e8" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#5d9e8c">
+<meta name="theme-color" content="#5d9e8c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#5d9e8c" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tree Book">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Tree Book</title>
-<meta name="description" content="Every book distilled into trunk, branches and leaves — an interactive 3D bookshelf for deep reading recall.">
+<title>Tree Book — Understand the argument, from the trunk up</title>
+<meta name="description" content="Understand the argument, from the trunk up. Every non-fiction book as a tree: the trunk first, then the branches, with the leaves only when you want them.">
+<link rel="preload" href="fonts/Pacifico-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,16 +28,13 @@
     <header class="top">
       <div class="top-titles">
         <div class="eyebrow-row">
-          <p class="eyebrow">Tree Book</p>
+          <h1 class="wordmark" id="shelf-title">Tree Book</h1>
           <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
         </div>
-        <h1 id="shelf-title">The big idea first. Details when you want them.<button class="info-btn" id="method-btn" type="button" aria-label="Play Tree Book promo">▶</button></h1>
+        <p class="tagline"><span class="tl">Understand the argument,</span> <span class="tl">from the trunk up</span></p>
       </div>
       <div class="top-actions">
         <p class="count" id="count" aria-live="polite"></p>
-        <button class="search-toggle" id="search-toggle" type="button" aria-label="Search books" aria-expanded="false" aria-controls="shelf-search" title="Search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
         <button class="shuffle-btn" id="random-btn" type="button" aria-label="Pick a random book" title="Random book">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -46,23 +45,29 @@
       </div>
     </header>
 
-    <div class="shelf-tools" id="shelf-tools">
-      <div class="shelf-search" id="shelf-search" hidden>
-        <label class="shelf-search-label" for="search-input">Search</label>
-        <input
-          id="search-input"
-          class="shelf-search-input"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="Title or author"
-          aria-label="Search books by title or author"
-        >
-        <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" hidden>×</button>
+    <section class="hero" id="hero" aria-label="Tree Book in one minute">
+      <div class="hero-frame" id="hero-frame">
+        <video
+          id="hero-video"
+          class="hero-video"
+          playsinline
+          webkit-playsinline
+          preload="none"
+          poster="explainer/promo-poster.jpg"
+          src="explainer/promo-landscape.mp4"
+          aria-label="Tree Book promo video, about one minute"
+        ></video>
+        <button type="button" class="hero-play" id="hero-play" aria-label="Play the Tree Book video with sound">
+          <span class="hero-play-disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+          <span class="hero-play-label">Watch · 1 min</span>
+        </button>
+        <button type="button" class="hero-full" id="method-btn" aria-label="Open the video full screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
+    </section>
+
+    <div class="shelf-tools" id="shelf-tools">
       <div class="cat-chips-wrap">
         <div class="cat-chips" id="cat-chips" role="toolbar" aria-label="Filter by category"></div>
       </div>
@@ -80,6 +85,26 @@
       </section>
     </main>
   </div>
+
+    <section class="search-bar" id="search-bar" aria-label="Search the shelf">
+      <div class="shelf-search" id="shelf-search">
+        <label class="shelf-search-label" for="search-input">Search books</label>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input
+          id="search-input"
+          class="shelf-search-input"
+          type="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Search books or authors"
+          aria-label="Search books by title or author"
+        >
+        <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" hidden>×</button>
+      </div>
+    </section>
 
   <div class="detail-scrim" id="detail-scrim" hidden aria-hidden="true"></div>
 

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Tree Book",
   "short_name": "Tree Book",
-  "description": "Every book distilled into trunk, branches and leaves — an interactive 3D bookshelf for deep reading recall.",
+  "description": "Understand the argument, from the trunk up. Every non-fiction book as a tree: the trunk first, then the branches, with the leaves only when you want them.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",
@@ -13,8 +13,8 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#f4f0e8",
-  "theme_color": "#f4f0e8",
+  "background_color": "#5d9e8c",
+  "theme_color": "#5d9e8c",
   "categories": [
     "books",
     "education",

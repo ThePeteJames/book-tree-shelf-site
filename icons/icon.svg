@@ -1,34 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" preserveAspectRatio="xMidYMid meet">
-  <rect width="512" height="512" fill="#efe7d6"/>
-
-  <path d="M94 422 C152 408, 216 418, 256 446 C296 418, 360 408, 418 422"
-        fill="none" stroke="#b23a2a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <path d="M256 318
-           C216 288, 152 278, 96 292
-           L96 390
-           C152 376, 216 386, 256 416
-           C296 386, 360 376, 416 390
-           L416 292
-           C360 278, 296 288, 256 318 Z"
-        fill="#fbf8f1" stroke="#1d1b18" stroke-width="26" stroke-linejoin="round"/>
-
-  <path d="M256 416 L256 316" fill="none" stroke="#1d1b18" stroke-width="26" stroke-linecap="round"/>
-  <path d="M238 320 C240 270, 243 224, 245 180 L267 180 C269 224, 272 270, 274 320 Z" fill="#1d1b18"/>
-
-  <g fill="none" stroke="#1d1b18" stroke-width="24" stroke-linecap="round">
-    <path d="M256 266 C212 246, 166 228, 120 196"/>
-    <path d="M256 266 C300 246, 346 228, 392 196"/>
-    <path d="M256 230 C230 196, 204 164, 178 130"/>
-    <path d="M256 230 C282 196, 308 164, 334 130"/>
-    <path d="M256 198 L256 102"/>
-  </g>
-
-  <g fill="#b23a2a">
-    <circle cx="120" cy="196" r="25"/>
-    <circle cx="392" cy="196" r="25"/>
-    <circle cx="178" cy="130" r="26"/>
-    <circle cx="334" cy="130" r="26"/>
-    <circle cx="256" cy="102" r="29"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>Tree Book</title><clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><rect width="512" height="512" rx="112" fill="#5d9e8c"/><g clip-path="url(#r)"><path d="M0 440 Q256 400 512 440 L512 512 L0 512 Z" fill="#2f6f62"/><g transform="translate(256 262) scale(0.9) translate(-256 -256)">
+    <path d="M232 70 L280 70 L288 330 Q294 400 360 452 L152 452 Q218 400 224 330 Z" fill="#b8472a"/>
+    <path d="M262 70 L280 70 L288 330 Q294 400 360 452 L286 452 Q280 392 272 330 Z" fill="#8f321d"/>
+    <g fill="#1f4a31">
+      <circle cx="256" cy="86" r="40"/>
+      <circle cx="216" cy="150" r="42"/>
+      <circle cx="298" cy="146" r="42"/>
+      <circle cx="194" cy="218" r="44"/>
+      <circle cx="320" cy="212" r="44"/>
+      <circle cx="176" cy="288" r="36"/>
+      <circle cx="338" cy="282" r="36"/>
+    </g>
+    <g fill="#2f6a42">
+      <circle cx="262" cy="70" r="22"/>
+      <circle cx="204" cy="136" r="24"/>
+      <circle cx="308" cy="132" r="24"/>
+      <circle cx="182" cy="204" r="26"/>
+      <circle cx="330" cy="198" r="26"/>
+      <circle cx="166" cy="276" r="20"/>
+      <circle cx="348" cy="270" r="20"/>
+    </g>
+  </g></g></svg>

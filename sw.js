@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v24 (poster-style promo video rebuild) */
+/* Tree Book Service Worker — v25 (teal rebrand, featured hero video, bottom search bar) */
 "use strict";
 
-const VERSION = "v24";
+const VERSION = "v25";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
@@ -21,6 +21,10 @@ const SHELL_PATHS = [
   "icons/icon-512.png",
   "icons/icon-maskable-192.png",
   "icons/icon-maskable-512.png",
+  "fonts/Pacifico-Regular.woff2",
+  "fonts/Montserrat-Medium.woff2",
+  "fonts/Montserrat-SemiBold.woff2",
+  "explainer/promo-poster.jpg",
   "icons/shortcut-latest-96.png",
   "icons/shortcut-random-96.png",
   "icons/shortcut-continue-96.png"

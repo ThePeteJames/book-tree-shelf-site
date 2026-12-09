@@ -1,0 +1,9 @@
+These font files are bundled for offline promo rendering:
+
+- Pacifico-Regular.ttf — SIL Open Font License 1.1
+  https://github.com/googlefonts/Pacifico
+- Montserrat-Medium.ttf / Montserrat-SemiBold.ttf — SIL Open Font License 1.1
+  https://github.com/JulietaUla/Montserrat
+
+Full SIL Open Font License text:
+https://scripts.sil.org/OFL

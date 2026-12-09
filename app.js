@@ -1295,6 +1295,7 @@
     const prevOpen = openIdx;
     if (prevOpen >= 0 && prevOpen !== i) stopSpeech();
 
+    try { document.getElementById("hero-video")?.pause(); } catch {}
     openIdx = i;
     lastFocus = fromEl || document.activeElement;
     resetDetailGestureStyles();
@@ -3297,32 +3298,20 @@
 
 
   function wireShelfSearch() {
-    const toggle = $("#search-toggle");
+    // Search is an always-visible bar pinned to the bottom of the shelf screen.
     const wrap = $("#shelf-search");
     const input = $("#search-input");
     const clearBtn = $("#search-clear");
-    if (!toggle || !wrap || !input) return;
+    if (!wrap || !input) return;
 
     const setOpen = (open) => {
-      wrap.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
       if (open) {
-        requestAnimationFrame(() => input.focus({ preventScroll: true }));
+        input.focus({ preventScroll: true });
+        try { input.select(); } catch {}
       } else if (document.activeElement === input) {
         input.blur();
       }
     };
-
-    toggle.addEventListener("click", () => {
-      const open = wrap.hidden;
-      setOpen(open);
-      if (!open) {
-        searchQuery = "";
-        input.value = "";
-        clearBtn.hidden = true;
-        applyShelfFilter({ center: true, syncHash: false });
-      }
-    });
 
     clearBtn?.addEventListener("click", () => {
       searchQuery = "";
@@ -3366,16 +3355,9 @@
       if (!vv) return;
       const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
       document.documentElement.style.setProperty("--kb", kb + "px");
-      if (kb > 40 && !wrap.hidden) {
-        appShell?.style.setProperty("padding-bottom", "0px");
-        // Pull tools into the visible viewport without scrolling the document
-        const tools = $("#shelf-tools");
-        if (tools) {
-          tools.style.transform = vv.offsetTop > 0 ? `translate3d(0, ${Math.min(vv.offsetTop, 24)}px, 0)` : "";
-        }
-      } else {
-        const tools = $("#shelf-tools");
-        if (tools) tools.style.transform = "";
+      // The bottom bar rides above the keyboard via --kb (see .search-bar in styles.css).
+      if (kb > 40) {
+        window.scrollTo(0, 0);
       }
     };
     vv?.addEventListener("resize", syncVV);
@@ -3383,8 +3365,6 @@
     input.addEventListener("focus", syncVV);
     input.addEventListener("blur", () => {
       document.documentElement.style.setProperty("--kb", "0px");
-      const tools = $("#shelf-tools");
-      if (tools) tools.style.transform = "";
     });
 
     document.addEventListener("keydown", (e) => {
@@ -3394,6 +3374,44 @@
         setOpen(true);
         e.preventDefault();
       }
+    });
+  }
+
+  /* ------------------ Featured hero video (inline) --------------------- */
+  const heroEl = $("#hero");
+  const heroVideo = $("#hero-video");
+  const heroPlayBtn = $("#hero-play");
+  if (heroVideo && heroPlayBtn) {
+    heroVideo.setAttribute("playsinline", "");
+    heroVideo.setAttribute("webkit-playsinline", "");
+    heroPlayBtn.addEventListener("click", () => {
+      // Tap = user gesture, so iOS allows sound. play() must be called synchronously here.
+      heroVideo.muted = false;
+      heroVideo.controls = true;
+      heroPlayBtn.hidden = true;
+      const pr = heroVideo.play();
+      if (pr && typeof pr.catch === "function") {
+        pr.catch(() => {
+          heroVideo.controls = false;
+          heroPlayBtn.hidden = false;
+          showToast("Video couldn't play. Tap to try again.");
+        });
+      }
+    });
+    heroVideo.addEventListener("ended", () => {
+      try { heroVideo.currentTime = 0; } catch {}
+      heroVideo.controls = false;
+      heroPlayBtn.hidden = false;
+      heroEl?.classList.remove("is-playing");
+    });
+    heroVideo.addEventListener("playing", () => heroEl?.classList.add("is-playing"));
+    heroVideo.addEventListener("pause", () => heroEl?.classList.remove("is-playing"));
+    heroVideo.addEventListener("error", () => {
+      heroVideo.controls = false;
+      heroPlayBtn.hidden = false;
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { try { heroVideo.pause(); } catch {} }
     });
   }
 
@@ -3489,7 +3507,10 @@
     $("#method-btn")?.focus({ preventScroll: true });
   }
 
-  $("#method-btn")?.addEventListener("click", openPromoPlayer);
+  $("#method-btn")?.addEventListener("click", () => {
+    try { heroVideo?.pause(); } catch {}
+    openPromoPlayer();
+  });
   $("#promo-close")?.addEventListener("click", closePromoPlayer);
   promoMuteBtn?.addEventListener("click", () => {
     promoMuted = !promoMuted;
@@ -3820,7 +3841,7 @@
           c.width = w * dpr;
           c.height = h * dpr;
           const ctx = c.getContext("2d");
-          ctx.fillStyle = "#f4f0e8";
+          ctx.fillStyle = "#5d9e8c";
           ctx.fillRect(0, 0, c.width, c.height);
           const size = Math.round(Math.min(c.width, c.height) * 0.28);
           ctx.drawImage(img, (c.width - size) / 2, (c.height - size) / 2, size, size);
