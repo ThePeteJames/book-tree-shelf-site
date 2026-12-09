@@ -1,12 +1,16 @@
-/* Tree Book motion: foldable posture detection + the physical "pull out, swing open" book
- * choreography. Vanilla, no dependencies. app.js talks to it through window.TreeBookMotion and
- * falls back to its own transitions if this file is missing.
+/* Tree Book motion: foldable posture + fold angle, and the cover-first book open/close.
+ * Vanilla, no dependencies. app.js talks to it through window.TreeBookMotion and falls back to
+ * its own transitions if this file is missing.
  *
  *  - posture(): { mode: "single" | "spanned-v" | "spanned-h", fold, segments }
  *      spanned-v = two screens side by side (vertical hinge, Duo held like a book)
  *      spanned-h = two screens stacked (horizontal hinge, Duo held like a laptop)
  *  - onPostureChange(cb): fires when spanning/unspanning or rotating changes the posture.
- *  - openBook / closeBook: Web Animations choreography from a shelf spine to the open book.
+ *  - foldState() / onFoldChange(cb): the shelf's fold line and (real, assumed or simulated)
+ *      fold angle, animated with a spring when the device folds or unfolds. See "Fold angle".
+ *  - openBook / closeBook: the tapped cover pops up large, then FLIPs to its place in the book
+ *      view while the title slides out from behind it and the page staggers in. Close reverses.
+ *  - zoomCover / closeZoom: the enlarged-cover dialog in the book view.
  */
 (() => {
   "use strict";
@@ -126,226 +130,524 @@
   if (document.body) syncPosture(false);
   else addEventListener("DOMContentLoaded", () => syncPosture(false), { once: true });
 
-  /* ------------------------- Book choreography ------------------------- */
-  // A temporary 3D book (spine, front board, pages) flies from the shelf to a "closed book"
-  // rect, then its front board swings open about the spine. On a spanned Duo the spine sits on
-  // the fold, so the board swings across the hinge onto the other screen.
-  const canAnimate = () =>
-    !reducedMQ.matches && typeof Element.prototype.animate === "function";
+  /* ---------------------------- Fold angle ----------------------------
+   * What a web page can know about the fold (December 2026, details and sources in the v34
+   * REPORT): no browser exposes the hinge ANGLE to the web (iOS has it natively only). Safari
+   * 27.1 on iPhone Duo has Device Posture ("folded" = partly folded, "continuous" = flat, open
+   * or closed) and Viewport Segments as developer previews behind feature flags, off by default.
+   * Without the flags, folding or unfolding only resizes the web view: the 382px-wide cover
+   * screen <-> the ~867x669 inner screen (the owner's captures, DPR 3).
+   * So the shelf's fold angle comes from, in order: ?foldangle=NN (simulation for tests), a real
+   * angle if a browser ever exposes one (probed below, never seen), the posture or segments
+   * (folded = assumed 120deg), then the size change (unfolding springs the V open from tight to
+   * a gentle resting bend; folding settles the cover screen flat). Anything else: no bend.
+   * URL overrides: ?fold=off | on | 0.xx (fold line as a fraction of the width), ?foldangle=0-180.
+   */
+  const qs = new URLSearchParams(location.search);
+  const FOLD_LINE = 0.5; // the inner screen's hinge; iOS reports no seam, so no gap is reserved
+  const REST_ANGLE = 155; // assumed for an unfolded iPhone Duo in the hand: a gentle V
+  const FOLDED_ANGLE = 120; // device-posture: folded (book pose)
+  const SPANNED_ANGLE = 90; // Surface Duo spanned, angle unknown: the v32 bend at full strength
+  const UNFOLD_FROM = 70; // where the unfold animation starts (a tight V)
+  const FOLD_FROM = 115; // the cover screen right after folding, before it settles flat
+  const foldParam = (qs.get("fold") || "auto").toLowerCase();
+  const foldFrac = Number.isFinite(parseFloat(foldParam)) ? clamp(parseFloat(foldParam), 0.1, 0.9) : FOLD_LINE;
+  const readSim = (v) => (v != null && v !== "" && Number.isFinite(+v) ? clamp(+v, 0, 180) : null);
+  let simAngle = readSim(qs.get("foldangle"));
 
-  let run = null;
+  const isIOSTouch = () =>
+    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-  function cancel() {
-    if (run) run.finish(true);
+  // "inner" = an unfolded iPhone Duo-sized view (wide, ~4:3 to 3:2, phone-height), "cover" = a
+  // phone-portrait view. iPads are taller than 780 in landscape; slab iPhones are wider than 1.75.
+  function viewportClass() {
+    const w = viewW(), h = viewH(), a = w / Math.max(1, h);
+    if (foldParam === "off") return "other";
+    if (foldParam !== "auto") return a >= 1.15 ? "inner" : "other";
+    if (!isIOSTouch()) return "other";
+    if (a >= 1.2 && a <= 1.75 && h >= 520 && h <= 780 && w >= 700 && w <= 1040) return "inner";
+    if (w <= 520 && h > w) return "cover";
+    return "other";
   }
 
-  function openGeometry() {
-    const vw = viewW();
-    const vh = viewH();
-    const p = posture();
-    if (p.mode === "spanned-v") {
-      const s1 = p.segments[1];
-      const hinge = p.fold.x + p.fold.w / 2;
-      let H = Math.min(s1.h * 0.84, 900);
-      const W = Math.min(H * 0.66, s1.x + s1.w - hinge - 28);
-      H = Math.min(H, W / 0.6);
-      return { mode: p.mode, axis: "y", W, H, left: hinge, top: s1.y + (s1.h - H) / 2, ox: hinge, oy: s1.y + s1.h / 2 };
-    }
-    if (p.mode === "spanned-h") {
-      const s1 = p.segments[1];
-      const hinge = p.fold.y + p.fold.h / 2;
-      let H = Math.min(s1.y + s1.h - hinge - 32, 760);
-      const W = Math.min(H * 0.66, s1.w - 64);
-      H = Math.min(H, W / 0.6);
-      return { mode: p.mode, axis: "x", W, H, left: (vw - W) / 2, top: hinge, ox: vw / 2, oy: hinge };
-    }
-    const W = Math.max(90, Math.min((vw - 40) / 2, vh * 0.58 * 0.66, 300));
-    const H = W / 0.66;
-    return { mode: p.mode, axis: "y", W, H, left: vw / 2, top: (vh - H) / 2, ox: vw / 2, oy: vh / 2 };
+  // A real hinge angle: nothing ships one to the web today. These are the shapes proposed over
+  // the years (an angle on the posture object, the old Screen Fold API, the Generic Sensor
+  // HingeAngleSensor); if one ever appears it drives the bend directly.
+  let realAngle = null;
+  function readRealAngle() {
+    const dp = navigator.devicePosture;
+    for (const v of [dp?.angle, dp?.hingeAngle, screen.fold?.angle]) if (Number.isFinite(v)) return clamp(v, 0, 180);
+    return null;
   }
+  realAngle = readRealAngle();
+  try {
+    if (typeof window.HingeAngleSensor === "function") {
+      const s = new window.HingeAngleSensor({ frequency: 30 });
+      s.addEventListener("reading", () => { if (Number.isFinite(s.angle)) { realAngle = clamp(s.angle, 0, 180); syncFold(true); } });
+      s.addEventListener("error", () => {});
+      s.start();
+    }
+  } catch {}
+  screen.fold?.addEventListener?.("change", () => { realAngle = readRealAngle(); syncFold(true); });
 
-  function buildBook(book, spineEl, g) {
-    const s = book.spine || {};
-    const t = book.theme || {};
-    const face = spineEl?.querySelector(".spine-face");
-    const r = (face || spineEl)?.getBoundingClientRect?.();
-    const onScreen = r && r.width > 2 && r.height > 20 && r.right > 0 && r.left < viewW() && r.bottom > 0 && r.top < viewH();
-    const spine = onScreen
-      ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }
-      : { cx: g.left + g.W / 2, cy: g.top + g.H / 2, w: g.W * 0.18, h: g.H * 0.7 };
-    const scale = spine.h / g.H;
-    const D = clamp(spine.w / scale, 18, g.W * 0.4);
-    const trunk = String(book.trunk || "").split(/(?<=[.!?])\s/).slice(0, 2).join(" ");
-
-    const stage = document.createElement("div");
-    stage.className = "tbm-stage";
-    stage.setAttribute("aria-hidden", "true");
-    stage.style.perspectiveOrigin = `${g.ox}px ${g.oy}px`;
-    stage.innerHTML = `
-      <div class="tbm-book tbm-axis-${g.axis}" style="left:${g.left}px;top:${g.top}px;width:${g.W}px;height:${g.H}px;--d:${D}px;--sbg:${s.bg || "#333"};--sfg:${s.fg || "#fff"};--tbg:${t.bg || "#222"};--tfg:${t.fg || "#fff"};--tacc:${t.accent || s.accent || "#f0b44c"}">
-        <div class="tbm-back"></div>
-        <div class="tbm-edge"></div>
-        <div class="tbm-page">
-          <p class="tbm-page-label">Trunk</p>
-          <p class="tbm-page-text">${esc(trunk)}</p>
-          <i class="tbm-page-shade"></i>
-        </div>
-        <div class="tbm-spine" style="--w:${D}px">${face ? face.innerHTML : ""}</div>
-        <div class="tbm-cover">
-          <div class="tbm-cover-front" style="background-image:url('${esc(book.cover)}')"></div>
-          <div class="tbm-cover-back">
-            <span class="tbm-cover-kind">${book.kind === "essay" ? "Essay" : "Book"}${book.year ? " · " + esc(String(book.year)) : ""}</span>
-            <span class="tbm-cover-title">${esc(book.title)}</span>
-            <span class="tbm-cover-author">${esc(book.author)}</span>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(stage);
-    const el = stage.firstElementChild;
-    const dx = spine.cx - (g.left + g.W / 2);
-    const dy = spine.cy - (g.top + g.H / 2);
-    const spineOn = (z = 0, k = 1, lift = 0) =>
-      `translate3d(${dx}px, ${dy - lift}px, ${z}px) scale(${scale * k}) rotateY(90deg) translateX(${g.W / 2}px)`;
-    const closed = "translate3d(0px, 0px, 0px) scale(1) rotateY(0deg) translateX(0px)";
-    const rot = g.axis === "y" ? "rotateY" : "rotateX";
-    const sign = g.axis === "y" ? -1 : 1;
-    const board = (deg) => `translateZ(${D / 2}px) ${rot}(${sign * deg}deg)`;
+  const fold = { active: false, transient: false, frac: foldFrac, angle: 180, target: 180, vel: 0, source: "none", cls: "" };
+  const foldCbs = [];
+  let foldRaf = 0;
+  const strengthOf = (deg) => clamp((180 - deg) / 90, 0, 1); // 180 flat .. 90 (or tighter) full V
+  function foldState() {
     return {
-      stage,
-      el,
-      cover: el.querySelector(".tbm-cover"),
-      shade: el.querySelector(".tbm-page-shade"),
-      spineOn,
-      closed,
-      board,
-      spineH: spine.h,
+      active: fold.active, transient: fold.transient, frac: fold.frac, source: fold.source,
+      angle: fold.angle, target: fold.target, strength: fold.active ? strengthOf(fold.angle) : 0, settling: !!foldRaf,
     };
   }
+  const notifyFold = () => { const st = foldState(); foldCbs.forEach((cb) => { try { cb(st); } catch {} }); };
 
-  function slotOf(spineEl) {
-    return spineEl?.closest?.(".slot") || null;
+  function syncFold(fromEvent) {
+    const p = posture();
+    const cls = viewportClass();
+    const prev = fold.cls;
+    fold.cls = cls;
+    const folded = navigator.devicePosture?.type === "folded";
+    const wasActive = fold.active;
+    let active = false, target = 180, source = "none", from = null, transient = false;
+    if (p.mode === "spanned-h") {
+      // Every spine crosses a horizontal fold: motion.css shades the crease instead.
+    } else if (simAngle != null) {
+      active = true; source = "simulated"; target = simAngle;
+    } else if (realAngle != null && (p.mode === "spanned-v" || cls !== "other")) {
+      active = true; source = "sensor"; target = realAngle;
+    } else if (p.mode === "spanned-v") {
+      active = true; source = "segments"; target = folded ? FOLDED_ANGLE : SPANNED_ANGLE;
+    } else if (cls === "inner") {
+      active = true; source = folded ? "posture" : "size"; target = folded ? FOLDED_ANGLE : REST_ANGLE;
+      if (prev === "cover" && fromEvent) from = UNFOLD_FROM;
+    } else if (cls === "cover" && prev === "inner" && fromEvent) {
+      active = true; transient = true; source = "size"; target = 180; from = FOLD_FROM;
+    }
+    fold.active = active;
+    fold.transient = transient;
+    fold.source = source;
+    fold.frac = p.mode === "spanned-v" && p.fold ? (p.fold.x + p.fold.w / 2) / viewW() : foldFrac;
+    fold.target = target;
+    root.classList.toggle("tbm-unfolded", active && !transient && p.mode !== "spanned-v");
+    const animate = fromEvent && !reducedMQ.matches;
+    if (from != null && animate) { fold.angle = from; fold.vel = 0; }
+    else if (!animate || !wasActive || !active) { fold.angle = target; fold.vel = 0; }
+    kickFold();
   }
 
-  function makeRun(parts, cleanup) {
+  // Lightly under-damped spring on the angle (one soft overshoot, settles in ~0.7s).
+  function kickFold() {
+    notifyFold();
+    if (foldRaf || Math.abs(fold.angle - fold.target) < 0.05) {
+      if (!foldRaf && fold.transient) { fold.transient = false; fold.active = false; notifyFold(); }
+      return;
+    }
+    let last = performance.now();
+    const K = 110, C = 2 * 0.68 * Math.sqrt(K);
+    const tick = (t) => {
+      const dt = clamp((t - last) / 1000, 0.001, 0.034);
+      last = t;
+      fold.vel += (-K * (fold.angle - fold.target) - C * fold.vel) * dt;
+      fold.angle += fold.vel * dt;
+      if (Math.abs(fold.angle - fold.target) < 0.15 && Math.abs(fold.vel) < 2) {
+        fold.angle = fold.target; fold.vel = 0; foldRaf = 0;
+        if (fold.transient) { fold.transient = false; fold.active = false; }
+        notifyFold();
+        return;
+      }
+      notifyFold();
+      foldRaf = requestAnimationFrame(tick);
+    };
+    foldRaf = requestAnimationFrame(tick);
+  }
+
+  // Simulation hook (tests, demos): set or clear (null) the fold angle without reloading.
+  function setFoldAngle(deg) {
+    simAngle = readSim(deg);
+    syncFold(true);
+  }
+
+  let foldQueued = 0;
+  const queueFold = () => { cancelAnimationFrame(foldQueued); foldQueued = requestAnimationFrame(() => syncFold(true)); };
+  addEventListener("resize", queueFold);
+  addEventListener("orientationchange", queueFold);
+  mqH.addEventListener?.("change", queueFold);
+  window.viewport?.addEventListener?.("segmentschange", queueFold);
+  navigator.devicePosture?.addEventListener?.("change", () => { queuePosture(); queueFold(); });
+  syncFold(false);
+
+  /* --------------------- Book open / close (cover first) ---------------------
+   * Open: the tapped book's front cover swings face-on out of its spine and pops up large over a
+   * dimmed shelf (~250ms), holds briefly, then FLIPs to the real cover's place in the book view.
+   * The title block slides out sideways from behind it and the rest of the page staggers in.
+   * Close is the reverse. Transform/opacity only, one flat element (no shared 3D context). */
+  const canAnimate = () => typeof Element.prototype.animate === "function";
+  const reduced = () => reducedMQ.matches;
+
+  let run = null;
+  let lastTrace = null;
+
+  function cancel() {
+    if (run) run.finish();
+  }
+
+  const rectOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
+
+  // A large cover centred on the screen that holds `anchor` (one screen of a spanned Duo).
+  function stageRect(anchor, aspect, fill = 0.64, maxW = 0.74, cap = 620) {
+    let box = { left: 0, top: 0, width: viewW(), height: viewH() };
+    const p = posture();
+    if (p.segments && anchor) {
+      const cx = anchor.left + anchor.width / 2, cy = anchor.top + anchor.height / 2;
+      const seg = p.segments.find((s) => cx >= s.x && cx <= s.x + s.w && cy >= s.y && cy <= s.y + s.h) || p.segments[1];
+      box = { left: seg.x, top: seg.y, width: seg.w, height: seg.h };
+    }
+    let h = Math.min(box.height * fill, cap);
+    let w = h * aspect;
+    if (w > box.width * maxW) { w = box.width * maxW; h = w / aspect; }
+    return { left: box.left + (box.width - w) / 2, top: box.top + (box.height - h) / 2, width: w, height: h };
+  }
+
+  // FLIP transform for an element laid out at F (transform-origin 0 0) to appear at R. Every
+  // keyframe uses the same function list so WebKit and Chromium interpolate them alike.
+  const flip = (F, R, turn = 0) =>
+    `translate(${(R.left - F.left).toFixed(2)}px, ${(R.top - F.top).toFixed(2)}px) scale(${(R.width / F.width).toFixed(4)}, ${(R.height / F.height).toFixed(4)}) perspective(900px) rotateY(${turn}deg)`;
+  // The cover hinged at the spine: edge-on enough to sit in the spine's footprint.
+  const SPINE_TURN = 76;
+  const spinePose = (S, F) => {
+    const k = S.height / F.height;
+    return { left: S.left, top: S.top, width: F.width * k, height: S.height };
+  };
+
+  function makeFly(F, book, cls = "tbm-fly") {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = `left:${F.left}px;top:${F.top}px;width:${F.width}px;height:${F.height}px;background-image:url("${String(book.cover || "").replace(/"/g, "%22")}")`;
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function makeScrim() {
+    const el = document.createElement("div");
+    el.className = "tbm-scrim";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+    return el;
+  }
+
+  // Page content in reading order, grouped so the stagger stays ~55ms steps within ~1.1s.
+  function contentGroups(detail) {
+    const q = (s) => [...detail.querySelectorAll(s)].filter((el) => el.getClientRects().length);
+    const items = q(".toc-item");
+    return [
+      q(".detail-bar, .edit-bar"),
+      q(".trunk-card"),
+      q(".toc-head"),
+      items.slice(0, 2),
+      items.slice(2, 4),
+      [...items.slice(4, 12), ...q(".notes")],
+    ].filter((g) => g.length);
+  }
+
+  // Where the title block starts: tucked behind the cover (it slides out sideways, or down when
+  // the layout stacks it under the cover).
+  function metaOffset(M, F) {
+    const beside = M.left >= F.left + F.width - 6;
+    const dx = beside ? F.left + F.width * 0.28 - M.left : 0;
+    const dy = beside ? 0 : F.top + F.height * 0.45 - M.top;
+    return `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  }
+
+  function makeRun(cleanup) {
     const anims = [];
     const timers = [];
+    const nodes = [];
     let done = false;
     const r = {
-      anims,
+      t0: performance.now(),
       add(a) { anims.push(a); return a; },
-      at(ms, fn) { timers.push(setTimeout(fn, ms)); },
+      node(n) { nodes.push(n); return n; },
+      // Scheduled on the document timeline, so steps stay in sync with the animations even
+      // when the timeline runs slow (Web Inspector / DevTools animation speed).
+      at(ms, fn) {
+        let a = null;
+        try { a = new Animation(new KeyframeEffect(null, [], { duration: ms }), document.timeline); } catch {}
+        if (!a) { const t = setTimeout(fn, ms); timers.push({ cancel: () => clearTimeout(t) }); return; }
+        a.onfinish = () => { if (!done) fn(); };
+        a.play();
+        timers.push(a);
+      },
       finish() {
         if (done) return;
         done = true;
-        timers.forEach(clearTimeout);
+        timers.forEach((t) => { try { t.cancel(); } catch {} });
         anims.forEach((a) => { try { a.cancel(); } catch {} });
-        parts?.stage.remove();
-        cleanup();
+        nodes.forEach((n) => n.remove());
         if (run === r) run = null;
+        cleanup();
       },
     };
     return r;
   }
 
+  const slotOf = (spineEl) => spineEl?.closest?.(".slot") || null;
   const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";
-  const EASE_SWING = "cubic-bezier(.55,.02,.3,1)";
+  const EASE_POP = "cubic-bezier(.3,1.32,.5,1)";
+  const EASE_GLIDE = "cubic-bezier(.45,.05,.2,1)";
+  const EASE_SLIDE = "cubic-bezier(.22,1.16,.36,1)";
 
-  /**
-   * Shelf spine -> pulled out toward the viewer -> turns face-on -> front board swings open
-   * about the spine (across the hinge when spanned) -> detail content staggers in.
-   */
   function openBook({ spineEl, book, detail, shelf, onDone }) {
     cancel();
-    const g = openGeometry();
-    const parts = buildBook(book, spineEl, g);
+    closeZoom(true);
+    const cover = detail.querySelector(".cover3d");
+    const meta = detail.querySelector(".pane-left .meta");
+    const face = spineEl?.querySelector?.(".spine-face") || spineEl;
+    const F = cover ? rectOf(cover) : null;
+    const S = face ? rectOf(face) : null;
     const slot = slotOf(spineEl);
-    if (slot) slot.classList.add("tbm-lifted-out");
-    shelf?.classList.add("tbm-shelf-recede");
-    detail.classList.add("tbm-hold");
-    detail.classList.remove("tbm-stagger");
+    const onScreen = S && S.width > 1 && S.height > 20 && S.left < viewW() && S.left + S.width > 0;
+    detail.classList.add("tbm-busy");
 
-    const r = makeRun(parts, () => {
+    const r = makeRun(() => {
+      if (cover) cover.style.visibility = "";
       slot?.classList.remove("tbm-lifted-out");
       shelf?.classList.remove("tbm-shelf-recede");
-      detail.classList.remove("tbm-hold");
+      detail.classList.remove("tbm-busy");
+      if (lastTrace && lastTrace.run === r) lastTrace.total = Math.round(performance.now() - r.t0);
       onDone?.();
     });
     run = r;
+    lastTrace = { kind: "open", run: r, reduced: reduced() };
 
-    const FLY = 560;
-    const SWING_AT = 470;
-    const SWING = 580;
-    r.add(parts.el.animate(
-      [
-        { transform: parts.spineOn(0, 1), offset: 0 },
-        { transform: parts.spineOn(110, 1.04, parts.spineH * 0.05), offset: 0.3, easing: "cubic-bezier(.45,.05,.2,1)" },
-        { transform: parts.closed, offset: 1 },
-      ],
-      { duration: FLY, easing: "cubic-bezier(.25,.7,.3,1)", fill: "both" }
+    if (reduced() || !F || !F.width || !F.height) {
+      // Reduced motion (or nothing to fly): a quick cross-fade.
+      r.add(detail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out", fill: "both" }));
+      r.at(200, () => r.finish());
+      return r;
+    }
+
+    const POP = 250, HOLD = 270, FLY = 330;
+    const FLY_AT = POP + HOLD; // 520
+    const LAND = FLY_AT + FLY; // 850
+    const B = stageRect(onScreen ? S : null, F.width / F.height);
+    const start = onScreen ? spinePose(S, F) : { left: B.left + B.width * 0.4, top: B.top + B.height * 0.1, width: B.width * 0.2, height: B.height * 0.8 };
+
+    const scrim = r.node(makeScrim());
+    const fly = r.node(makeFly(F, book));
+    cover.style.visibility = "hidden";
+    slot?.classList.add("tbm-lifted-out");
+    shelf?.classList.add("tbm-shelf-recede");
+
+    r.add(scrim.animate(
+      [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }],
+      { duration: LAND, easing: "linear", fill: "both" }
     ));
-    r.add(parts.cover.animate(
+    const flight = r.add(fly.animate(
       [
-        { transform: parts.board(0) },
-        { transform: parts.board(186), offset: 0.84 },
-        { transform: parts.board(180) },
+        { transform: flip(F, start, SPINE_TURN), opacity: 0.6, offset: 0, easing: EASE_POP },
+        { transform: flip(F, B, 0), opacity: 1, offset: POP / LAND },
+        { transform: flip(F, B, 0), offset: FLY_AT / LAND, easing: EASE_GLIDE },
+        { transform: flip(F, F, 0), opacity: 1, offset: 1 },
       ],
-      { duration: SWING, delay: SWING_AT, easing: EASE_SWING, fill: "both" }
+      { duration: LAND, fill: "both" }
     ));
-    r.add(parts.shade.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: SWING, delay: SWING_AT, easing: "ease-out", fill: "both" }));
-    // The page behind fades to the book's theme colour (the reference's colour wash).
-    r.add(detail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 120, easing: "ease-out", fill: "both" }));
-    const handoff = SWING_AT + SWING - 230;
-    r.at(handoff, () => {
-      detail.classList.remove("tbm-hold");
-      detail.classList.add("tbm-stagger");
-      r.add(parts.stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "both" }));
-    });
-    r.at(handoff + 280, () => r.finish());
-    setTimeout(() => detail.classList.remove("tbm-stagger"), handoff + 1100);
+    flight.finished.then(() => {
+      if (lastTrace?.run !== r) return;
+      lastTrace.fly = rectOf(fly);
+      lastTrace.cover = rectOf(cover);
+      lastTrace.land = Math.round(performance.now() - r.t0);
+    }, () => {});
+
+    // The book view fades in under the cover as it starts to travel.
+    r.add(detail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: FLY_AT - 10, easing: "ease-out", fill: "both" }));
+    // Title block: out from behind the cover, sideways, with a little overshoot.
+    if (meta) {
+      const M = rectOf(meta);
+      lastTrace.metaNatural = M;
+      const m = r.add(meta.animate(
+        [{ transform: metaOffset(M, F), opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "translate(0px, 0px)", opacity: 1 }],
+        { duration: 380, delay: FLY_AT + 90, easing: EASE_SLIDE, fill: "both" }
+      ));
+      m.finished.then(() => { if (lastTrace?.run === r) lastTrace.meta = rectOf(meta); }, () => {});
+    }
+    contentGroups(detail).forEach((g, k) => g.forEach((el) => r.add(el.animate(
+      [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0px)" }],
+      { duration: 260, delay: FLY_AT + 40 + k * 55, easing: EASE_OUT, fill: "both" }
+    ))));
+    const END = FLY_AT + 40 + 5 * 55 + 260;
+    r.at(Math.max(LAND, END) + 20, () => r.finish());
     return r;
   }
 
-  /** The reverse: content folds away, the board swings shut, the book slides back into its slot. */
   function closeBook({ spineEl, book, detail, shelf, onDone }) {
     cancel();
-    detail.classList.remove("tbm-stagger");
-    const g = openGeometry();
-    const parts = buildBook(book, spineEl, g);
+    closeZoom(true);
+    const cover = detail.querySelector(".cover3d");
+    const meta = detail.querySelector(".pane-left .meta");
+    const face = spineEl?.querySelector?.(".spine-face") || spineEl;
     const slot = slotOf(spineEl);
-    if (slot) slot.classList.add("tbm-lifted-out");
-    shelf?.classList.add("tbm-shelf-recede");
-    detail.classList.add("tbm-hold", "tbm-closing");
+    detail.classList.add("tbm-busy");
 
-    const r = makeRun(parts, () => {
+    const r = makeRun(() => {
+      if (cover) cover.style.visibility = "";
       slot?.classList.remove("tbm-lifted-out");
       shelf?.classList.remove("tbm-shelf-recede");
-      detail.classList.remove("tbm-hold", "tbm-closing");
+      detail.classList.remove("tbm-busy");
+      if (lastTrace && lastTrace.run === r) lastTrace.total = Math.round(performance.now() - r.t0);
       onDone?.();
     });
     run = r;
+    lastTrace = { kind: "close", run: r, reduced: reduced() };
 
-    const SWING = 460;
-    const FLY_AT = 470;
-    const FLY = 500;
-    r.add(parts.stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out", fill: "both" }));
-    r.add(parts.cover.animate(
-      [{ transform: parts.board(180) }, { transform: parts.board(0) }],
-      { duration: SWING, delay: 90, easing: "cubic-bezier(.5,0,.25,1)", fill: "both" }
-    ));
-    r.add(parts.shade.animate([{ opacity: 0 }, { opacity: 0.55 }], { duration: SWING, delay: 90, fill: "both" }));
-    r.add(detail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 380, easing: "ease-in-out", fill: "both" }));
-    r.add(parts.el.animate(
+    let F = cover ? rectOf(cover) : null;
+    if (reduced() || !F || !F.width || !face) {
+      r.add(detail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: "ease-in", fill: "forwards" }));
+      r.at(190, () => r.finish());
+      return r;
+    }
+    // Scrolled away: fly from where the cover sits at the top of the page.
+    if (F.top + F.height < 0 || F.top > viewH()) {
+      const scrolled = (detail.querySelector("#detail-inner")?.scrollTop || 0) + (cover.closest(".pane")?.scrollTop || 0);
+      F = { ...F, top: F.top + scrolled };
+    }
+    const S = rectOf(face);
+    const onScreen = S.width > 1 && S.height > 20 && S.left < viewW() && S.left + S.width > 0;
+    const end = onScreen ? spinePose(S, F) : { left: F.left + F.width * 0.4, top: F.top, width: F.width * 0.2, height: F.height };
+
+    const fly = r.node(makeFly(F, book));
+    cover.style.visibility = "hidden";
+    slot?.classList.add("tbm-lifted-out");
+    shelf?.classList.add("tbm-shelf-recede");
+
+    const groups = contentGroups(detail).reverse();
+    groups.forEach((g, k) => g.forEach((el) => r.add(el.animate(
+      [{ opacity: 1, transform: "translateY(0px)" }, { opacity: 0, transform: "translateY(10px)" }],
+      { duration: 170, delay: k * 35, easing: "ease-in", fill: "forwards" }
+    ))));
+    if (meta) {
+      const M = rectOf(meta);
+      r.add(meta.animate(
+        [{ transform: "translate(0px, 0px)", opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: metaOffset(M, F), opacity: 0 }],
+        { duration: 260, delay: 60, easing: "cubic-bezier(.5,0,.75,.4)", fill: "forwards" }
+      ));
+    }
+    const FLY_AT = 280, FLY = 440;
+    r.add(detail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: FLY_AT, easing: "ease-in-out", fill: "forwards" }));
+    const flight = r.add(fly.animate(
       [
-        { transform: parts.closed },
-        { transform: parts.spineOn(110, 1.04, parts.spineH * 0.05), offset: 0.68, easing: "cubic-bezier(.4,0,.2,1)" },
-        { transform: parts.spineOn(0, 1) },
+        { transform: flip(F, F, 0), opacity: 1 },
+        { transform: flip(F, end, SPINE_TURN * 0.6), opacity: 1, offset: 0.8 },
+        { transform: flip(F, end, SPINE_TURN), opacity: 0 },
       ],
-      { duration: FLY, delay: FLY_AT, easing: "cubic-bezier(.45,.05,.3,1)", fill: "both" }
+      { duration: FLY, delay: FLY_AT, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }
     ));
-    r.at(FLY_AT + FLY * 0.55, () => shelf?.classList.remove("tbm-shelf-recede"));
-    r.at(FLY_AT + FLY + 10, () => r.finish());
+    flight.finished.then(() => { if (lastTrace?.run === r) lastTrace.land = Math.round(performance.now() - r.t0); }, () => {});
+    r.at(FLY_AT + 120, () => shelf?.classList.remove("tbm-shelf-recede"));
+    r.at(FLY_AT + FLY * 0.82, () => slot?.classList.remove("tbm-lifted-out"));
+    r.at(FLY_AT + FLY + 20, () => r.finish());
     return r;
   }
 
-  window.TreeBookMotion = { posture, onPostureChange: (cb) => postureCbs.push(cb), canAnimate, openBook, closeBook, cancel };
+  /* --------------------------- Enlarged cover ---------------------------
+   * Tap the cover in the book view: it FLIPs up to a large centred cover over a scrim. Tapping it
+   * again, tapping the scrim or Escape FLIPs it back. A real modal dialog with focus kept inside. */
+  let zoom = null;
+
+  function zoomCover({ coverEl, book }) {
+    if (zoom || !coverEl) return;
+    const F = rectOf(coverEl);
+    if (!F.width || !F.height) return;
+    const B = stageRect(F, F.width / F.height, 0.84, 0.9, 1100);
+    const label = `Cover of ${book.title}${book.author ? " by " + book.author : ""}`;
+    const wrap = document.createElement("div");
+    wrap.className = "tbm-zoom";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", label);
+    wrap.innerHTML = `<div class="tbm-zoom-scrim"></div><button type="button" class="tbm-zoom-cover" aria-label="Close enlarged cover"><img alt=""></button>`;
+    const big = wrap.querySelector(".tbm-zoom-cover");
+    const img = big.querySelector("img");
+    img.alt = label;
+    img.src = book.cover || "";
+    big.style.cssText = `left:${B.left}px;top:${B.top}px;width:${B.width}px;height:${B.height}px`;
+    document.body.appendChild(wrap);
+    coverEl.style.visibility = "hidden";
+    coverEl.setAttribute("aria-expanded", "true");
+
+    const z = { wrap, big, coverEl, B, anims: [], closing: false };
+    zoom = z;
+    const scrim = wrap.querySelector(".tbm-zoom-scrim");
+    if (reduced()) {
+      z.anims.push(wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" }));
+    } else {
+      z.anims.push(scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }));
+      z.anims.push(big.animate(
+        [{ transform: flip(B, F, 0) }, { transform: flip(B, B, 0) }],
+        { duration: 360, easing: "cubic-bezier(.25,1.12,.4,1)" }
+      ));
+    }
+    const dismiss = (e) => { e.preventDefault(); closeZoom(); };
+    big.addEventListener("click", dismiss);
+    scrim.addEventListener("click", dismiss);
+    z.onKey = (e) => {
+      if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); e.stopImmediatePropagation(); closeZoom(); }
+      else if (e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); big.focus({ preventScroll: true }); }
+    };
+    document.addEventListener("keydown", z.onKey, true);
+    big.focus({ preventScroll: true });
+  }
+
+  function closeZoom(instant) {
+    const z = zoom;
+    if (!z || (z.closing && !instant)) return;
+    z.closing = true;
+    const done = () => {
+      if (zoom !== z) return;
+      zoom = null;
+      document.removeEventListener("keydown", z.onKey, true);
+      z.anims.forEach((a) => { try { a.cancel(); } catch {} });
+      z.wrap.remove();
+      z.coverEl.style.visibility = "";
+      z.coverEl.setAttribute("aria-expanded", "false");
+      if (!instant && z.coverEl.isConnected) z.coverEl.focus({ preventScroll: true });
+    };
+    if (instant) return done();
+    const F = rectOf(z.coverEl);
+    const fill = { fill: "forwards" };
+    if (reduced() || !F.width) {
+      const a = z.wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in", ...fill });
+      z.anims.push(a);
+      a.finished.then(done, done);
+      return;
+    }
+    z.anims.push(z.wrap.querySelector(".tbm-zoom-scrim").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", ...fill }));
+    const a = z.big.animate([{ transform: flip(z.B, z.B, 0) }, { transform: flip(z.B, F, 0) }], { duration: 280, easing: "cubic-bezier(.4,0,.2,1)", ...fill });
+    z.anims.push(a);
+    a.finished.then(done, done);
+  }
+
+  window.TreeBookMotion = {
+    posture,
+    onPostureChange: (cb) => postureCbs.push(cb),
+    foldState,
+    onFoldChange: (cb) => foldCbs.push(cb),
+    setFoldAngle,
+    canAnimate,
+    openBook,
+    closeBook,
+    cancel,
+    zoomCover,
+    closeZoom,
+    isZoomOpen: () => !!zoom,
+    get lastTrace() {
+      if (!lastTrace) return null;
+      const { run: _r, ...t } = lastTrace;
+      return { ...t, running: run !== null && run === _r };
+    },
+  };
 })();

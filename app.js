@@ -624,24 +624,26 @@
   }
 
   function fitShelfHeight() {
-    const avail = shelf.clientHeight;
-    if (!avail) return;
+    const root = document.documentElement;
+    // The share of spare space given back below the caption (see below) is part of the area too.
+    const spareNow = parseFloat(root.style.getPropertyValue("--shelf-spare-b")) || 0;
+    const avail = shelf.clientHeight + spareNow;
+    if (!shelf.clientHeight) return;
     const cs = getComputedStyle(shelf);
     const padB = parseFloat(cs.paddingBottom) || 0;
     // Reserve room for the focused spine's lift (up to 14px) so its top isn't clipped.
     let h = Math.max(110, Math.floor(avail - padB - 16));
-    // Phone portrait (narrow, tall screens): spines at two-thirds of the filled height; the
-    // freed space stays plain cream above the books.
+    let spareB = 0;
+    // Phone portrait (narrow, tall screens, incl. the iPhone Duo's cover screen): spines at
+    // two-thirds of the filled height. The freed cream space is split for an even rhythm: most
+    // of it between the header and the books, the rest between the caption and the search.
     if (isPhonePortrait()) {
-      // The extra top margin above the logo is only partly offset by the smaller gap above the
-      // chips; add the remainder back so the books keep their size (it comes out of the cream
-      // space above the books).
-      const extra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-extra")) || 0;
-      const reclaimed = Math.min(extra, 0.45 * 16);
-      h += Math.max(0, extra - reclaimed);
+      const full = h;
       h = Math.max(110, Math.floor(h * 2 / 3));
+      spareB = Math.round((full - h) * 0.36);
     }
-    document.documentElement.style.setProperty("--shelf-h", h + "px");
+    root.style.setProperty("--shelf-h", h + "px");
+    if (Math.abs(spareB - spareNow) > 0.5) root.style.setProperty("--shelf-spare-b", spareB + "px");
   }
 
   function sizeSpines() {
@@ -682,14 +684,45 @@
   let leanPrevTs = 0;
   let wheelFollowing = false;
 
+  // shelfBend: { foldX (shelf-local), halfW, reach, s (0 flat .. 1 tight V), spanned }
+  //  - Duo spanned across a vertical hinge: bend at the hinge; the focus moves to the right screen.
+  //  - Unfolded iPhone Duo (or ?fold= / ?foldangle=): a V about the fold line whose depth follows
+  //    the fold angle from motion.js (springs open when the device unfolds). The focus stays at
+  //    the centre, pushed forward out of the V like the reference's nearest sleeve.
   function measureShelfBend() {
     shelfBend = null;
-    const p = window.TreeBookMotion?.posture?.();
-    if (!p || p.mode !== "spanned-v" || !p.fold) return;
+    const tbm = window.TreeBookMotion;
+    const p = tbm?.posture?.();
     const left = shelf.getBoundingClientRect().left;
-    const s1 = p.segments[1];
-    shelfBend = { foldX: p.fold.x + p.fold.w / 2 - left, halfW: Math.max(200, p.fold.x) };
-    cachedFocusX = s1.x + s1.w / 2 - left;
+    if (p && p.mode === "spanned-v" && p.fold) {
+      const s1 = p.segments[1];
+      shelfBend = { foldX: p.fold.x + p.fold.w / 2 - left, halfW: Math.max(200, p.fold.x), spanned: true, s: 1 };
+      shelfBend.reach = shelfBend.halfW * 0.45;
+      cachedFocusX = s1.x + s1.w / 2 - left;
+    }
+    applyFoldState(tbm?.foldState?.(), left);
+  }
+
+  function applyFoldState(st, shelfLeft) {
+    const wrap = shelf.parentElement;
+    if (!st || !st.active) {
+      if (shelfBend && !shelfBend.spanned) shelfBend = null;
+      if (shelfBend) shelfBend.s = 1;
+      wrap?.classList.remove("tbm-fold-cont");
+      return;
+    }
+    if (!shelfBend || !shelfBend.spanned) {
+      const w = cachedShelfWidth || shelf.clientWidth || 390;
+      const left = shelfLeft ?? shelf.getBoundingClientRect().left;
+      const foldX = st.frac * document.documentElement.clientWidth - left;
+      shelfBend = { foldX, halfW: Math.max(200, w / 2), reach: Math.max(160, w * 0.48), spanned: false, s: st.strength };
+      wrap?.classList.add("tbm-fold-cont");
+      wrap?.style.setProperty("--tbm-fold-x", foldX.toFixed(1) + "px");
+    } else {
+      wrap?.classList.remove("tbm-fold-cont");
+    }
+    shelfBend.s = st.strength;
+    wrap?.style.setProperty("--tbm-fold-s", (shelfBend.spanned ? 0 : Math.min(1, st.strength * 1.6)).toFixed(3));
   }
 
   /* ---- Per-spine 3D: each book is its own small 3D scene (flat .slot), so the browser never
@@ -705,7 +738,7 @@
       const padB = parseFloat(getComputedStyle(shelf).paddingBottom) || 0;
       // vanishing point 40% down the shelf; book transform-origin is its bottom centre
       // cull: how far past either edge a spine can sit and still show its turned cover
-      shelfPersp = { d: shelfBend ? 900 : 1100, oy: h * 0.4 - (h - padB), cull: 120 + h * 0.7 };
+      shelfPersp = { d: shelfBend?.spanned ? 900 : 1100, oy: h * 0.4 - (h - padB), cull: 120 + h * 0.7 };
     }
     return shelfPersp;
   }
@@ -1048,13 +1081,17 @@
       let z = -Math.abs(c) * 70;
       // Smooth C1 cosine bell lift around center — zero step jump, no CSS transition needed
       const lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
-      if (shelfBend) {
-        // Spanned Duo: near the hinge each half of the shelf yaws toward the fold (a shallow V,
-        // like the reference's folded crate) and recedes in depth; away from it the normal fan.
+      if (shelfBend && shelfBend.s > 0) {
+        // Folded: near the fold each half of the shelf yaws toward it (a V, like the reference's
+        // folded crate) and recedes in depth; away from it the normal fan. s scales it with the
+        // fold angle. On an unfolded iPhone the focused book stands forward out of the V.
+        const s = shelfBend.s;
         const hx = screenX - shelfBend.foldX;
-        const near = Math.max(0, 1 - Math.abs(hx) / (shelfBend.halfW * 0.45));
-        ang = ang * (1 - near) + -Math.tanh(hx / 60) * 24 * near;
-        z = z * (1 - near) - 150 * Math.pow(near, 1.4);
+        const near = Math.max(0, 1 - Math.abs(hx) / shelfBend.reach) * s;
+        const [yawMax, depth] = shelfBend.spanned ? [24, 150] : [36, 210];
+        ang = ang * (1 - near) + -Math.tanh(hx / 60) * yawMax * near;
+        z = z * (1 - near) - depth * Math.pow(near, 1.4);
+        if (!shelfBend.spanned) z += 90 * s * Math.max(0, 1 - d / 90);
       }
       if (reduceMotion) {
         ang = 0;
@@ -1062,12 +1099,15 @@
       } else {
         ang += shelfYawKick * (1 - 0.35 * Math.min(1, Math.abs(c)));
       }
+      // Unfolded iPhone: while the fold closes the books pack in toward it (the reference's crate
+      // is tight when folded and spreads out as it opens). Transform only, no re-layout.
+      const pack = shelfBend && !shelfBend.spanned && !reduceMotion ? -(screenX - shelfBend.foldX) * 0.16 * shelfBend.s : 0;
       const lean = reduceMotion ? 0 : shelfLean;
       const dx = (vpX - screenX).toFixed(1);
       const pre = reduceMotion ? "" : `translate(${dx}px, ${oy.toFixed(1)}px) perspective(${persp}px) translate(${-dx}px, ${(-oy).toFixed(1)}px) `;
       slotBtns[i].style.transform =
         pre +
-        `translate3d(0, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)` +
+        `translate3d(${pack.toFixed(1)}px, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)` +
         (lean ? ` rotateZ(${lean.toFixed(2)}deg)` : "");
       if (!lite3d) {
         const shade = Math.min(0.42, Math.abs(Math.sin((ang * Math.PI) / 180)) * 0.5).toFixed(2);
@@ -1470,6 +1510,12 @@
   });
   // Spanning / unspanning a foldable: re-measure so the shelf bends (or straightens) live.
   window.TreeBookMotion?.onPostureChange(handleViewportResize);
+  // Fold angle (spring while folding / unfolding, posture, or ?foldangle): re-bend every frame.
+  window.TreeBookMotion?.onFoldChange?.((st) => {
+    if (!slots.length || !slotCenters.length) return;
+    applyFoldState(st);
+    fan(true);
+  });
   // Re-fit the spines whenever the shelf's own box changes (fonts loading, chips wrapping,
   // keyboard, search results) so they always fill the space between the chips and the title.
   if (typeof ResizeObserver !== "undefined") {
@@ -1593,6 +1639,7 @@
     openIdx = i;
     lastFocus = fromEl || document.activeElement;
     window.TreeBookMotion?.cancel();
+    window.TreeBookMotion?.closeZoom?.(true);
     resetDetailGestureStyles();
     applyBookTheme(b);
 
@@ -1630,8 +1677,8 @@
       detailInner.scrollTop = 0;
     };
 
-    // Physical open (motion.js): spine pulls out, turns face-on, the cover swings open about
-    // the spine (across the hinge on a spanned Duo), then the content staggers in.
+    // Cover-first open (motion.js): the cover pops up large from the spine, FLIPs to its place
+    // here, the title slides out from behind it and the page staggers in. Reduced motion: a fade.
     const tbm = window.TreeBookMotion;
     if (!opts.swap && !opts.fromRoute && spineEl && tbm?.canAnimate()) {
       detail.classList.remove("fallback-open", "vt-active");
@@ -1747,6 +1794,7 @@
     releaseWakeLock();
     closeContextMenu();
 
+    window.TreeBookMotion?.closeZoom?.(true);
     const idx = openIdx;
     openIdx = -1;
     setAppSurfaceColor(SHELF_BG);
@@ -1763,7 +1811,7 @@
 
     const tbm = window.TreeBookMotion;
     if (targetBtn && !opts.skipTransition && tbm?.canAnimate()) {
-      // Reverse of the open: content folds away, the cover swings shut, the book slides home.
+      // Reverse of the open: content fades, the title tucks behind the cover, the cover flies home.
       resetDetailGestureStyles();
       document.body.classList.remove("locked");
       tbm.closeBook({
@@ -1839,7 +1887,7 @@
 
     left.innerHTML = `
       <div class="left-head">
-        <div class="cover-stage"><div class="cover3d" role="img" aria-label="Cover of ${esc(b.title)}" style="background-image:url('${esc(b.cover)}')"></div></div>
+        <div class="cover-stage"><button type="button" class="cover3d" aria-label="Cover of ${esc(b.title)}. Show larger" aria-haspopup="dialog" aria-expanded="false" style="background-image:url('${esc(b.cover)}')"></button></div>
         <div class="meta">
           <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}${b.tag ? ` · <span class="kind-tag">${esc(b.tag)}</span>` : ""}</span>
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
@@ -1944,6 +1992,12 @@
         ${b.verdict ? `<div class="note wide"><p class="label">Read it or skip it?</p><p>${esc(b.verdict)}</p></div>` : ""}
       </div>`;
 
+    // Tap the cover: a larger cover over a scrim (motion.js); tap it, the scrim or Escape to return.
+    $(".cover3d", left)?.addEventListener("click", (e) => {
+      e.preventDefault();
+      const tbm = window.TreeBookMotion;
+      if (tbm?.zoomCover) tbm.zoomCover({ coverEl: e.currentTarget, book: b });
+    });
     $("#speak-trunk", left)?.addEventListener("click", (e) => {
       e.preventDefault();
       toggleSpeakSection(b, -1);
@@ -2117,7 +2171,7 @@
     document.addEventListener("pointerdown", (e) => {
       if (openIdx < 0) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      if (e.target?.closest?.("#ctx-backdrop:not([hidden]), .toast:not([hidden]), .speech-bar, .leaves-grabber")) return;
+      if (e.target?.closest?.("#ctx-backdrop:not([hidden]), .toast:not([hidden]), .speech-bar, .leaves-grabber, .tbm-zoom")) return;
 
       if (cancelAnim) {
         try { cancelAnim.cancel(); } catch {}

@@ -18,7 +18,13 @@
   --wordmark: "Pacifico", "Brush Script MT", cursive;
   --kb: 0px;
   --gutter: clamp(1.1rem, 4vw, 3rem);
-  --search-bar-h: calc(72px + var(--safe-bottom));
+  /* bottom bar: search field, then the category chips under it (v34) */
+  --search-field-h: 52px;
+  --chip-h: 44px;
+  --search-bar-gap: .55rem;
+  --search-bar-h: calc(.6rem + var(--search-field-h) + var(--search-bar-gap) + var(--chip-h) + .6rem + var(--safe-bottom));
+  /* with the keyboard up the chips may sit behind it; the field stays just above it */
+  --chips-drop: calc(var(--chip-h) + var(--search-bar-gap) + var(--safe-bottom));
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --shelf-h: 380px; /* set from JS to fill the space between the chips and the title/search */
@@ -121,7 +127,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* ---------- header: tappable tree icon + wordmark + prompt ---------- */
 .top { align-items: center; }
 .learn-tree {
-  display: inline-flex; align-items: center; gap: .7rem;
+  display: inline-flex; align-items: center; gap: 1rem;
   min-width: 0; max-width: 100%;
   margin: 0; padding: .15rem .6rem .15rem .15rem;
   border: 0; border-radius: 18px;
@@ -132,7 +138,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 }
 .learn-tree:hover { background: rgba(30, 95, 85, .07); }
 .learn-tree:active { background: rgba(30, 95, 85, .13); }
-.learn-icon { position: relative; flex: 0 0 auto; width: 46px; height: 46px; display: block; }
+.learn-icon { position: relative; flex: 0 0 auto; width: 60px; height: 60px; display: block; }
 .learn-icon img { width: 100%; height: 100%; display: block; border-radius: 22%; box-shadow: 0 2px 6px rgba(20, 64, 58, .28); }
 .learn-icon::after {
   content: ""; position: absolute; inset: -4px;
@@ -152,17 +158,19 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   background: rgba(178, 58, 42, .12); color: #8c281b;
   border: 1px solid rgba(178, 58, 42, .28);
 }
-.learn-copy { display: flex; flex-direction: column; min-width: 0; }
+.learn-copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .learn-copy .wordmark {
   font-family: var(--wordmark); font-weight: 400;
-  font-size: clamp(1.7rem, min(7vw, 5dvh), 2.5rem);
+  font-size: clamp(1.85rem, min(7vw, 5.4dvh), 2.8rem);
   line-height: 1.1; color: var(--teal-deep); padding-right: .1em;
 }
 .learn-prompt {
   white-space: nowrap;
-  margin-top: .02rem;
+  margin-top: 0;
+  /* breathing room around the prompt (owner: "should have some extra padding") */
+  padding: .4rem .2rem .3rem .15rem;
   font-family: var(--brand-sans); font-weight: 600;
-  font-size: clamp(.66rem, 2.4vw, .78rem);
+  font-size: clamp(.7rem, 2.4vw, .84rem);
   letter-spacing: .01em; line-height: 1.3;
   color: var(--teal-ink);
 }
@@ -170,20 +178,23 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   .learn-tree.hint .learn-icon::after { animation: none; opacity: .5; transform: none; }
 }
 @media (max-width: 420px) {
-  .learn-tree { gap: .55rem; padding-right: .2rem; }
-  .learn-prompt { font-size: .6rem; letter-spacing: 0; }
+  .learn-tree { gap: .7rem; padding-right: .2rem; }
+  .learn-prompt { font-size: .64rem; letter-spacing: 0; }
 }
-/* Phone portrait: bigger tree logo, wordmark and prompt scaled to suit. */
+/* Phone portrait (incl. the iPhone Duo's folded cover screen): bigger tree logo, wordmark and
+   prompt scaled to suit. The book count sits top-right so the header can use the full width. */
 @media (orientation: portrait) and (max-width: 480px) {
-  .learn-icon { width: 68px; height: 68px; }
-  .learn-tree { gap: .75rem; }
-  .learn-copy .wordmark { font-size: 2.45rem; }
-  .learn-prompt { font-size: .7rem; letter-spacing: 0; }
+  .top { position: relative; }
+  .top .learn-tree { flex: 1 1 auto; }
+  .top-actions { position: absolute; right: max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)); top: calc(max(.85rem, calc(var(--safe-top) + .4rem)) + var(--top-extra) + .35rem); }
+  .learn-icon { width: 76px; height: 76px; }
+  .learn-tree { gap: .85rem; padding-left: 0; }
+  .learn-copy .wordmark { font-size: 2.5rem; }
+  .learn-prompt { font-size: .68rem; letter-spacing: 0; padding: .45rem 0 .35rem .1rem; }
 }
 /* Extra breathing room above the header logo (Pete: "Add more margin at top above logo").
    Phone portrait: +20px on top of the safe-area inset. Other layouts: a small +6px (landscape
-   phones +8px, where the logo sat only ~7px from the top). The matching chips-row top padding
-   is reduced below so the shelf keeps its height and the books stay the same size. */
+   phones +8px, where the logo sat only ~7px from the top). */
 :root { --top-extra: 6px; }
 @media (max-height: 520px) { :root { --top-extra: 8px; } }
 @media (orientation: portrait) and (max-width: 480px) { :root { --top-extra: 20px; } }
@@ -193,6 +204,8 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 @media (max-height: 520px) {
   .top { padding-top: calc(max(.45rem, var(--safe-top)) + var(--top-extra)); }
 }
+.top { padding-bottom: .5rem; }
+@media (max-height: 520px) { .top { padding-bottom: .2rem; } }
 
 /* iOS 26/27 installed-PWA "scroll edge" blur at the top: WebKit hides it when a fixed, opaque,
    full-width element sits at the top edge (and the black-translucent status-bar meta is gone).
@@ -205,10 +218,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   z-index: 15;
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .learn-icon { width: 36px; height: 36px; }
-  .learn-copy .wordmark { font-size: 1.4rem; }
-  .learn-prompt { font-size: .62rem; }
-  .learn-tree { gap: .55rem; }
+  .learn-icon { width: 46px; height: 46px; }
+  .learn-copy .wordmark { font-size: 1.6rem; }
+  .learn-prompt { font-size: .66rem; padding: .3rem .2rem .2rem .1rem; }
+  .learn-tree { gap: .8rem; }
 }
 
 .top-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
@@ -229,17 +242,19 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .search-toggle[aria-expanded="true"] { border-color: rgba(29, 27, 24, .32); }
 .search-toggle svg { width: 15px; height: 15px; }
 
+/* Category chips: under the search field in the bottom bar (v34). */
 .shelf-tools {
   flex: 0 0 auto;
-  display: grid; gap: .45rem;
   min-width: 0;
-  padding: max(0px, calc(.45rem - var(--top-extra))) max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
 }
 /* ---------- search: always-visible bar pinned to the bottom of the shelf screen. Same cream as
    the page (Pete: "remove teal background behind search"); only the field itself is drawn. ---------- */
 .search-bar {
-  position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 20;
-  display: flex; justify-content: center;
+  position: absolute; left: 0; right: 0; bottom: max(0px, calc(var(--kb, 0px) - var(--chips-drop))); z-index: 20;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--search-bar-gap);
   padding: .6rem max(var(--gutter), calc(var(--safe-right) + var(--gutter))) calc(.6rem + var(--safe-bottom)) max(var(--gutter), calc(var(--safe-left) + var(--gutter)));
   background: var(--app-bg);
   touch-action: manipulation;
@@ -249,7 +264,7 @@ body.locked .search-bar { visibility: hidden; }
 .shelf-search {
   position: relative;
   display: flex; align-items: center;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   width: 100%;
   max-width: 680px; margin: 0 auto;
 }
@@ -263,7 +278,7 @@ body.locked .search-bar { visibility: hidden; }
 }
 .shelf-search-input {
   width: 100%;
-  height: 52px;
+  height: var(--search-field-h);
   border-radius: 999px;
   border: 2px solid var(--teal-ink);
   background: #fffdf8;
@@ -308,31 +323,35 @@ body.locked .search-bar { visibility: hidden; }
   background: linear-gradient(to left, var(--paper), rgba(244, 240, 232, 0));
 }
 .cat-chips {
-  display: flex; gap: .35rem;
+  display: flex; gap: .5rem;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  padding: .05rem 0 .15rem;
+  padding: 0 .3rem;
+  scroll-padding-inline: 1rem;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   touch-action: pan-x;
 }
 .cat-chips::-webkit-scrollbar { display: none; }
+/* centred while they fit, scrollable from the first chip when they don't */
+.cat-chips > :first-child { margin-left: auto; }
+.cat-chips > :last-child { margin-right: auto; }
 .cat-chip {
   flex: 0 0 auto;
   display: inline-flex; align-items: center; gap: .32rem;
-  height: 28px; padding: 0 .7rem;
+  height: var(--chip-h); padding: 0 1.05rem;
   border-radius: 999px;
-  border: 1px solid rgba(29, 27, 24, .16);
-  background: transparent;
+  border: 1.5px solid rgba(29, 27, 24, .18);
+  background: #fffdf8;
   color: var(--ink-soft);
-  font-size: .72rem; font-weight: 600; letter-spacing: .01em;
+  font-size: .88rem; font-weight: 600; letter-spacing: .01em;
   white-space: nowrap; cursor: pointer;
   touch-action: pan-x;
   transition: background .18s, color .18s, border-color .18s;
 }
 .cat-chip .chip-count {
-  font-size: .66rem; font-weight: 700; opacity: .72;
+  font-size: .76rem; font-weight: 700; opacity: .72;
 }
 .cat-chip[aria-pressed="true"] {
   background: var(--teal-deep); color: #fff; border-color: var(--teal-deep);
@@ -701,6 +720,14 @@ body.locked .search-bar { visibility: hidden; }
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 8px 16px -8px rgba(0,0,0,.4);
   background-size: cover; background-position: center;
 }
+button.cover3d {
+  display: block; margin: 0; padding: 0; border: 0;
+  font: inherit; color: inherit; background-color: transparent;
+  -webkit-appearance: none; appearance: none;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+button.cover3d:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .cover3d::before {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 14px;
   background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.18) 40%, rgba(0,0,0,0));
@@ -1146,12 +1173,17 @@ html[data-vt="branch"]::view-transition-new(root) {
 }
 
 /* phone tweaks */
+/* Book view head: cover top-left, title block beside it at every width (v34: the title slides
+   out sideways from behind the cover when a book opens). */
+.left-head { display: grid; grid-template-columns: clamp(110px, min(34%, 36dvh), 230px) minmax(0, 1fr); gap: clamp(1rem, 2.6vw, 1.75rem); align-items: end; }
+.left-head .cover-stage { padding: .35rem 0 0; justify-content: flex-start; }
+.left-head .cover3d { width: 100%; }
+@media (min-width: 860px) { .d-title { font-size: clamp(1.7rem, 2.5vw, 2.35rem); } }
 @media (max-width: 600px) {
   .top { align-items: flex-start; gap: .5rem; }
   .top-actions { padding-top: .05rem; }
-  .left-head { display: grid; grid-template-columns: 38% 1fr; gap: 1rem; align-items: end; }
+  .left-head { grid-template-columns: 38% 1fr; gap: 1rem; }
   .left-head .cover-stage { padding: .25rem 0 0; }
-  .left-head .cover3d { width: 100%; }
   .d-title { font-size: 1.68rem; }
 }
 /* landscape phones / short screens: keep the shelf on one screen */
@@ -1231,12 +1263,16 @@ html[data-vt="branch"]::view-transition-new(root) {
 .app-shell { position: relative; padding-bottom: var(--search-bar-h); }
 #shelf-main { justify-content: flex-end; }
 .shelf-wrap { justify-content: flex-end; }
-.now { height: auto; min-height: 3rem; margin-top: .45rem; margin-bottom: .5rem; }
+.now { height: auto; min-height: 3rem; margin-top: .45rem; margin-bottom: calc(.5rem + var(--shelf-spare-b, 0px)); }
 
+/* Short landscape (phones): one compact row, search field then the chips beside it. */
 @media (orientation: landscape) and (max-height: 520px) {
-  :root { --search-bar-h: calc(58px + var(--safe-bottom)); }
-  .search-bar { padding-top: .4rem; padding-bottom: calc(.4rem + var(--safe-bottom)); }
-  .shelf-search-input { height: 44px; }
+  :root { --search-field-h: 44px; --search-bar-h: calc(.4rem + 44px + .4rem + var(--safe-bottom)); --chips-drop: 0px; }
+  .search-bar { flex-direction: row; align-items: center; gap: .75rem; padding-top: .4rem; padding-bottom: calc(.4rem + var(--safe-bottom)); }
+  .search-bar .shelf-search { flex: 0 1 44%; max-width: 420px; margin: 0; }
+  .search-bar .shelf-tools { flex: 1 1 0; max-width: none; margin: 0; }
+  .cat-chips { padding: 0 .75rem; }
+  .cat-chips > :first-child { margin-left: 0; }
 }
 
 /* ---------- Duo 2 spanned, vertical hinge: shelf uses the full width. The title/author is
