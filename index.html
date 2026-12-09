@@ -101,6 +101,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span class="btn-txt">Awake</span>
           </button>
+          <button class="icon-btn" id="edit-btn" type="button" aria-label="Edit trunk, branches and leaves" aria-pressed="false" title="Edit text">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14.5 7.5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="btn-txt">Edit</span>
+          </button>
           <button class="icon-btn" id="share-btn" type="button" aria-label="Share this book">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-4 4m4-4l4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="btn-txt">Share</span>
@@ -108,6 +112,13 @@
           <button class="icon-btn" id="prev" type="button" aria-label="Previous book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="icon-btn" id="next" type="button" aria-label="Next book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
+      </div>
+      <div class="edit-bar" id="edit-bar" role="region" aria-label="Editing text" hidden>
+        <span class="edit-bar-label"><span class="edit-dot" aria-hidden="true"></span><span class="edit-long">Editing — tap any trunk, branch or leaf text to change it</span><span class="edit-short">Editing text</span></span>
+        <span class="edit-bar-actions">
+          <button type="button" class="edit-reset" id="edit-reset" hidden>Reset to original</button>
+          <button type="button" class="edit-done" id="edit-done">Done</button>
+        </span>
       </div>
       <div class="detail-grid" id="detail-grid">
         <section class="pane pane-left" id="pane-left"></section>

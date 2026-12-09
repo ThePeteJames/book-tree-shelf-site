@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v30 (more space above the header logo) */
+/* Tree Book Service Worker — v31 (recall dictation mic, edit pencil) */
 "use strict";
 
-const VERSION = "v30";
+const VERSION = "v31";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

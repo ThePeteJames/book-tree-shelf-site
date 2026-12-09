@@ -231,6 +231,84 @@
     }
   }
 
+  /* ---------------------- Text edits (pencil) -------------------------- */
+  // Per-book overlays on the original books.json text, stored in localStorage (mirrored to
+  // IndexedDB). Shape: { [bookId]: { trunk?, branches?: { [k]: text }, leaves?: { [k]: { [j]: text } } } }
+  const EDITS_LS_KEY = "tb-text-edits-v1";
+  let textEdits = {};
+  try {
+    textEdits = JSON.parse(localStorage.getItem(EDITS_LS_KEY) || "{}") || {};
+  } catch {
+    textEdits = {};
+  }
+  let editMode = false;
+
+  function saveTextEdits() {
+    try { localStorage.setItem(EDITS_LS_KEY, JSON.stringify(textEdits)); } catch {}
+    openIDB().then((db) => {
+      if (!db) return;
+      try {
+        db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).put(structuredClone(textEdits), "text-edits");
+      } catch {}
+    }).catch(() => {});
+  }
+
+  async function hydrateTextEditsFromIDB() {
+    const db = await openIDB();
+    if (!db) return;
+    try {
+      const saved = await new Promise((resolve) => {
+        const req = db.transaction(DB_STORE, "readonly").objectStore(DB_STORE).get("text-edits");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (saved && typeof saved === "object" && !Object.keys(textEdits).length) {
+        textEdits = saved;
+        try { localStorage.setItem(EDITS_LS_KEY, JSON.stringify(textEdits)); } catch {}
+      }
+    } catch {}
+  }
+
+  function trunkText(b) {
+    const e = textEdits[b.id];
+    return e && typeof e.trunk === "string" ? e.trunk : b.trunk;
+  }
+  function branchText(b, k) {
+    const e = textEdits[b.id]?.branches?.[k];
+    return typeof e === "string" ? e : b.branches[k].text;
+  }
+  function leafText(b, k, j) {
+    const e = textEdits[b.id]?.leaves?.[k]?.[j];
+    return typeof e === "string" ? e : String(b.branches[k].leaves[j]);
+  }
+  function bookHasEdits(id) {
+    const e = textEdits[id];
+    if (!e) return false;
+    if (typeof e.trunk === "string") return true;
+    if (e.branches && Object.keys(e.branches).length) return true;
+    if (e.leaves && Object.values(e.leaves).some((m) => m && Object.keys(m).length)) return true;
+    return false;
+  }
+  function setEdit(bookId, kind, k, j, value, original) {
+    const e = (textEdits[bookId] ||= {});
+    const same = value.trim() === String(original ?? "").trim();
+    if (kind === "trunk") {
+      if (same) delete e.trunk; else e.trunk = value;
+    } else if (kind === "branch") {
+      e.branches ||= {};
+      if (same) delete e.branches[k]; else e.branches[k] = value;
+      if (!Object.keys(e.branches).length) delete e.branches;
+    } else if (kind === "leaf") {
+      e.leaves ||= {};
+      e.leaves[k] ||= {};
+      if (same) delete e.leaves[k][j]; else e.leaves[k][j] = value;
+      if (!Object.keys(e.leaves[k]).length) delete e.leaves[k];
+      if (!Object.keys(e.leaves).length) delete e.leaves;
+    }
+    if (!bookHasEdits(bookId)) delete textEdits[bookId];
+    saveTextEdits();
+  }
+
   function getBookProgress(bookId) {
     if (!state.books[bookId]) {
       state.books[bookId] = { branches: [], leaves: [], recall: "" };
@@ -426,6 +504,7 @@
 
   /* ---------------------- Data Loading & Init ------------------------- */
   hydrateFromIDB();
+  hydrateTextEditsFromIDB();
 
   try {
     const savedCat = localStorage.getItem(CATEGORY_KEY);
@@ -1494,6 +1573,12 @@
   function close(fromPop, opts = {}) {
     if (openIdx < 0) return;
     stopSpeech();
+    stopDictation(true);
+    if (editMode) {
+      const eb = currentBook();
+      if (eb) $$(editableSelector()).forEach((el) => commitEditable(el, eb));
+      editMode = false;
+    }
     releaseWakeLock();
     closeContextMenu();
 
@@ -1565,6 +1650,7 @@
   }
 
   function renderDetail(b, i, initialBranch = 0, initialLeaves = false) {
+    if (dictationActive) stopDictation(true);
     const left = $("#pane-left");
     const right = $("#pane-right");
     const prog = getBookProgress(b.id);
@@ -1585,7 +1671,7 @@
           <p class="label">${treeGlyph()} Trunk</p>
           ${canSpeak ? `<button class="pill-btn" id="speak-trunk" type="button" aria-pressed="false">${SPEAK_ICON}<span>Listen</span></button>` : ""}
         </div>
-        <p class="trunk-text">${esc(b.trunk)}</p>
+        <p class="trunk-text" data-edit="trunk">${esc(trunkText(b))}</p>
         ${b.trunkQuote ? `<blockquote class="quote">“${esc(b.trunkQuote.text)}”<cite>— ${esc(b.trunkQuote.by)}</cite></blockquote>` : ""}
         <p class="credit">${esc(b.coverCredit || "")}${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Read the original</a>` : ""}</p>
       </div>`;
@@ -1639,11 +1725,11 @@
               ${canSpeak ? `<button class="toc-listen pill-btn" type="button" data-speak-k="${k}" aria-label="Listen to branch ${k + 1}">${SPEAK_ICON}</button>` : ""}
             </div>
             <div class="toc-panel" id="toc-panel-${k}" role="region" aria-labelledby="tab-${k}" hidden>
-              <p class="toc-detail">${esc(br.text)}</p>
+              <p class="toc-detail" data-edit="branch" data-k="${k}">${esc(branchText(b, k))}</p>
               ${n ? `<p class="label leaves-label">${LEAF_ICON}<span>Leaves · ${n}</span></p>
                 <ul class="leaves" id="leaves-${k}">
                   ${br.leaves.map((l, j) => {
-                    const full = String(l);
+                    const full = leafText(b, k, j);
                     const short = leafGist(full);
                     const needsExpand = full.trim().length > short.trim().length;
                     return `<li class="leaf-item" data-leaf="${j}" style="--i:${j}">
@@ -1664,7 +1750,12 @@
           <p class="label">Recall check</p>
           <p>${esc(b.recall)}</p>
           <div class="recall-box" data-no-book-swipe>
-            <textarea class="recall-input" id="recall-input" aria-label="Your recall answer" placeholder="Jot your answer from memory (saved locally)…">${esc(prog.recall || "")}</textarea>
+            <div class="recall-field">
+              <textarea class="recall-input" id="recall-input" aria-label="Your recall answer" placeholder="Jot your answer from memory (saved locally)…">${esc(prog.recall || "")}</textarea>
+              <button type="button" class="recall-mic" id="recall-mic" aria-label="Dictate your answer" aria-pressed="false" title="Dictate" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
             <span class="recall-status" id="recall-status">${prog.recall && prog.recall.trim() ? "Saved on this device" : ""}</span>
           </div>
         </div>
@@ -1744,6 +1835,8 @@
     // Deep-link: expand target branch (or none). initialLeaves true => expand.
     const expand = Boolean(initialLeaves) || initialBranch > 0 || Boolean(location.hash.match(/\/branch-\d+/));
     selectBranch(b, initialBranch, expand, true, false);
+    applyEditModeToDOM(b);
+    wireRecallMic();
     if (expand) {
       requestAnimationFrame(() => {
         $("#toc-item-" + initialBranch)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
@@ -1767,7 +1860,7 @@
         const panel = $(".toc-panel", item);
         if (toggle) toggle.setAttribute("aria-expanded", String(open));
         if (panel) {
-          panel.hidden = !open;
+          panel.hidden = editMode ? false : !open;
         }
       });
 
@@ -1870,7 +1963,7 @@
       mode = e.target?.id === "edge-back-zone" || sx <= edgeMax ? "edge-pending" : "";
       thresholdCrossed = false;
       startedOnGrabber = Boolean(e.target?.closest?.("#sheet-grabber, #detail-bar"));
-      startedNoBookSwipe = Boolean(e.target?.closest?.("[data-no-book-swipe], textarea, input"));
+      startedNoBookSwipe = Boolean(e.target?.closest?.("[data-no-book-swipe], textarea, input, [contenteditable]"));
       startedInLeafOrInput = Boolean(e.target?.closest?.(".leaves-sheet:not([hidden]), textarea, input"));
       startedAtTop = isAtScrollTop(e.target);
       samples = [{ x: sx, y: sy, t: performance.now() }];
@@ -2793,7 +2886,7 @@
   }
 
   function spokenTrunkText(b) {
-    let text = `The trunk. ${b.title}, by ${b.author}. ${b.trunk || ""}`;
+    let text = `The trunk. ${b.title}, by ${b.author}. ${trunkText(b) || ""}`;
     if (b.trunkQuote?.text) {
       text += b.trunkQuote.by
         ? ` ${b.trunkQuote.by} said: ${b.trunkQuote.text}`
@@ -2802,13 +2895,13 @@
     return text.replace(/\s+/g, " ").trim();
   }
 
-  function spokenBranchText(br, k) {
+  function spokenBranchText(br, k, b = null) {
     const ord = AUDIO_ORDINALS[k] || `${k + 1}th`;
-    return `The ${ord} branch. ${br.title}. ${br.text || ""}`.replace(/\s+/g, " ").trim();
+    return `The ${ord} branch. ${br.title}. ${(b ? branchText(b, k) : br.text) || ""}`.replace(/\s+/g, " ").trim();
   }
 
-  function spokenLeavesText(br) {
-    const leaves = (br.leaves || []).map((l) => String(l || "").trim()).filter(Boolean);
+  function spokenLeavesText(br, b = null, k = -1) {
+    const leaves = (br.leaves || []).map((l, j) => String((b && k >= 0 ? leafText(b, k, j) : l) || "").trim()).filter(Boolean);
     if (!leaves.length) return "";
     return `The leaves. ${leaves.join(" ")}`.replace(/\s+/g, " ").trim();
   }
@@ -2826,11 +2919,11 @@
       idx: k,
       kind: "branch",
       title: `The ${AUDIO_ORDINALS[k] || `${k + 1}th`} branch: ${br.short || br.title}`,
-      text: spokenBranchText(br, k),
+      text: spokenBranchText(br, k, b),
       audio: useRowan ? (rowanFile(b.id, `branch-${k}`) || sectionAudioUrl(b, k)) : ""
     });
     const mkLeaves = (br, k) => {
-      const text = spokenLeavesText(br);
+      const text = spokenLeavesText(br, b, k);
       if (!text) return null;
       return {
         idx: k,
@@ -3999,4 +4092,273 @@
       }
     });
   }
+  /* ====================== Edit pencil: inline text edits ====================== */
+  function editableSelector() {
+    return '[data-edit="trunk"], [data-edit="branch"], [data-edit="leaf-text"]';
+  }
+
+  function leafEditableMarkup(b, k, j) {
+    return `<div class="leaf-edit-text" data-edit="leaf-text" data-k="${k}" data-leaf="${j}">${esc(leafText(b, k, j))}</div>`;
+  }
+
+  function applyEditModeToDOM(b) {
+    const detail = $("#detail");
+    detail?.classList.toggle("is-editing", editMode);
+    const btn = $("#edit-btn");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(editMode));
+      btn.classList.toggle("is-on", editMode);
+    }
+    const bar = $("#edit-bar");
+    if (bar) bar.hidden = !editMode;
+    const reset = $("#edit-reset");
+    if (reset) reset.hidden = !bookHasEdits(b.id);
+
+    // Leaves: in edit mode show the full text in an editable block; otherwise restore the
+    // short/full toggle button view.
+    $$(".leaf-item").forEach((li) => {
+      const k = +li.closest(".toc-item")?.dataset.k;
+      const j = +li.dataset.leaf;
+      const existing = $(".leaf-edit-text", li);
+      const btnEl = $(".leaf-btn", li);
+      if (editMode) {
+        if (!existing) li.insertAdjacentHTML("beforeend", leafEditableMarkup(b, k, j));
+        if (btnEl) btnEl.hidden = true;
+      } else {
+        existing?.remove();
+        if (btnEl) btnEl.hidden = false;
+      }
+    });
+
+    $$(editableSelector()).forEach((el) => {
+      if (editMode) {
+        el.setAttribute("contenteditable", "plaintext-only");
+        if (el.contentEditable !== "plaintext-only") el.setAttribute("contenteditable", "true");
+        el.setAttribute("spellcheck", "true");
+        el.setAttribute("data-no-book-swipe", "");
+      } else {
+        el.removeAttribute("contenteditable");
+        el.removeAttribute("spellcheck");
+      }
+    });
+
+    if (editMode) {
+      // Show every branch panel so all branch and leaf descriptions can be reached.
+      $$(".toc-panel").forEach((p) => { p.hidden = false; });
+    }
+  }
+
+  function commitEditable(el, b) {
+    const kind = el.dataset.edit;
+    const value = el.innerText.replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    if (kind === "trunk") {
+      setEdit(b.id, "trunk", 0, 0, value, b.trunk);
+    } else if (kind === "branch") {
+      const k = +el.dataset.k;
+      setEdit(b.id, "branch", k, 0, value, b.branches[k].text);
+      const gist = $(`#toc-item-${k} .toc-gist`);
+      if (gist) gist.textContent = b.branches[k].short && value === b.branches[k].text ? b.branches[k].short : leafGist(branchText(b, k));
+    } else if (kind === "leaf-text") {
+      const k = +el.dataset.k;
+      const j = +el.dataset.leaf;
+      setEdit(b.id, "leaf", k, j, value, String(b.branches[k].leaves[j]));
+    }
+    const reset = $("#edit-reset");
+    if (reset) reset.hidden = !bookHasEdits(b.id);
+  }
+
+  function currentBook() {
+    return openIdx >= 0 ? books[openIdx] : null;
+  }
+
+  function setEditMode(on) {
+    const b = currentBook();
+    if (!b) return;
+    if (!on && editMode) {
+      $$(editableSelector()).forEach((el) => commitEditable(el, b));
+    }
+    editMode = Boolean(on);
+    if (!editMode) {
+      // Re-render so read view reflects edits (leaf short/full, gists).
+      renderDetail(b, openIdx, Math.max(0, activeBranch), leavesOpen);
+      return;
+    }
+    applyEditModeToDOM(b);
+  }
+
+  function wireEditControls() {
+    $("#edit-btn")?.addEventListener("click", () => setEditMode(!editMode));
+    $("#edit-done")?.addEventListener("click", () => setEditMode(false));
+    $("#edit-reset")?.addEventListener("click", () => {
+      const b = currentBook();
+      if (!b) return;
+      delete textEdits[b.id];
+      saveTextEdits();
+      const keepEdit = editMode;
+      editMode = false;
+      renderDetail(b, openIdx, Math.max(0, activeBranch), leavesOpen);
+      if (keepEdit) {
+        editMode = true;
+        applyEditModeToDOM(b);
+      }
+    });
+    const grid = $("#detail-grid");
+    grid?.addEventListener("input", (e) => {
+      const el = e.target?.closest?.(editableSelector());
+      const b = currentBook();
+      if (el && b && editMode) commitEditable(el, b);
+    });
+    grid?.addEventListener("focusout", (e) => {
+      const el = e.target?.closest?.(editableSelector());
+      const b = currentBook();
+      if (el && b && editMode) commitEditable(el, b);
+    });
+    // Enter inserts a line break as plain text; keep it simple.
+    grid?.addEventListener("paste", (e) => {
+      const el = e.target?.closest?.("[contenteditable]");
+      if (!el) return;
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData)?.getData("text/plain") || "";
+      document.execCommand("insertText", false, text);
+    });
+  }
+  wireEditControls();
+  /* ====================== Recall dictation (Web Speech API) ====================== */
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let dictation = null;
+  let dictationActive = false;
+  let dictationBase = "";
+  let dictationFinal = "";
+  let dictationWatchdog = 0;
+  let dictationGotSpeech = false;
+
+  function recallEls() {
+    return { input: $("#recall-input"), mic: $("#recall-mic"), status: $("#recall-status") };
+  }
+
+  function setRecallStatus(text, kind = "") {
+    const { status } = recallEls();
+    if (!status) return;
+    status.textContent = text;
+    status.classList.toggle("is-error", kind === "error");
+    status.classList.toggle("is-listening", kind === "listening");
+  }
+
+  function setMicState(on) {
+    const { mic } = recallEls();
+    if (!mic) return;
+    mic.classList.toggle("is-listening", on);
+    mic.setAttribute("aria-pressed", String(on));
+    mic.setAttribute("aria-label", on ? "Stop dictation" : "Dictate your answer");
+  }
+
+  function joinDictation(base, spoken) {
+    const b = base.replace(/\s+$/, "");
+    const t = spoken.trim();
+    if (!t) return base;
+    if (!b) return t;
+    return b + (/[\n]$/.test(base) ? "" : " ") + t;
+  }
+
+  function fallbackToKeyboardDictation(msg) {
+    const { input } = recallEls();
+    stopDictation(true);
+    setRecallStatus(msg || "Voice typing isn't available here. Tap the field and use the microphone key on your keyboard.", "error");
+    try { input?.focus({ preventScroll: true }); } catch { input?.focus(); }
+  }
+
+  function stopDictation(silent = false) {
+    clearTimeout(dictationWatchdog);
+    dictationActive = false;
+    setMicState(false);
+    const rec = dictation;
+    dictation = null;
+    if (rec) {
+      try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.stop(); } catch {}
+    }
+    if (!silent) {
+      const { input } = recallEls();
+      setRecallStatus(input && input.value.trim() ? "Saved on this device" : "");
+    }
+  }
+
+  function startDictation() {
+    const { input } = recallEls();
+    if (!input || !SpeechRec) return;
+    // Stop narration so it doesn't fight the microphone (and avoids an iOS bug where media
+    // playback breaks recognition).
+    try { stopSpeech(); } catch {}
+    // Fresh instance per session.
+    const rec = new SpeechRec();
+    dictation = rec;
+    rec.lang = navigator.language || "en-US";
+    rec.interimResults = true;
+    rec.continuous = true;
+    dictationBase = input.value;
+    dictationFinal = "";
+    dictationGotSpeech = false;
+    dictationActive = true;
+    setMicState(true);
+    setRecallStatus("Listening… tap the mic to stop", "listening");
+
+    rec.onresult = (e) => {
+      dictationGotSpeech = true;
+      clearTimeout(dictationWatchdog);
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) dictationFinal += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      input.value = joinDictation(dictationBase, dictationFinal + (interim ? " " + interim : ""));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    rec.onerror = (e) => {
+      const err = e?.error || "";
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        fallbackToKeyboardDictation("Microphone access was blocked. Tap the field and use the microphone key on your keyboard.");
+      } else if (err === "no-speech") {
+        stopDictation();
+        setRecallStatus("Didn't hear anything. Tap the mic to try again.");
+      } else if (err === "aborted") {
+        stopDictation();
+      } else {
+        fallbackToKeyboardDictation("Voice typing had a problem. Tap the field and use the microphone key on your keyboard.");
+      }
+    };
+    rec.onend = () => {
+      if (dictation !== rec) return;
+      // iOS ends sessions on its own; if the user didn't stop, keep the text and reset state.
+      stopDictation();
+    };
+    try {
+      rec.start();
+    } catch {
+      fallbackToKeyboardDictation();
+      return;
+    }
+    // iOS 27 bug: a session can start (mic indicator on) but never deliver speech. Detect and
+    // offer keyboard dictation.
+    dictationWatchdog = setTimeout(() => {
+      if (dictationActive && !dictationGotSpeech) {
+        fallbackToKeyboardDictation("Voice typing didn't pick up any speech. Tap the field and use the microphone key on your keyboard.");
+      }
+    }, 8000);
+  }
+
+  function wireRecallMic() {
+    const { mic } = recallEls();
+    if (!mic) return;
+    if (!SpeechRec) {
+      mic.hidden = true;
+      return;
+    }
+    mic.hidden = false;
+    mic.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (dictationActive) stopDictation();
+      else startDictation();
+    });
+  }
+
 })();
