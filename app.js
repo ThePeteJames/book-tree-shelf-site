@@ -540,13 +540,20 @@
 
   // Books are the hero: scale spine height to fill the shelf area (between chips and the
   // title/author + bottom search), leaving a little breathing room above the tallest spine.
+  function isPhonePortrait() {
+    return innerWidth <= 480 && innerHeight > innerWidth;
+  }
+
   function fitShelfHeight() {
     const avail = shelf.clientHeight;
     if (!avail) return;
     const cs = getComputedStyle(shelf);
     const padB = parseFloat(cs.paddingBottom) || 0;
     // Reserve room for the focused spine's lift (up to 14px) so its top isn't clipped.
-    const h = Math.max(110, Math.floor(avail - padB - 16));
+    let h = Math.max(110, Math.floor(avail - padB - 16));
+    // Phone portrait (narrow, tall screens): spines at two-thirds of the filled height; the
+    // freed space stays plain cream above the books.
+    if (isPhonePortrait()) h = Math.max(110, Math.floor(h * 2 / 3));
     document.documentElement.style.setProperty("--shelf-h", h + "px");
   }
 
@@ -1231,7 +1238,7 @@
     }).observe(shelf);
   }
 
-    $("#random-btn")?.addEventListener("click", () => {
+    const pickRandomBook = () => {
     const pool = visibleBookIdxs.length ? visibleBookIdxs : books.map((_, i) => i);
     if (!pool.length) return;
     let pick = pool[Math.floor(Math.random() * pool.length)];
@@ -1240,7 +1247,7 @@
     }
     centerOn(pick);
     setTimeout(() => open(pick, slots[pick]?.querySelector("button")), reduceMotion ? 0 : 240);
-  });
+  };
 
   /* ------------------ Open / Close / View Transitions ----------------- */
   const SHELF_BG = "#f4f0e8";
@@ -3619,7 +3626,7 @@
 
     if (openIdx < 0) {
       if (!inEditable && e.key === "r" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        $("#random-btn")?.click();
+        pickRandomBook();
       }
       return;
     }

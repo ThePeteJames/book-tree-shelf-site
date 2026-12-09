@@ -10,7 +10,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tree Book">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Tree Book — Understand the argument, from the trunk up</title>
 <meta name="description" content="Understand the argument, from the trunk up. Every non-fiction book as a tree: the trunk first, then the branches, with the leaves only when you want them.">
 <link rel="preload" href="fonts/Pacifico-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,12 +21,13 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="ios-top-edge-fill" aria-hidden="true"></div>
   <a class="skip" href="#shelf">Skip to shelf</a>
 
   <div class="app-shell" id="app-shell">
     <header class="top">
       <button class="learn-tree" id="method-btn" type="button" aria-label="Tap the tree to learn about Tree Book. Plays the Tree Book video.">
-        <span class="learn-icon" aria-hidden="true"><img src="icons/icon.svg" alt="" width="46" height="46"></span>
+        <span class="learn-icon" aria-hidden="true"><img src="icons/icon.svg" alt="" width="68" height="68"></span>
         <span class="learn-copy">
           <span class="wordmark" id="shelf-title">Tree Book</span>
           <span class="learn-prompt">Tap the tree to learn about Tree Book</span>
@@ -36,9 +36,6 @@
       <div class="top-actions">
         <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
         <p class="count" id="count" aria-live="polite"></p>
-        <button class="shuffle-btn" id="random-btn" type="button" aria-label="Pick a random book" title="Random book">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
         <button class="install-pill" id="install-btn" type="button" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Install app</span>

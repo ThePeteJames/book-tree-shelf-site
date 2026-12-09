@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* Gesture surfaces: prevent text selection & iOS callouts */
 .app-shell, .shelf, .book3d, .detail-bar, .sheet-grabber, .edge-back-zone,
 .toc-toggle, .toc-listen, .toc-chevron,
-.icon-btn, .pill-btn, .install-pill, .shuffle-btn {
+.icon-btn, .pill-btn, .install-pill {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -173,6 +173,23 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   .learn-tree { gap: .55rem; padding-right: .2rem; }
   .learn-prompt { font-size: .6rem; letter-spacing: 0; }
 }
+/* Phone portrait: bigger tree logo, wordmark and prompt scaled to suit. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .learn-icon { width: 68px; height: 68px; }
+  .learn-tree { gap: .75rem; }
+  .learn-copy .wordmark { font-size: 2.45rem; }
+  .learn-prompt { font-size: .7rem; letter-spacing: 0; }
+}
+/* iOS 26/27 installed-PWA "scroll edge" blur at the top: WebKit hides it when a fixed, opaque,
+   full-width element sits at the top edge (and the black-translucent status-bar meta is gone).
+   Invisible strip in the page's own cream; no effect on layout. */
+.ios-top-edge-fill {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 6px;
+  background-color: var(--paper);
+  pointer-events: none;
+  z-index: 15;
+}
 @media (orientation: landscape) and (max-height: 520px) {
   .learn-icon { width: 36px; height: 36px; }
   .learn-copy .wordmark { font-size: 1.4rem; }
@@ -182,17 +199,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 
 .top-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
 .count { margin: 0; font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
-.shuffle-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 50%; padding: 0;
-  background: transparent;
-  border: 1.5px solid var(--teal-deep);
-  color: var(--teal-deep);
-  cursor: pointer;
-  transition: background .18s, color .18s;
-}
-.shuffle-btn:hover { background: rgba(29, 27, 24, .07); color: var(--ink); }
-.shuffle-btn svg { width: 15px; height: 15px; }
 .search-toggle {
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%; padding: 0;
