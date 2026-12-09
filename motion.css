@@ -1,0 +1,228 @@
+/* =====================================================================
+   Tree Book motion layer (motion.js + the shelf fan in app.js).
+   Additive only: spine hover/press, the pull-out + swing-open book stage,
+   staggered detail entrance, and the Duo hinge bend / shading.
+   ===================================================================== */
+:root {
+  --tbm-spring: cubic-bezier(.34, 1.45, .55, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Lightly under-damped spring (one soft overshoot, settles by ~70%). */
+    --tbm-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 20.2%, 1.067 24%, 1.08 26.5%, 1.072 30.2%, 1.017 39.6%, .996 46.5%, .993 52.6%, 1.001 71%, 1);
+  }
+}
+
+/* ---------- shelf spines: lean pivots at the shelf, shading follows the angle ---------- */
+.book3d { transform-origin: 50% 100%; }
+.slot {
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transition: opacity .28s var(--ease), margin .28s var(--ease), transform .28s var(--ease), max-width .28s var(--ease),
+    translate .5s var(--tbm-spring), scale .32s var(--tbm-spring), rotate .5s var(--tbm-spring);
+}
+.book3d .spine-face { transition: box-shadow .35s var(--ease); }
+.book3d .spine-face::before {
+  content: ""; position: absolute; inset: 0; z-index: 3;
+  background: #000;
+  opacity: var(--tbm-shade, 0);
+  pointer-events: none;
+}
+
+/* Hover (mouse/trackpad), keyboard focus and press: lift, slight tilt, deeper shadow, springy settle. */
+@media (hover: hover) and (pointer: fine) {
+  .shelf:not(.dragging) .slot:not(.ghost):hover { translate: 0 -12px; rotate: -1.5deg; }
+  .shelf:not(.dragging) .slot:not(.ghost):hover .spine-face {
+    box-shadow: inset 2px 0 3px rgba(255,255,255,.18), inset -3px 0 6px rgba(0,0,0,.25), 0 30px 36px -14px rgba(30,20,10,.55);
+  }
+}
+.slot:has(> .book3d:focus-visible) { translate: 0 -12px; }
+.shelf:not(.dragging) .slot:not(.ghost):has(> .book3d:active) {
+  translate: 0 -5px;
+  scale: .965;
+  transition-duration: .28s, .28s, .28s, .28s, .12s, .12s, .12s;
+}
+
+/* While a book is pulled out, its neighbours fall back and fade a little. */
+.slot.tbm-lifted-out { visibility: hidden; }
+.shelf.tbm-shelf-recede .slot:not(.tbm-lifted-out) {
+  translate: 0 10px;
+  scale: .97;
+  opacity: .45;
+  transition: opacity .3s var(--ease), translate .45s var(--ease), scale .45s var(--ease);
+}
+
+/* Posture change (span/unspan, rotate): spines glide into the new bend. */
+.tbm-posture-shift .book3d { transition: transform .6s var(--tbm-spring), filter .3s; }
+
+/* ---------- Duo spanned, vertical hinge: the shelf folds toward the hinge like the reference ---------- */
+@media (horizontal-viewport-segments: 2) {
+  .shelf {
+    perspective: 900px;
+    perspective-origin: calc((env(viewport-segment-right 0 0, 50vw) + env(viewport-segment-left 1 0, 50vw)) / 2) 45%;
+  }
+  .shelf-wrap::after {
+    content: ""; position: absolute; z-index: 2; pointer-events: none;
+    top: 0; bottom: 0;
+    left: calc(env(viewport-segment-right 0 0, 50vw) - 70px);
+    width: calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 140px);
+    background: linear-gradient(90deg, rgba(40,28,12,0) 0%, rgba(40,28,12,.16) 38%, rgba(40,28,12,.26) 50%, rgba(40,28,12,.16) 62%, rgba(40,28,12,0) 100%);
+  }
+}
+/* Horizontal hinge (stacked screens): a soft crease across the shelf at the fold. */
+@media (vertical-viewport-segments: 2) {
+  .app-shell::after {
+    content: ""; position: absolute; z-index: 3; pointer-events: none;
+    left: 0; right: 0;
+    top: calc(env(viewport-segment-bottom 0 0, 50vh) - 50px);
+    height: calc(env(viewport-segment-top 0 1, 50vh) - env(viewport-segment-bottom 0 0, 50vh) + 100px);
+    background: linear-gradient(180deg, rgba(40,28,12,0), rgba(40,28,12,.14) 40%, rgba(40,28,12,.22) 50%, rgba(40,28,12,.14) 60%, rgba(40,28,12,0));
+  }
+}
+
+/* ---------- the flying / opening book ---------- */
+.tbm-stage {
+  position: fixed; inset: 0; z-index: 60;
+  pointer-events: none;
+  perspective: 1600px;
+  -webkit-perspective: 1600px;
+}
+.tbm-book {
+  position: absolute;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.tbm-book > * {
+  position: absolute;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.tbm-back {
+  inset: 0;
+  background: var(--sbg);
+  border-radius: 2px 6px 6px 2px;
+  transform: translateZ(calc(var(--d) / -2)) rotateY(180deg);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.5);
+}
+.tbm-edge {
+  top: 3px; bottom: 3px; right: calc(var(--d) / -2 + 3px); width: calc(var(--d) - 2px);
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f6f1e4 0 2px, #e0d8c6 2px 3px);
+}
+.tbm-spine {
+  top: 0; height: 100%; left: calc(var(--d) / -2); width: var(--d);
+  transform: rotateY(-90deg);
+  background: var(--sbg); color: var(--sfg);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14px 0 12px;
+  border-radius: 3px 3px 2px 2px;
+  box-shadow: inset 2px 0 3px rgba(255,255,255,.18), inset -3px 0 6px rgba(0,0,0,.25);
+  overflow: hidden;
+}
+.tbm-spine .spine-unread { display: none; }
+.tbm-page {
+  inset: 2px 4px 2px 0;
+  transform: translateZ(calc(var(--d) / 2 - 1px));
+  background: linear-gradient(90deg, #e9e1cf, #fbf7ee 7%, #fbf7ee);
+  color: #2b2620;
+  border-radius: 0 4px 4px 0;
+  padding: 12% 11% 0 14%;
+  overflow: hidden;
+  font-family: var(--serif);
+}
+.tbm-page-label {
+  margin: 0 0 .6em;
+  font: 600 .62rem/1 var(--brand-sans, var(--sans));
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--teal-deep);
+}
+.tbm-page-text { margin: 0; font-size: clamp(.72rem, 1.7vmin, 1.05rem); line-height: 1.45; }
+.tbm-page-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.15));
+}
+.tbm-cover {
+  inset: 0;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  will-change: transform;
+}
+.tbm-axis-y .tbm-cover { transform-origin: 0 50%; }
+.tbm-axis-x .tbm-cover { transform-origin: 50% 0; }
+.tbm-cover > * {
+  position: absolute; inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.tbm-cover-front {
+  background-size: cover; background-position: center;
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: inset 8px 0 12px -4px rgba(0,0,0,.4), 0 26px 50px -18px rgba(0,0,0,.55);
+}
+.tbm-cover-front::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 12px;
+  background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.18) 40%, rgba(0,0,0,0));
+}
+.tbm-cover-back {
+  background: var(--tbg); color: var(--tfg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tbg) 82%, #fff), color-mix(in srgb, var(--tbg) 90%, #fff) 85%, color-mix(in srgb, var(--tbg) 80%, #000));
+  border-radius: 6px 2px 2px 6px;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: .45em;
+  padding: 12%;
+  box-shadow: inset -10px 0 16px -6px rgba(0,0,0,.45);
+}
+.tbm-axis-y .tbm-cover-back { transform: rotateY(180deg); }
+.tbm-axis-x .tbm-cover-back { transform: rotateX(180deg); border-radius: 6px 6px 2px 2px; }
+.tbm-cover-kind { font: 600 .62rem/1 var(--brand-sans, var(--sans)); letter-spacing: .2em; text-transform: uppercase; color: var(--tacc); }
+.tbm-cover-title { font-family: var(--serif); font-size: clamp(1.05rem, 3.4vmin, 2rem); line-height: 1.08; }
+.tbm-cover-author { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+
+/* ---------- detail: hold the content while the book opens, then stagger it in ---------- */
+.detail.tbm-hold .detail-inner { opacity: 0; }
+.detail.tbm-closing .detail-inner { transition: opacity .18s ease; }
+.detail.tbm-hold { pointer-events: none; }
+
+.detail.tbm-stagger .detail-bar,
+.detail.tbm-stagger .cover-stage,
+.detail.tbm-stagger .pane-left .meta,
+.detail.tbm-stagger .trunk-card,
+.detail.tbm-stagger .toc-head,
+.detail.tbm-stagger .toc-item:nth-child(-n+8),
+.detail.tbm-stagger .notes {
+  animation: tbmRise .62s var(--tbm-spring) both;
+  animation-delay: calc(var(--tbm-i, 0) * 55ms);
+}
+.detail.tbm-stagger .detail-bar { --tbm-i: 0; animation-name: tbmFade; animation-duration: .35s; }
+.detail.tbm-stagger .cover-stage { --tbm-i: 0; animation-name: tbmLand; }
+/* Like the record sliding out from its sleeve: the title block slides out from behind the cover. */
+.detail.tbm-stagger .pane-left .meta { --tbm-i: 2; animation-name: tbmSlideOut; animation-duration: .7s; }
+.detail.tbm-stagger .trunk-card { --tbm-i: 3; }
+.detail.tbm-stagger .toc-head { --tbm-i: 1; }
+.detail.tbm-stagger .toc-item:nth-child(1) { --tbm-i: 2; }
+.detail.tbm-stagger .toc-item:nth-child(2) { --tbm-i: 3; }
+.detail.tbm-stagger .toc-item:nth-child(3) { --tbm-i: 4; }
+.detail.tbm-stagger .toc-item:nth-child(4) { --tbm-i: 5; }
+.detail.tbm-stagger .toc-item:nth-child(5) { --tbm-i: 6; }
+.detail.tbm-stagger .toc-item:nth-child(6) { --tbm-i: 7; }
+.detail.tbm-stagger .toc-item:nth-child(7) { --tbm-i: 8; }
+.detail.tbm-stagger .toc-item:nth-child(8) { --tbm-i: 9; }
+.detail.tbm-stagger .notes { --tbm-i: 9; }
+@keyframes tbmRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes tbmFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tbmLand { from { opacity: 0; transform: scale(.9) rotateY(-14deg); } to { opacity: 1; transform: none; } }
+@keyframes tbmSlideOut { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+
+/* Open book on a spanned Duo: when the posture changes, the panes re-settle with a short slide. */
+.tbm-posture-shift .detail.open .pane { animation: tbmFade .45s var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .book3d .spine-face { transition: none; }
+  .shelf:not(.dragging) .slot:not(.ghost):hover,
+  .slot:has(> .book3d:focus-visible),
+  .shelf:not(.dragging) .slot:not(.ghost):has(> .book3d:active) { translate: none; scale: none; rotate: none; }
+  .detail.tbm-stagger * { animation: none !important; }
+}

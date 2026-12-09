@@ -665,6 +665,59 @@
     slotLastZ = new Array(slots.length).fill(-1);
     slotParked = new Array(slots.length).fill(0);
     measureWideAnchors();
+    measureShelfBend();
+  }
+
+  /* ---- Shelf motion: hinge bend (spanned Duo) + velocity lean. See motion.js / motion.css. ---- */
+  let shelfBend = null; // { foldX (shelf-local), halfW } when spanned with a vertical hinge
+  let shelfLean = 0; // deg, decays after the shelf stops
+  let shelfYawKick = 0; // extra deg of flip while moving fast
+  let leanRaf = 0;
+  let leanVel = 0; // smoothed px/ms
+  let leanPrevX = 0;
+  let leanPrevTs = 0;
+  let wheelFollowing = false;
+
+  function measureShelfBend() {
+    shelfBend = null;
+    const p = window.TreeBookMotion?.posture?.();
+    if (!p || p.mode !== "spanned-v" || !p.fold) return;
+    const left = shelf.getBoundingClientRect().left;
+    shelfBend = { foldX: p.fold.x + p.fold.w / 2 - left, halfW: Math.max(200, p.fold.x) };
+  }
+
+  // One rAF loop measures the shelf's real velocity (drag, wheel, momentum and springs alike)
+  // and turns it into a lean/flip that decays smoothly once the shelf settles.
+  function kickShelfLean() {
+    if (leanRaf || reduceMotion) return;
+    leanPrevX = shelfX;
+    leanPrevTs = performance.now();
+    const tick = (ts) => {
+      const dt = Math.max(1, Math.min(64, ts - leanPrevTs));
+      const v = (shelfX - leanPrevX) / dt;
+      const moved = shelfX !== leanPrevX;
+      leanPrevX = shelfX;
+      leanPrevTs = ts;
+      leanVel += (v - leanVel) * (1 - Math.exp(-dt / 80));
+      const nextLean = Math.max(-7, Math.min(7, -leanVel * 2.4));
+      const nextYaw = Math.max(-9, Math.min(9, -leanVel * 4));
+      const changed = Math.abs(nextLean - shelfLean) > 0.01 || Math.abs(nextYaw - shelfYawKick) > 0.01;
+      shelfLean = nextLean;
+      shelfYawKick = nextYaw;
+      if (!moved && changed) fan(true);
+      if (!moved && Math.abs(leanVel) < 0.004) {
+        leanVel = 0;
+        if (shelfLean || shelfYawKick) {
+          shelfLean = 0;
+          shelfYawKick = 0;
+          fan(true);
+        }
+        leanRaf = 0;
+        return;
+      }
+      leanRaf = requestAnimationFrame(tick);
+    };
+    leanRaf = requestAnimationFrame(tick);
   }
 
   /**
@@ -738,6 +791,7 @@
       shelfAnimRaf = 0;
     }
     shelfVel = 0;
+    wheelFollowing = false;
     shelf.classList.remove("dragging");
     if (current >= 0) showNow(true);
   }
@@ -752,6 +806,7 @@
       shelfTrack.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
     }
     fan(silentHaptic);
+    kickShelfLean();
   }
 
   /**
@@ -904,25 +959,32 @@
       return;
     }
 
+    // Match the release velocity so the glide into the snapped spine has no speed jump
+    // (the snap target can differ from the free projection, which used to cause a lurch).
+    const kMatch = v0 / totalDelta;
+    const k = kMatch > 0 ? Math.max(0.0016, Math.min(0.006, kMatch)) : NEG_LN_DECEL;
     const t0 = performance.now();
     const stepGlide = (nowTs) => {
       const elapsed = Math.max(0, nowTs - t0);
-      const decay = Math.pow(DECEL_RATE, elapsed);
+      const decay = Math.exp(-k * elapsed);
       const x = destX - totalDelta * decay;
       const rem = destX - x;
-      shelfVel = rem * NEG_LN_DECEL;
+      shelfVel = rem * k;
 
-      if (Math.abs(rem) < 0.35 || elapsed > 2600) {
+      if (Math.abs(rem) < 0.35) {
         shelfAnimRaf = 0;
         shelfVel = 0;
         setShelfX(destX, true);
+      } else if (elapsed > 2600) {
+        shelfAnimRaf = 0;
+        springShelfTo(destX, shelfVel, 16);
       } else {
         setShelfX(x);
         shelfAnimRaf = requestAnimationFrame(stepGlide);
       }
     };
 
-    shelfVel = totalDelta * NEG_LN_DECEL;
+    shelfVel = totalDelta * k;
     shelfAnimRaf = requestAnimationFrame(stepGlide);
   }
 
@@ -956,7 +1018,7 @@
       }
       const rawN = off / denom;
       // Skip redundant style writes for far off-screen spines already parked at ±1.6
-      if (d > denom * 1.65) {
+      if (d > denom * 1.65 && !shelfBend) {
         const parkKey = off < 0 ? 1 : 2;
         if (slotParked[i] === parkKey) continue;
         slotParked[i] = parkKey;
@@ -970,11 +1032,31 @@
       }
       slotParked[i] = 0;
       const c = Math.max(-1.6, Math.min(1.6, rawN));
-      const ang = -c * 32;
-      const z = -Math.abs(c) * 70;
+      let ang = -c * 32;
+      let z = -Math.abs(c) * 70;
       // Smooth C1 cosine bell lift around center — zero step jump, no CSS transition needed
       const lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
-      slotBtns[i].style.transform = `translate3d(0, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+      if (shelfBend) {
+        // Spanned Duo: each half of the shelf yaws toward the hinge (a shallow V, like the
+        // reference's folded crate) and recedes in depth as it approaches the fold.
+        const hx = shelfX + slotCenters[i] - shelfBend.foldX;
+        const nd = Math.min(1, Math.abs(hx) / shelfBend.halfW);
+        ang = -Math.tanh(hx / 60) * 24 - c * 10;
+        z = -150 * Math.pow(1 - nd, 1.4) - Math.abs(c) * 24;
+      }
+      if (reduceMotion) {
+        ang = 0;
+        z = 0;
+      } else {
+        ang += shelfYawKick * (1 - 0.35 * Math.min(1, Math.abs(c)));
+      }
+      const lean = reduceMotion ? 0 : shelfLean;
+      slotBtns[i].style.transform =
+        `translate3d(0, ${lift.toFixed(2)}px, ${z.toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)` +
+        (lean ? ` rotateZ(${lean.toFixed(2)}deg)` : "");
+      const shade = Math.min(0.42, Math.abs(Math.sin((ang * Math.PI) / 180)) * 0.5).toFixed(2);
+      const bs = slotBtns[i].style;
+      if (bs.getPropertyValue("--tbm-shade") !== shade) bs.setProperty("--tbm-shade", shade);
       const zIdx = 100 - Math.round(Math.abs(c) * 40);
       if (slotLastZ[i] !== zIdx) {
         slotLastZ[i] = zIdx;
@@ -1042,10 +1124,35 @@
 
     let wheelSnapTimer = 0;
     let wheelUnconstrainedX = null;
+    // Mouse-wheel notches jump ~100px at a time; ease toward the wheel target instead of
+    // stepping so the shelf glides. Trackpads (small pixel deltas) still track 1:1.
+    let wheelGoal = 0;
+    const followWheel = () => {
+      if (wheelFollowing) return;
+      stopShelfAnimation();
+      wheelFollowing = true;
+      let prev = performance.now();
+      const step = (ts) => {
+        const dt = Math.max(1, Math.min(48, ts - prev));
+        prev = ts;
+        const rem = wheelGoal - shelfX;
+        if (Math.abs(rem) < 0.4) {
+          shelfAnimRaf = 0;
+          wheelFollowing = false;
+          setShelfX(wheelGoal);
+          return;
+        }
+        setShelfX(shelfX + rem * (1 - Math.exp(-dt / 60)));
+        shelfAnimRaf = requestAnimationFrame(step);
+      };
+      shelfAnimRaf = requestAnimationFrame(step);
+    };
     shelf.addEventListener("wheel", (e) => {
       if (!slotCenters.length) return;
-      stopShelfAnimation();
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!wheelFollowing) stopShelfAnimation();
+      const rawDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const delta = e.deltaMode === 1 ? rawDelta * 16 : e.deltaMode === 2 ? rawDelta * (cachedShelfWidth || 390) : rawDelta;
+      const notch = e.deltaMode !== 0 || Math.abs(delta) >= 40;
       e.preventDefault();
       const maxX = targetXForSlot(0);
       const minX = targetXForSlot(Math.max(0, books.length - 1));
@@ -1066,13 +1173,23 @@
           : wheelUnconstrainedX < minX
             ? minX - rubberBand(minX - wheelUnconstrainedX, dim)
             : wheelUnconstrainedX;
-      setShelfX(nextX);
+      if ((notch || wheelFollowing) && !reduceMotion) {
+        wheelGoal = nextX;
+        followWheel();
+      } else {
+        setShelfX(nextX);
+      }
 
       clearTimeout(wheelSnapTimer);
-      wheelSnapTimer = setTimeout(() => {
+      const settleWheel = () => {
+        if (wheelFollowing) {
+          wheelSnapTimer = setTimeout(settleWheel, 50);
+          return;
+        }
         wheelUnconstrainedX = null;
         startShelfMomentum(0, current);
-      }, 115);
+      };
+      wheelSnapTimer = setTimeout(settleWheel, 115);
     }, { passive: false });
 
     shelf.addEventListener("keydown", (e) => {
@@ -1313,6 +1430,8 @@
   };
   addEventListener("resize", handleViewportResize);
   addEventListener("orientationchange", handleViewportResize);
+  // Spanning / unspanning a foldable: re-measure so the shelf bends (or straightens) live.
+  window.TreeBookMotion?.onPostureChange(handleViewportResize);
   // Re-fit the spines whenever the shelf's own box changes (fonts loading, chips wrapping,
   // keyboard, search results) so they always fill the space between the chips and the title.
   if (typeof ResizeObserver !== "undefined") {
@@ -1435,6 +1554,7 @@
 
     openIdx = i;
     lastFocus = fromEl || document.activeElement;
+    window.TreeBookMotion?.cancel();
     resetDetailGestureStyles();
     applyBookTheme(b);
 
@@ -1472,7 +1592,14 @@
       detailInner.scrollTop = 0;
     };
 
-    if (canVT && !opts.swap && spineEl) {
+    // Physical open (motion.js): spine pulls out, turns face-on, the cover swings open about
+    // the spine (across the hinge on a spanned Duo), then the content staggers in.
+    const tbm = window.TreeBookMotion;
+    if (!opts.swap && !opts.fromRoute && spineEl && tbm?.canAnimate()) {
+      detail.classList.remove("fallback-open", "vt-active");
+      commitDOM();
+      tbm.openBook({ spineEl, book: b, detail, shelf });
+    } else if (canVT && !opts.swap && spineEl) {
       const morphSrc = spineEl.querySelector(".spine-face") || spineEl;
       detail.classList.remove("fallback-open");
       morphSrc.style.viewTransitionName = "active-book-cover";
@@ -1596,7 +1723,23 @@
       !reduceMotion &&
       !opts.skipTransition;
 
-    if (canVT && targetBtn && cov) {
+    const tbm = window.TreeBookMotion;
+    if (targetBtn && !opts.skipTransition && tbm?.canAnimate()) {
+      // Reverse of the open: content folds away, the cover swings shut, the book slides home.
+      resetDetailGestureStyles();
+      document.body.classList.remove("locked");
+      tbm.closeBook({
+        spineEl: targetBtn,
+        book: books[idx],
+        detail,
+        shelf,
+        onDone: () => {
+          if (openIdx >= 0) return;
+          detail.classList.remove("open", "fallback-open");
+          detail.hidden = true;
+        },
+      });
+    } else if (canVT && targetBtn && cov) {
       const morphDst = targetBtn.querySelector(".spine-face") || targetBtn;
       const tr = targetBtn.getBoundingClientRect();
       document.documentElement.style.setProperty("--vt-x", tr.left + tr.width / 2 + "px");
