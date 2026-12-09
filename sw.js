@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v23 (Pacifico wordmark-only typography) */
+/* Tree Book Service Worker — v24 (poster-style promo video rebuild) */
 "use strict";
 
-const VERSION = "v23";
+const VERSION = "v24";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
