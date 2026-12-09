@@ -524,7 +524,6 @@
 
     sizeSpines();
     measureSlots();
-    layoutDualScreenLabels();
     refreshShelfProgressUI();
 
     visibleBookIdxs = books.map((_, i) => i);
@@ -539,59 +538,93 @@
     }
   }
 
+  // Books are the hero: scale spine height to fill the shelf area (between chips and the
+  // title/author + bottom search), leaving a little breathing room above the tallest spine.
+  function fitShelfHeight() {
+    const avail = shelf.clientHeight;
+    if (!avail) return;
+    const cs = getComputedStyle(shelf);
+    const padB = parseFloat(cs.paddingBottom) || 0;
+    // Reserve room for the focused spine's lift (up to 14px) so its top isn't clipped.
+    const h = Math.max(110, Math.floor(avail - padB - 16));
+    document.documentElement.style.setProperty("--shelf-h", h + "px");
+  }
+
   function sizeSpines() {
+    fitShelfHeight();
     if (!slots.length) return;
-    const h = parseFloat(getComputedStyle(slots[0].firstElementChild).height) || 400;
-    const f = Math.max(0.75, Math.min(1.35, h / 380));
+    const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--shelf-h")) || 380;
+    const f = Math.max(0.75, Math.min(1.7, h / 380));
     $$("[data-sw]", shelf).forEach((el) =>
       el.style.setProperty("--w", Math.round(el.dataset.sw * f) + "px")
     );
   }
 
-  function measureSlots() {
-    cachedShelfWidth = shelf.clientWidth || innerWidth || 390;
-    const segs = window.viewport && window.viewport.segments;
-    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x - (segs[0].x + segs[0].width) > 0) {
-      const sr = shelf.getBoundingClientRect();
-      cachedFocusX = segs[1].x + segs[1].width / 2 - sr.left;
-    } else {
-      cachedFocusX = cachedShelfWidth / 2;
-    }
-    slotCenters = slots.map((slot) => slot.offsetLeft + slot.offsetWidth / 2);
-    slotLastZ = new Array(slots.length).fill(-1);
-    slotParked = new Array(slots.length).fill(0);
-  }
-
   const firstSentence = (t) => (t.match(/^.+?[.!?](\s|$)/) || [t])[0].trim();
   const lastName = (n) => n.split(/\s+(?:with|and|&)\s+/i)[0].trim().replace(/,.*$/, "").split(/\s+/).slice(-1)[0];
 
-  function focusLocalX() {
-    return cachedFocusX || (shelf.clientWidth || innerWidth) / 2;
+  function measureSlots() {
+    cachedShelfWidth = shelf.clientWidth || innerWidth || 390;
+    // The shelf uses the full width on every layout, including a spanned Duo.
+    cachedFocusX = cachedShelfWidth / 2;
+    slotCenters = slots.map((slot) => slot.offsetLeft + slot.offsetWidth / 2);
+    slotLastZ = new Array(slots.length).fill(-1);
+    slotParked = new Array(slots.length).fill(0);
+    measureWideAnchors();
   }
 
-  function layoutDualScreenLabels() {
-    if (!now) return;
-    now.style.marginLeft = "";
-    now.style.width = "";
-    now.style.paddingRight = "";
-    const segs = window.viewport && window.viewport.segments;
-    const sr = now.parentElement.getBoundingClientRect();
-    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x > segs[0].width && sr.left < segs[1].x - 1) {
-      now.style.marginLeft = segs[1].x - sr.left + "px";
-      now.style.width = segs[1].width + "px";
-      now.style.paddingRight = "max(1rem, calc(var(--safe-right) + 1rem))";
-    }
+  /**
+   * All screen sizes: instead of parking the focused spine in the centre (which leaves the left half empty at the
+   * start of the shelf and the right half empty at the end), the focus line travels with the
+   * scroll. At the start the first spine sits at the left gutter; at the end the last spine
+   * (and the "+ next book" ghost) sits at the right gutter; in between it glides across.
+   */
+  let wideAnchors = null;
+  function measureWideAnchors() {
+    wideAnchors = null;
+    const n = Math.min(books.length, slots.length);
+    if (n < 2 || !slotCenters.length) return;
+    const top = document.querySelector(".top");
+    const gutter = top ? parseFloat(getComputedStyle(top).paddingLeft) || 18 : 18;
+    const firstLeft = slots[0].offsetLeft;
+    const lastSlot = slots[slots.length - 1];
+    const lastRight = lastSlot.offsetLeft + lastSlot.offsetWidth;
+    const startX = gutter - firstLeft;
+    const endX = cachedShelfWidth - gutter - lastRight;
+    if (startX <= endX) return; // everything fits: leave centred
+    wideAnchors = {
+      startX,
+      endX,
+      leftFocus: gutter + slots[0].offsetWidth / 2,
+      rightFocus: cachedShelfWidth - gutter - lastSlot.offsetWidth / 2,
+    };
+  }
+
+  function focusForShelfX(x) {
+    if (!wideAnchors) return cachedFocusX || (shelf.clientWidth || innerWidth) / 2;
+    const { startX, endX, leftFocus, rightFocus } = wideAnchors;
+    const p = Math.max(0, Math.min(1, (startX - x) / (startX - endX)));
+    return leftFocus + p * (rightFocus - leftFocus);
+  }
+
+  function focusLocalX() {
+    return focusForShelfX(shelfX);
   }
 
   function targetXForSlot(i) {
     if (!slotCenters.length) return 0;
     const idx = Math.max(0, Math.min(slotCenters.length - 1, i));
-    return focusLocalX() - slotCenters[idx];
+    if (!wideAnchors) return focusLocalX() - slotCenters[idx];
+    const { startX, endX, leftFocus, rightFocus } = wideAnchors;
+    const c0 = slotCenters[0];
+    const cL = slotCenters[slotCenters.length - 1];
+    const p = cL > c0 ? Math.max(0, Math.min(1, (slotCenters[idx] - c0) / (cL - c0))) : 0;
+    return leftFocus + p * (rightFocus - leftFocus) - slotCenters[idx];
   }
 
   function nearestSlotAt(x, maxIdx = slots.length - 1) {
     if (!slotCenters.length) return 0;
-    const mid = focusLocalX();
+    const mid = focusForShelfX(x);
     const cap = Math.max(0, Math.min(slotCenters.length - 1, maxIdx));
     let best = 0;
     let bestD = Infinity;
@@ -816,7 +849,7 @@
   function fan(silentHaptic = false) {
     if (!slots.length || !slotCenters.length) return;
     const w = cachedShelfWidth || 390;
-    const mid = cachedFocusX || w / 2;
+    const mid = focusForShelfX(shelfX);
     const denom = Math.max(220, w * 0.42);
     let best = 0;
     let bestD = Infinity;
@@ -1181,12 +1214,22 @@
       const keep = openIdx >= 0 ? openIdx : Math.max(0, current);
       sizeSpines();
       measureSlots();
-      layoutDualScreenLabels();
       if (slots.length) centerOn(keep, true);
     });
   };
   addEventListener("resize", handleViewportResize);
   addEventListener("orientationchange", handleViewportResize);
+  // Re-fit the spines whenever the shelf's own box changes (fonts loading, chips wrapping,
+  // keyboard, search results) so they always fill the space between the chips and the title.
+  if (typeof ResizeObserver !== "undefined") {
+    let lastShelfBox = "";
+    new ResizeObserver(() => {
+      const key = shelf.clientWidth + "x" + shelf.clientHeight;
+      if (key === lastShelfBox) return;
+      lastShelfBox = key;
+      handleViewportResize();
+    }).observe(shelf);
+  }
 
     $("#random-btn")?.addEventListener("click", () => {
     const pool = visibleBookIdxs.length ? visibleBookIdxs : books.map((_, i) => i);
@@ -1296,7 +1339,6 @@
     const prevOpen = openIdx;
     if (prevOpen >= 0 && prevOpen !== i) stopSpeech();
 
-    try { document.getElementById("hero-video")?.pause(); } catch {}
     openIdx = i;
     lastFocus = fromEl || document.activeElement;
     resetDetailGestureStyles();
@@ -3378,44 +3420,6 @@
     });
   }
 
-  /* ------------------ Featured hero video (inline) --------------------- */
-  const heroEl = $("#hero");
-  const heroVideo = $("#hero-video");
-  const heroPlayBtn = $("#hero-play");
-  if (heroVideo && heroPlayBtn) {
-    heroVideo.setAttribute("playsinline", "");
-    heroVideo.setAttribute("webkit-playsinline", "");
-    heroPlayBtn.addEventListener("click", () => {
-      // Tap = user gesture, so iOS allows sound. play() must be called synchronously here.
-      heroVideo.muted = false;
-      heroVideo.controls = true;
-      heroPlayBtn.hidden = true;
-      const pr = heroVideo.play();
-      if (pr && typeof pr.catch === "function") {
-        pr.catch(() => {
-          heroVideo.controls = false;
-          heroPlayBtn.hidden = false;
-          showToast("Video couldn't play. Tap to try again.");
-        });
-      }
-    });
-    heroVideo.addEventListener("ended", () => {
-      try { heroVideo.currentTime = 0; } catch {}
-      heroVideo.controls = false;
-      heroPlayBtn.hidden = false;
-      heroEl?.classList.remove("is-playing");
-    });
-    heroVideo.addEventListener("playing", () => heroEl?.classList.add("is-playing"));
-    heroVideo.addEventListener("pause", () => heroEl?.classList.remove("is-playing"));
-    heroVideo.addEventListener("error", () => {
-      heroVideo.controls = false;
-      heroPlayBtn.hidden = false;
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) { try { heroVideo.pause(); } catch {} }
-    });
-  }
-
   /* ------------------ Promo Explainer Player -------------------------- */
   const promoPlayer = $("#promo-player");
   const promoVideo = $("#promo-video");
@@ -3467,20 +3471,45 @@
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
         hidePromoError();
-        // Prefer native fullscreen when the custom overlay can't go fullscreen (iOS)
-        try {
-          if (promoVideo.webkitDisplayingFullscreen) return;
-          if (typeof promoVideo.webkitEnterFullscreen === "function" && !document.fullscreenEnabled) {
-            // Custom overlay is the primary player; native fullscreen is a fallback only
-            // when the element itself requests it. We keep the overlay.
-          }
-        } catch {}
       }).catch(() => {
         if (promoReplayBtn) promoReplayBtn.hidden = false;
         showPromoError("Video couldn't play. Tap Replay to try again.");
       });
     }
   }
+
+  // Native fullscreen where the browser allows it (Android/desktop Fullscreen API).
+  // iPhone Safari/PWA has no element fullscreen, so the fixed overlay (which covers the
+  // whole screen, with playsinline) is the full-screen player there.
+  function enterPromoFullscreen() {
+    try {
+      if (document.fullscreenElement) return;
+      const el = promoPlayer;
+      if (el && typeof el.requestFullscreen === "function" && document.fullscreenEnabled) {
+        const pr = el.requestFullscreen({ navigationUI: "hide" });
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch {}
+  }
+  function exitPromoFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        const pr = document.exitFullscreen();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch {}
+  }
+  const TREE_TAP_KEY = "tree-book-tree-tapped";
+  function markTreeTapped() {
+    try { localStorage.setItem(TREE_TAP_KEY, "1"); } catch {}
+    $("#method-btn")?.classList.remove("hint");
+  }
+  function initTreeHint() {
+    let tapped = false;
+    try { tapped = localStorage.getItem(TREE_TAP_KEY) === "1"; } catch {}
+    if (!tapped) $("#method-btn")?.classList.add("hint");
+  }
+  initTreeHint();
 
   function openPromoPlayer() {
     if (!promoPlayer || !promoVideo) return;
@@ -3489,13 +3518,14 @@
     if (promoReplayBtn) promoReplayBtn.hidden = true;
     hidePromoError();
     // Ensure a concrete src (iOS is picky with <source media>)
-    const portrait = window.matchMedia("(orientation: portrait)").matches;
+    const portrait = window.innerHeight >= window.innerWidth;
     const src = portrait ? "explainer/promo-portrait.mp4" : "explainer/promo-landscape.mp4";
     if (!promoVideo.currentSrc || !promoVideo.currentSrc.endsWith(src)) {
       promoVideo.src = src;
     }
     promoVideo.setAttribute("playsinline", "");
     promoVideo.setAttribute("webkit-playsinline", "");
+    enterPromoFullscreen();
     startPromoPlayback();
     $("#promo-close")?.focus({ preventScroll: true });
   }
@@ -3504,13 +3534,14 @@
     if (!promoPlayer || promoPlayer.hidden) return;
     try { promoVideo?.pause(); } catch {}
     promoPlayer.hidden = true;
+    exitPromoFullscreen();
     if (openIdx < 0) document.body.classList.remove("locked");
     $("#method-btn")?.focus({ preventScroll: true });
   }
 
   $("#method-btn")?.addEventListener("click", () => {
-    try { heroVideo?.pause(); } catch {}
     openPromoPlayer();
+    markTreeTapped();
   });
   $("#promo-close")?.addEventListener("click", closePromoPlayer);
   promoMuteBtn?.addEventListener("click", () => {

@@ -17,12 +17,11 @@
   --brand-sans: "Montserrat", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --wordmark: "Pacifico", "Brush Script MT", cursive;
   --kb: 0px;
-  --search-bar-h: calc(76px + var(--safe-bottom));
-  --hero-max-h: clamp(150px, 30dvh, 300px);
-  --hero-h: min(calc((100vw - 2.4rem) * 9 / 16), var(--hero-max-h));
+  --gutter: clamp(1.1rem, 4vw, 3rem);
+  --search-bar-h: calc(72px + var(--safe-bottom));
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --shelf-h: clamp(120px, calc(100dvh - var(--hero-h) - 360px - var(--safe-bottom) - var(--safe-top)), 400px);
+  --shelf-h: 380px; /* set from JS to fill the space between the chips and the title/search */
   --ease: cubic-bezier(.2, .8, .2, 1);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -119,32 +118,68 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
     app-region: no-drag;
   }
 }
-.eyebrow-row { display: flex; align-items: center; gap: .6rem; margin-bottom: .1rem; }
-.eyebrow { margin: 0; font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
+/* ---------- header: tappable tree icon + wordmark + prompt ---------- */
+.top { align-items: center; }
+.learn-tree {
+  display: inline-flex; align-items: center; gap: .7rem;
+  min-width: 0; max-width: 100%;
+  margin: 0; padding: .15rem .6rem .15rem .15rem;
+  border: 0; border-radius: 18px;
+  background: transparent; color: inherit;
+  text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s;
+}
+.learn-tree:hover { background: rgba(30, 95, 85, .07); }
+.learn-tree:active { background: rgba(30, 95, 85, .13); }
+.learn-icon { position: relative; flex: 0 0 auto; width: 46px; height: 46px; display: block; }
+.learn-icon img { width: 100%; height: 100%; display: block; border-radius: 22%; box-shadow: 0 2px 6px rgba(20, 64, 58, .28); }
+.learn-icon::after {
+  content: ""; position: absolute; inset: -4px;
+  border-radius: 28%;
+  border: 2px solid var(--teal-deep);
+  opacity: 0; pointer-events: none;
+}
+.learn-tree.hint .learn-icon::after { animation: treeRing 2.2s ease-out infinite; }
+@keyframes treeRing {
+  0% { transform: scale(.92); opacity: .7; }
+  70% { transform: scale(1.2); opacity: 0; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
 .offline-pill {
   font-size: .68rem; font-weight: 600; letter-spacing: .04em;
   padding: .15rem .55rem; border-radius: 999px;
   background: rgba(178, 58, 42, .12); color: #8c281b;
   border: 1px solid rgba(178, 58, 42, .28);
 }
-.top h1.wordmark { margin: 0; font-family: var(--wordmark); font-weight: 400; font-size: clamp(2rem, min(7.4vw, 5.2dvh), 2.9rem); letter-spacing: 0; max-width: none; line-height: 1.12; color: var(--teal-deep); padding-right: .1em; }
-.tagline { margin: .1rem 0 0; font-family: var(--brand-sans); font-weight: 600; font-size: clamp(.56rem, 2.2vw, .7rem); letter-spacing: .17em; text-transform: uppercase; color: var(--teal-ink); line-height: 1.35; }
-.tagline .tl { display: inline; }
-@media (max-width: 600px) { .tagline .tl { display: block; } }
-.info-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; margin-left: .42rem; padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(29, 27, 24, .28);
-  background: rgba(29, 27, 24, .04);
-  color: var(--ink-soft);
-  font-family: var(--sans); font-style: normal; font-weight: 700; font-size: .62rem; line-height: 1;
-  vertical-align: middle;
-  transform: translateY(-2px);
-  cursor: pointer;
-  transition: background .18s, color .18s;
+.learn-copy { display: flex; flex-direction: column; min-width: 0; }
+.learn-copy .wordmark {
+  font-family: var(--wordmark); font-weight: 400;
+  font-size: clamp(1.7rem, min(7vw, 5dvh), 2.5rem);
+  line-height: 1.1; color: var(--teal-deep); padding-right: .1em;
 }
-.info-btn:hover { background: rgba(29, 27, 24, .1); color: var(--ink); }
+.learn-prompt {
+  white-space: nowrap;
+  margin-top: .02rem;
+  font-family: var(--brand-sans); font-weight: 600;
+  font-size: clamp(.66rem, 2.4vw, .78rem);
+  letter-spacing: .01em; line-height: 1.3;
+  color: var(--teal-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .learn-tree.hint .learn-icon::after { animation: none; opacity: .5; transform: none; }
+}
+@media (max-width: 420px) {
+  .learn-tree { gap: .55rem; padding-right: .2rem; }
+  .learn-prompt { font-size: .6rem; letter-spacing: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .learn-icon { width: 36px; height: 36px; }
+  .learn-copy .wordmark { font-size: 1.4rem; }
+  .learn-prompt { font-size: .62rem; }
+  .learn-tree { gap: .55rem; }
+}
+
 .top-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
 .count { margin: 0; font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
 .shuffle-btn {
@@ -180,10 +215,11 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   min-width: 0;
   padding: .45rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
 }
-/* ---------- search: always-visible bar pinned to the bottom of the shelf screen ---------- */
+/* ---------- search: always-visible teal bar pinned to the bottom of the shelf screen ---------- */
 .search-bar {
-  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 20;
-  padding: .6rem max(.9rem, calc(var(--safe-right) + .9rem)) calc(.6rem + var(--safe-bottom)) max(.9rem, calc(var(--safe-left) + .9rem));
+  position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 20;
+  display: flex; justify-content: center;
+  padding: .6rem max(var(--gutter), calc(var(--safe-right) + var(--gutter))) calc(.6rem + var(--safe-bottom)) max(var(--gutter), calc(var(--safe-left) + var(--gutter)));
   background: var(--teal);
   border-top: 1px solid rgba(20, 64, 58, .35);
   box-shadow: 0 -8px 22px -12px rgba(20, 64, 58, .5);
@@ -194,7 +230,9 @@ body.locked .search-bar { visibility: hidden; }
 .shelf-search {
   position: relative;
   display: flex; align-items: center;
-  max-width: 46rem; margin: 0 auto;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 680px; margin: 0 auto;
 }
 .shelf-search[hidden] { display: none; }
 .shelf-search-label {
@@ -231,54 +269,6 @@ body.locked .search-bar { visibility: hidden; }
   font-size: 1.5rem; line-height: 1;
 }
 .search-clear[hidden] { display: none; }
-
-/* ---------- featured promo video ---------- */
-.hero {
-  flex: 0 0 auto;
-  padding: .55rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) 0 max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem));
-}
-.hero-frame {
-  position: relative;
-  height: var(--hero-h);
-  aspect-ratio: 16 / 9;
-  max-width: 100%;
-  margin: 0 auto;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--teal-ink);
-  border: 3px solid var(--teal);
-  box-shadow: 0 10px 22px -12px rgba(20, 64, 58, .7);
-}
-.hero-video { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--teal-ink); }
-.hero-play {
-  position: absolute; inset: 0; width: 100%;
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .45rem;
-  padding: 0 0 0 .9rem; width: 34%;
-  border: 0; background: none;
-  cursor: pointer; color: #fff;
-}
-.hero-play[hidden] { display: none; }
-.hero-play-disc {
-  display: grid; place-items: center;
-  width: 54px; height: 54px; border-radius: 50%;
-  background: var(--teal-deep); color: #fff;
-  border: 3px solid #fff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
-}
-.hero-play-disc svg { width: 24px; height: 24px; margin-left: 3px; }
-.hero-play-label {
-  font-family: var(--brand-sans); font-weight: 600; font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
-  padding: .3rem .55rem; border-radius: 999px; white-space: nowrap; background: var(--teal-ink); color: #fff;
-}
-.hero-full {
-  position: absolute; top: .45rem; right: .45rem;
-  width: 36px; height: 36px; padding: 0; border-radius: 50%;
-  display: grid; place-items: center;
-  border: 0; cursor: pointer; color: #fff;
-  background: rgba(20, 64, 58, .78);
-}
-.hero-full svg { width: 18px; height: 18px; }
-.hero.is-playing .hero-full { top: .45rem; }
 
 .cat-chips-wrap {
   position: relative;
@@ -364,13 +354,15 @@ body.locked .search-bar { visibility: hidden; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 0 max(.65rem, calc(var(--safe-bottom) + .35rem));
+  padding: 0;
 }
 .shelf {
   position: relative;
   z-index: 1;
   display: flex; align-items: flex-end;
-  height: calc(var(--shelf-h) + 46px);
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
   overflow: hidden;
   isolation: isolate;
   contain: layout paint;
@@ -472,7 +464,7 @@ body.locked .search-bar { visibility: hidden; }
 
 .ledge {
   height: 12px;
-  margin: -30px max(clamp(.5rem, 3vw, 2rem), calc(var(--safe-right) + .5rem)) 0 max(clamp(.5rem, 3vw, 2rem), calc(var(--safe-left) + .5rem));
+  margin: -18px max(clamp(.5rem, 3vw, 2rem), calc(var(--safe-right) + .5rem)) 0 max(clamp(.5rem, 3vw, 2rem), calc(var(--safe-left) + .5rem));
   background: linear-gradient(#d9cdb7, #b9a88a);
   border-radius: 3px;
   box-shadow: 0 14px 24px -10px rgba(60,40,10,.45);
@@ -1137,7 +1129,6 @@ html[data-vt="branch"]::view-transition-new(root) {
 
 /* phone tweaks */
 @media (max-width: 600px) {
-  :root { --shelf-h: clamp(165px, 42dvh, 340px); }
   .top { align-items: flex-start; gap: .5rem; }
   .top-actions { padding-top: .05rem; }
   .left-head { display: grid; grid-template-columns: 38% 1fr; gap: 1rem; align-items: end; }
@@ -1147,12 +1138,9 @@ html[data-vt="branch"]::view-transition-new(root) {
 }
 /* landscape phones / short screens: keep the shelf on one screen */
 @media (max-height: 520px) {
-  :root { --shelf-h: clamp(120px, 44dvh, 205px); }
   .top { padding-top: max(.45rem, var(--safe-top)); align-items: center; }
-  .eyebrow-row { margin-bottom: .1rem; }
-  .top h1.wordmark { font-size: 1.7rem; }
-  .shelf { height: calc(var(--shelf-h) + 34px); padding-bottom: 12px; }
-  .ledge { margin-top: -22px; height: 10px; }
+  .shelf { padding-bottom: 12px; }
+  .ledge { height: 10px; }
   .now { height: 2.6rem; margin-top: .45rem; }
   .now .t { font-size: 1.02rem; }
 }
@@ -1221,106 +1209,27 @@ html[data-vt="branch"]::view-transition-new(root) {
   background: rgba(178, 58, 42, .88);
 }
 
+/* ---------- shelf fills the space between the chips and the bottom search bar ---------- */
+.app-shell { position: relative; padding-bottom: var(--search-bar-h); }
+#shelf-main { justify-content: flex-end; }
+.shelf-wrap { justify-content: flex-end; }
+.now { height: auto; min-height: 3rem; margin-top: .45rem; margin-bottom: .5rem; }
 
-/* =====================================================================
-   Responsive shelf layouts (phone portrait/landscape, Duo 2 single and
-   spanned, desktop). The bottom search bar lives inside .shelf-right, so
-   whenever .shelf-right is one screen segment the bar stays on that screen.
-   ===================================================================== */
-.app-shell > .top, .shelf-left, .shelf-right { min-width: 0; min-height: 0; }
-.shelf-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.shelf-left, .shelf-right { display: flex; flex-direction: column; min-height: 0; }
-/* Search bar: pinned to the bottom of the shelf screen (absolute within .app-shell, so it
-   follows the iOS keyboard via --kb). On a Duo spanned side by side it sits only on the
-   right screen, clear of the hinge. */
-.app-shell { position: relative; }
-.shelf-right { padding-bottom: var(--search-bar-h); }
-.search-bar { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); }
-
-/* --- short landscape phones (height <= 520px): small video beside the shelf --- */
 @media (orientation: landscape) and (max-height: 520px) {
-  .shelf-body {
-    grid-template-columns: minmax(200px, 30%) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .shelf-left { justify-content: center; }
-  .hero { padding: .4rem .5rem .4rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem)); }
-  .hero-frame { height: auto; width: 100%; }
-  .hero-play { padding-left: .5rem; gap: .3rem; }
-  .hero-play-disc { width: 40px; height: 40px; border-width: 2px; }
-  .hero-play-disc svg { width: 18px; height: 18px; }
-  .hero-play-label { font-size: .52rem; padding: .22rem .42rem; }
-  .hero-full { width: 30px; height: 30px; top: .35rem; right: .35rem; }
-  .shelf-right .shelf-tools { padding-left: .75rem; }
-  .shelf-left { padding-bottom: var(--search-bar-h); }
-  .shelf-body { position: relative; }
-  .search-bar { padding-top: .35rem; padding-bottom: calc(.35rem + var(--safe-bottom)); }
-  .shelf-body { --search-bar-h: calc(52px + var(--safe-bottom)); }
-
-  .shelf-right { padding-bottom: var(--search-bar-h); }
-  .shelf-search-input { height: 40px; }
+  :root { --search-bar-h: calc(58px + var(--safe-bottom)); }
+  .search-bar { padding-top: .4rem; padding-bottom: calc(.4rem + var(--safe-bottom)); }
+  .shelf-search-input { height: 44px; }
 }
 
-/* --- Duo 2 spanned, vertical hinge (two screens side by side):
-       left screen = wordmark + featured video, right screen = chips + shelf + search --- */
+/* ---------- Duo 2 spanned, vertical hinge: shelf uses the full width. The title/author is
+   centred on the right screen so it stays clear of the hinge; the search field stays centred
+   across the whole screen (the hinge may cross the field). ---------- */
 @media (horizontal-viewport-segments: 2) {
-  .app-shell {
-    display: grid;
-    grid-template-columns:
-      env(viewport-segment-width 0 0, 50%)
-      minmax(0, calc(env(viewport-segment-left 1 0, 50%) - env(viewport-segment-right 0 0, 50%)))
-      minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "head hinge shelf"
-      "video hinge shelf";
+  .now {
+    width: env(viewport-segment-width 1 0, 50%);
+    margin-left: env(viewport-segment-left 1 0, 50%);
+    margin-right: 0;
+    padding-left: 1rem;
+    padding-right: max(1rem, calc(var(--safe-right) + 1rem));
   }
-  .app-shell > .top { grid-area: head; align-self: start; }
-  .shelf-body { display: contents; }
-  .shelf-left { grid-area: video; justify-content: center; }
-  .shelf-right { grid-area: shelf; }
-  .hero { padding: 0 clamp(1rem, 4vw, 2.5rem); }
-  .hero-frame { height: auto; width: 100%; }
-  .shelf-right .shelf-tools {
-    padding-top: max(.85rem, calc(var(--safe-top) + .4rem));
-    padding-right: calc(max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) + 8.5rem);
-  }
-  .search-bar { left: env(viewport-segment-left 1 0, 50%); }
-  .top-actions {
-    position: absolute; z-index: 3;
-    top: max(.85rem, calc(var(--safe-top) + .4rem));
-    right: max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem));
-  }
-  :root { --shelf-h: clamp(150px, 34dvh, 320px); }
 }
-
-/* --- Duo 2 spanned, horizontal hinge (two screens stacked):
-       top screen = wordmark + featured video, bottom screen = chips + shelf + search --- */
-@media (vertical-viewport-segments: 2) {
-  .app-shell {
-    display: grid;
-    grid-template-rows:
-      auto
-      minmax(0, calc(env(viewport-segment-height 0 0, 50%) - 5.5rem))
-      minmax(0, calc(env(viewport-segment-top 0 1, 50%) - env(viewport-segment-bottom 0 0, 50%)))
-      minmax(0, 1fr);
-    grid-template-areas:
-      "head"
-      "video"
-      "hinge"
-      "shelf";
-  }
-  .app-shell > .top { grid-area: head; }
-  .shelf-body { display: contents; }
-  .shelf-left { grid-area: video; justify-content: center; }
-  .shelf-right { grid-area: shelf; padding-top: .9rem; }
-  .hero-frame { height: min(calc((100vw - 2.4rem) * 9 / 16), calc(env(viewport-segment-height 0 0, 50vh) - 8rem)); }
-  :root { --shelf-h: clamp(140px, calc(env(viewport-segment-height 0 1, 50dvh) - 230px), 360px); }
-}
-
