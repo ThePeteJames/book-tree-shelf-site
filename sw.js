@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v25 (teal rebrand, featured hero video, bottom search bar) */
+/* Tree Book Service Worker — v27 (responsive layouts: phone landscape, Duo 2 spanned) */
 "use strict";
 
-const VERSION = "v25";
+const VERSION = "v27";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

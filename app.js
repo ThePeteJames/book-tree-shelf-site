@@ -575,8 +575,9 @@
     now.style.width = "";
     now.style.paddingRight = "";
     const segs = window.viewport && window.viewport.segments;
-    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x > segs[0].width) {
-      now.style.marginLeft = segs[1].x + "px";
+    const sr = now.parentElement.getBoundingClientRect();
+    if (segs && segs.length === 2 && segs[0].y === segs[1].y && segs[1].x > segs[0].width && sr.left < segs[1].x - 1) {
+      now.style.marginLeft = segs[1].x - sr.left + "px";
       now.style.width = segs[1].width + "px";
       now.style.paddingRight = "max(1rem, calc(var(--safe-right) + 1rem))";
     }

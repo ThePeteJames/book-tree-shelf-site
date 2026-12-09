@@ -82,7 +82,6 @@ body.locked .app-shell {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding-bottom: var(--search-bar-h);
   transform-origin: center 45%;
   will-change: transform;
   touch-action: none;
@@ -280,12 +279,6 @@ body.locked .search-bar { visibility: hidden; }
 }
 .hero-full svg { width: 18px; height: 18px; }
 .hero.is-playing .hero-full { top: .45rem; }
-@media (max-height: 520px) {
-  .hero { display: none; }
-  .search-bar { padding-top: .35rem; padding-bottom: calc(.35rem + var(--safe-bottom)); }
-  .shelf-search-input { height: 42px; }
-  :root { --search-bar-h: calc(54px + var(--safe-bottom)); }
-}
 
 .cat-chips-wrap {
   position: relative;
@@ -1226,5 +1219,108 @@ html[data-vt="branch"]::view-transition-new(root) {
 .promo-ctrl[hidden] { display: none; }
 .promo-ctrl[aria-pressed="true"] {
   background: rgba(178, 58, 42, .88);
+}
+
+
+/* =====================================================================
+   Responsive shelf layouts (phone portrait/landscape, Duo 2 single and
+   spanned, desktop). The bottom search bar lives inside .shelf-right, so
+   whenever .shelf-right is one screen segment the bar stays on that screen.
+   ===================================================================== */
+.app-shell > .top, .shelf-left, .shelf-right { min-width: 0; min-height: 0; }
+.shelf-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shelf-left, .shelf-right { display: flex; flex-direction: column; min-height: 0; }
+/* Search bar: pinned to the bottom of the shelf screen (absolute within .app-shell, so it
+   follows the iOS keyboard via --kb). On a Duo spanned side by side it sits only on the
+   right screen, clear of the hinge. */
+.app-shell { position: relative; }
+.shelf-right { padding-bottom: var(--search-bar-h); }
+.search-bar { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); }
+
+/* --- short landscape phones (height <= 520px): small video beside the shelf --- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shelf-body {
+    grid-template-columns: minmax(200px, 30%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .shelf-left { justify-content: center; }
+  .hero { padding: .4rem .5rem .4rem max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-left) + 1rem)); }
+  .hero-frame { height: auto; width: 100%; }
+  .hero-play { padding-left: .5rem; gap: .3rem; }
+  .hero-play-disc { width: 40px; height: 40px; border-width: 2px; }
+  .hero-play-disc svg { width: 18px; height: 18px; }
+  .hero-play-label { font-size: .52rem; padding: .22rem .42rem; }
+  .hero-full { width: 30px; height: 30px; top: .35rem; right: .35rem; }
+  .shelf-right .shelf-tools { padding-left: .75rem; }
+  .shelf-left { padding-bottom: var(--search-bar-h); }
+  .shelf-body { position: relative; }
+  .search-bar { padding-top: .35rem; padding-bottom: calc(.35rem + var(--safe-bottom)); }
+  .shelf-body { --search-bar-h: calc(52px + var(--safe-bottom)); }
+
+  .shelf-right { padding-bottom: var(--search-bar-h); }
+  .shelf-search-input { height: 40px; }
+}
+
+/* --- Duo 2 spanned, vertical hinge (two screens side by side):
+       left screen = wordmark + featured video, right screen = chips + shelf + search --- */
+@media (horizontal-viewport-segments: 2) {
+  .app-shell {
+    display: grid;
+    grid-template-columns:
+      env(viewport-segment-width 0 0, 50%)
+      minmax(0, calc(env(viewport-segment-left 1 0, 50%) - env(viewport-segment-right 0 0, 50%)))
+      minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "head hinge shelf"
+      "video hinge shelf";
+  }
+  .app-shell > .top { grid-area: head; align-self: start; }
+  .shelf-body { display: contents; }
+  .shelf-left { grid-area: video; justify-content: center; }
+  .shelf-right { grid-area: shelf; }
+  .hero { padding: 0 clamp(1rem, 4vw, 2.5rem); }
+  .hero-frame { height: auto; width: 100%; }
+  .shelf-right .shelf-tools {
+    padding-top: max(.85rem, calc(var(--safe-top) + .4rem));
+    padding-right: calc(max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem)) + 8.5rem);
+  }
+  .search-bar { left: env(viewport-segment-left 1 0, 50%); }
+  .top-actions {
+    position: absolute; z-index: 3;
+    top: max(.85rem, calc(var(--safe-top) + .4rem));
+    right: max(clamp(1.1rem, 4vw, 3rem), calc(var(--safe-right) + 1rem));
+  }
+  :root { --shelf-h: clamp(150px, 34dvh, 320px); }
+}
+
+/* --- Duo 2 spanned, horizontal hinge (two screens stacked):
+       top screen = wordmark + featured video, bottom screen = chips + shelf + search --- */
+@media (vertical-viewport-segments: 2) {
+  .app-shell {
+    display: grid;
+    grid-template-rows:
+      auto
+      minmax(0, calc(env(viewport-segment-height 0 0, 50%) - 5.5rem))
+      minmax(0, calc(env(viewport-segment-top 0 1, 50%) - env(viewport-segment-bottom 0 0, 50%)))
+      minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "video"
+      "hinge"
+      "shelf";
+  }
+  .app-shell > .top { grid-area: head; }
+  .shelf-body { display: contents; }
+  .shelf-left { grid-area: video; justify-content: center; }
+  .shelf-right { grid-area: shelf; padding-top: .9rem; }
+  .hero-frame { height: min(calc((100vw - 2.4rem) * 9 / 16), calc(env(viewport-segment-height 0 0, 50vh) - 8rem)); }
+  :root { --shelf-h: clamp(140px, calc(env(viewport-segment-height 0 1, 50dvh) - 230px), 360px); }
 }
 
