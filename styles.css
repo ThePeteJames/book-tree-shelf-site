@@ -1529,3 +1529,17 @@ html.ios-standalone .promo-bar {
   .rs-stars.is-settle .star { animation: none; }
   .rs-stars .star.is-lift { transform: none; }
 }
+
+/* ---- Science panel: Musk quote ---- */
+.promo-science .promo-science-quote {
+  margin: 1.2rem 0 1.3rem; padding: .2rem 0 .2rem 1rem;
+  border-left: 3px solid var(--teal);
+}
+.promo-science .promo-science-quote p {
+  margin: 0 0 .45rem; font-family: var(--serif); font-style: italic;
+  font-size: 1.04rem; line-height: 1.55; color: rgba(244, 240, 232, .95);
+}
+.promo-science .promo-science-quote footer {
+  font-family: var(--brand-sans); font-size: .82rem; font-weight: 600;
+  letter-spacing: .04em; color: #8fc9b8;
+}
