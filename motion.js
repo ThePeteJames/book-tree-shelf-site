@@ -321,7 +321,9 @@
     } else if (realAngle != null && (p.mode === "spanned-v" || cls !== "other")) {
       active = true; source = "sensor"; target = realAngle;
     } else if (p.mode === "spanned-v") {
-      active = true; source = "segments"; target = folded ? FOLDED_ANGLE : SPANNED_ANGLE;
+      // With the Device Posture API, `continuous` + two segments means opened flat: a gentle bend.
+      const flat = navigator.devicePosture?.type === "continuous";
+      active = true; source = "segments"; target = folded ? FOLDED_ANGLE : flat ? REST_ANGLE : SPANNED_ANGLE;
     } else if (cls === "inner") {
       active = true; source = folded ? "posture" : "size"; target = folded ? FOLDED_ANGLE : REST_ANGLE;
     }

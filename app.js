@@ -1804,6 +1804,9 @@
     if (!b) return;
     const prevOpen = openIdx;
     if (prevOpen >= 0 && prevOpen !== i) stopSpeech();
+    // Foldable book pose (posture.js): prev/next turns the page across the crease. Snapshots
+    // the old pages now; pageTurn() runs once the new book is rendered.
+    const pageTurn = opts.swap && !opts.fromRoute && prevOpen >= 0 ? window.TreeBookPosture?.beginPageTurn?.(opts.dir || 1) : null;
 
     openIdx = i;
     lastFocus = fromEl || document.activeElement;
@@ -1849,7 +1852,12 @@
     // Cover-first open (motion.js): the cover pops up large from the spine, FLIPs to its place
     // here, the title slides out from behind it and the page staggers in. Reduced motion: a fade.
     const tbm = window.TreeBookMotion;
-    if (!opts.swap && !opts.fromRoute && spineEl && tbm?.canAnimate()) {
+    if (pageTurn) {
+      detail.classList.remove("fallback-open", "vt-active");
+      commitDOM();
+      detail.classList.add("open");
+      pageTurn();
+    } else if (!opts.swap && !opts.fromRoute && spineEl && tbm?.canAnimate()) {
       detail.classList.remove("fallback-open", "vt-active");
       commitDOM();
       tbm.openBook({ spineEl, book: b, detail, shelf });
@@ -1891,7 +1899,7 @@
       }
     }
 
-    if (opts.springFrom) {
+    if (opts.springFrom && !pageTurn) {
       springDetailGridFrom(opts.springFrom.u0, opts.springFrom.v0, 17);
     }
 
@@ -1908,6 +1916,18 @@
       }, 50);
     }
   }
+
+  // Foldable posture (posture.js): a read-only view of the shelf, and opening a book from the
+  // laptop-pose stage goes through the spine's own tap.
+  window.TreeBookApp = {
+    get books() { return books; },
+    get current() { return current; },
+    get openIdx() { return openIdx; },
+    open(i) {
+      if (i === current) slots[i]?.querySelector(".book3d")?.click();
+      else if (books[i]) open(i, slots[i]?.querySelector(".book3d"));
+    },
+  };
 
   function syncBookHash(b, branchIdx, replaceOnly = false) {
     const targetHash = branchIdx > 0 ? `#/${b.id}/branch-${branchIdx + 1}` : `#/${b.id}`;

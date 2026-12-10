@@ -1,0 +1,436 @@
+/* =====================================================================
+   Tree Book posture layouts (posture.js). Everything here is gated on the classes posture.js
+   puts on <html>, so with no foldable APIs nothing below applies:
+     .tbp-on      two screen segments (real, inferred or simulated)
+     .tbp-book    side by side: the Duo held like a book (vertical fold)
+     .tbp-laptop  stacked: the Duo stood up like a laptop (horizontal fold)
+     .tbp-folded  device-posture: folded (else flat with segments)
+   Geometry comes from env(viewport-segment-*) when the browser has it, with posture.js's
+   --tbp-* px values (same numbers, or the inferred / simulated fold) as the fallback.
+   ===================================================================== */
+
+/* Fold edges: --tbp-l / --tbp-r = where the left page ends / right page starts (book);
+   --tbp-t / --tbp-btm = where the top half ends / bottom half starts (laptop). From posture.js
+   everywhere; from env(viewport-segment-*) itself when the segments are real and the browser
+   parses it (an env() it cannot parse would make the whole custom property invalid). */
+.tbp-book {
+  --tbp-l: var(--tbp-fx);
+  --tbp-r: calc(var(--tbp-fx) + var(--tbp-fw));
+  --tbp-cx: calc((var(--tbp-l) + var(--tbp-r)) / 2);
+}
+.tbp-laptop {
+  --tbp-t: var(--tbp-fy);
+  --tbp-btm: calc(var(--tbp-fy) + var(--tbp-fh));
+  --tbp-cy: calc((var(--tbp-t) + var(--tbp-btm)) / 2);
+}
+@supports (width: env(viewport-segment-width 0 0, 1px)) {
+  @media (horizontal-viewport-segments: 2) {
+    .tbp-real.tbp-book {
+      --tbp-l: env(viewport-segment-right 0 0, var(--tbp-fx));
+      --tbp-r: env(viewport-segment-left 1 0, calc(var(--tbp-fx) + var(--tbp-fw)));
+    }
+  }
+  @media (vertical-viewport-segments: 2) {
+    .tbp-real.tbp-laptop {
+      --tbp-t: env(viewport-segment-bottom 0 0, var(--tbp-fy));
+      --tbp-btm: env(viewport-segment-top 0 1, calc(var(--tbp-fy) + var(--tbp-fh)));
+    }
+  }
+}
+
+/* ---------- the crease: gutter shading over everything, deeper when folded ---------- */
+.tbp-crease { display: none; }
+.tbp-on .tbp-crease {
+  display: block;
+  position: fixed; z-index: 125;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: .5;
+  transition: opacity .5s var(--ease);
+}
+.tbp-on.tbp-folded .tbp-crease { opacity: 1; }
+.tbp-book .tbp-crease {
+  top: 0; bottom: 0;
+  left: calc(var(--tbp-cx) - 64px); width: 128px;
+  background:
+    linear-gradient(90deg, rgba(70,48,24,0) 0%, rgba(70,48,24,.07) 30%, rgba(48,32,14,.24) 47%, rgba(30,20,8,.34) 50%, rgba(48,32,14,.2) 53%, rgba(70,48,24,.06) 72%, rgba(70,48,24,0) 100%);
+}
+.tbp-laptop .tbp-crease {
+  left: 0; right: 0;
+  top: calc(var(--tbp-cy) - 40px); height: 80px;
+  background:
+    linear-gradient(180deg, rgba(70,48,24,0) 0%, rgba(48,32,14,.14) 40%, rgba(30,20,8,.26) 50%, rgba(48,32,14,.1) 60%, rgba(70,48,24,0) 100%);
+}
+
+/* ======================= SHELF ======================= */
+
+/* motion.css's own hinge shade is placed relative to the shelf, which now lives on one segment;
+   the crease above replaces it. */
+.tbp-book .shelf-wrap::after,
+.tbp-laptop .app-shell::after { display: none; }
+
+/* Accordion (posture.js writes the slot transforms per frame while it runs). */
+.shelf.tbp-acc .slot { transition: none !important; will-change: transform; }
+
+/* Both poses: the header runs across the top (brand on the first segment, count and badge at
+   the far end), the stage (the book in focus) fills the first segment under it, and the shelf
+   lives in the second segment. */
+.tbp-on .top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; }
+
+/* ---------- book pose: left page = brand, the book in focus, search field; right page = count,
+   badge, the shelf (bending into the crease), caption, chips. ---------- */
+.tbp-book .app-shell { padding-left: var(--tbp-r); padding-top: var(--tbp-top-h, 96px); }
+.tbp-book .learn-tree { max-width: calc(var(--tbp-l) - 2rem); }
+.tbp-book .learn-prompt { white-space: normal; }
+.tbp-book .now {
+  width: auto;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 1rem;
+  padding-right: max(1rem, calc(var(--safe-right) + 1rem));
+}
+.tbp-book {
+  --search-bar-h: calc(.6rem + var(--search-field-h) + .6rem + var(--safe-bottom));
+  --chips-drop: 0px;
+}
+.tbp-book .search-bar {
+  display: grid;
+  grid-template-columns: var(--tbp-l) minmax(0, 1fr);
+  column-gap: calc(var(--tbp-r) - var(--tbp-l));
+  align-items: center;
+  padding-left: 0; padding-right: 0;
+}
+.tbp-book .shelf-search {
+  width: auto; max-width: none;
+  margin: 0 1.4rem 0 max(1.25rem, calc(var(--safe-left) + 1rem));
+}
+.tbp-book .shelf-tools { max-width: none; margin: 0; padding-right: max(.75rem, var(--safe-right)); }
+.tbp-book .cat-chips > :first-child { margin-left: .9rem; }
+/* The caption and the count sit on the right page; nothing reads across the crease. */
+.tbp-book .top-actions { max-width: calc(100% - var(--tbp-r)); }
+
+/* ---------- laptop pose: the top half is the stage (book in focus, big type), the bottom half is
+   the shelf, caption, search and chips. The header stays at the top of the stage. ---------- */
+.tbp-stage { display: none; }
+.tbp-laptop .app-shell { padding-top: var(--tbp-btm); }
+.tbp-on .tbp-stage {
+  position: absolute; left: 0; right: 0; z-index: 3;
+  top: var(--tbp-top-h, 96px);
+  height: calc(var(--tbp-t) - var(--tbp-top-h, 96px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(1.1rem, 4vw, 2rem);
+  padding: .4rem max(var(--gutter), calc(var(--safe-right) + 1rem)) 1.6rem max(var(--gutter), calc(var(--safe-left) + 1rem));
+  transform-origin: 50% 100%;
+  perspective: 1200px;
+}
+.tbp-book .tbp-stage {
+  right: auto; width: var(--tbp-l);
+  height: calc(100% - var(--tbp-top-h, 96px) - var(--search-bar-h));
+  padding-bottom: 1rem;
+  padding-right: 1.6rem;
+  transform-origin: 100% 50%;
+}
+.tbp-stage-cover {
+  height: min(100%, 340px);
+  aspect-ratio: .64;
+  margin: 0; padding: 0; border: 0;
+  border-radius: 3px 8px 8px 3px;
+  overflow: hidden;
+  background: #ddd5c6;
+  box-shadow: 0 26px 44px -18px rgba(30,20,10,.55), 0 6px 14px -6px rgba(30,20,10,.35);
+  cursor: pointer;
+  transform: rotateY(9deg);
+  transform-origin: 0 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.tbp-book .tbp-stage-cover { height: min(100%, 300px); transform: rotateY(-9deg); transform-origin: 100% 50%; }
+.tbp-book .tbp-stage-title { font-size: clamp(1.35rem, 2.6vw, 1.9rem); }
+.tbp-book .tbp-stage-trunk { font-size: clamp(.98rem, 1.7vw, 1.15rem); -webkit-line-clamp: 8; }
+.tbp-stage-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tbp-stage-copy { min-width: 0; align-self: center; }
+.tbp-stage-kicker {
+  margin: 0 0 .3rem;
+  font: 600 .68rem/1.2 var(--brand-sans);
+  letter-spacing: .18em; text-transform: uppercase;
+  color: var(--teal-deep);
+}
+.tbp-stage-title {
+  margin: 0;
+  font-family: var(--serif); font-weight: 600;
+  font-size: clamp(1.5rem, 4.6vw, 2.3rem); line-height: 1.08;
+  color: var(--ink);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tbp-stage-author { margin: .35rem 0 .7rem; font: 600 .82rem/1.3 var(--brand-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.tbp-stage-trunk {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.02rem, 2.7vw, 1.3rem); line-height: 1.42;
+  color: var(--ink);
+  border-left: 3px solid var(--tbp-stage-accent, var(--teal));
+  padding-left: .85rem;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tbp-stage-open {
+  margin-top: .9rem;
+  min-height: 40px; padding: 0 1.1rem;
+  border-radius: 999px; border: 0;
+  background: var(--teal-deep); color: #f4f0e8;
+  font: 600 .84rem/1 var(--brand-sans);
+  cursor: pointer;
+}
+.tbp-stage-open[hidden] { display: none; }
+
+/* ======================= BOOK VIEW ======================= */
+
+/* ---------- book pose: a two-page spread. Left page: cover, title, trunk. Right page: branches,
+   leaves and recall. Each page scrolls on its own; nothing sits in the crease. ---------- */
+.tbp-book .detail-inner { overflow: hidden; }
+.tbp-book .detail-grid {
+  position: relative;
+  grid-template-columns: var(--tbp-l) minmax(0, 1fr);
+  column-gap: calc(var(--tbp-r) - var(--tbp-l));
+  padding: 0; max-width: none; margin: 0;
+  height: calc(100dvh - var(--tbp-grid-top, 4rem));
+}
+.tbp-book .pane {
+  height: 100%; min-height: 0;
+  overflow-y: auto;
+  position: static !important;
+  touch-action: pan-y;
+  padding: .25rem 1.6rem 3.4rem;
+  overscroll-behavior: contain;
+}
+.tbp-book .pane-left { padding-left: max(1.4rem, calc(var(--safe-left) + 1rem)); box-shadow: inset -26px 0 28px -26px rgba(0,0,0,.45); }
+.tbp-book .pane-right { padding-right: max(1.4rem, calc(var(--safe-right) + 1rem)); box-shadow: inset 26px 0 28px -26px rgba(0,0,0,.45); }
+.tbp-book .detail-bar .btn-txt { display: none; }
+.tbp-book .detail-bar .bar-nav .icon-btn { padding: .42rem .58rem; }
+/* folios: the author at the foot of the left page, the title at the foot of the right */
+.tbp-book .detail-grid::before,
+.tbp-book .detail-grid::after {
+  position: absolute; bottom: 0; z-index: 2;
+  padding: 1.4rem 1rem max(.7rem, var(--safe-bottom));
+  font: 600 .64rem/1 var(--brand-sans);
+  letter-spacing: .2em; text-transform: uppercase;
+  text-align: center;
+  color: color-mix(in srgb, var(--fg) 52%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 55%);
+  pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tbp-book .detail-grid::before { content: "— " attr(data-tbp-author) " —"; left: 0; width: var(--tbp-l); }
+.tbp-book .detail-grid::after { content: "— " attr(data-tbp-title) " —"; left: var(--tbp-r); right: 0; }
+
+/* page turn (posture.js beginPageTurn): static snapshots of the old pages over the live new ones */
+.tbp-turn {
+  position: absolute; left: 0; right: 0; z-index: 9;
+  perspective: 2400px;
+  pointer-events: none;
+}
+.tbp-page {
+  position: absolute; top: 0;
+  overflow: hidden;
+}
+.tbp-page .tbp-page-pane { position: static !important; padding: .25rem 1.6rem 3.4rem; box-shadow: none; }
+.tbp-leaf { position: absolute; top: 0; height: 100%; width: 0; transform-style: preserve-3d; will-change: transform; }
+.tbp-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 0 40px rgba(0,0,0,.25); }
+.tbp-back { transform: rotateY(180deg); }
+.tbp-leaf-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.08) 45%, rgba(255,255,255,.05));
+  opacity: 0; pointer-events: none;
+}
+.tbp-leaf.tbp-prev .tbp-leaf-shade { background: linear-gradient(270deg, rgba(0,0,0,.45), rgba(0,0,0,.08) 45%, rgba(255,255,255,.05)); }
+
+/* ---------- laptop pose: the top half is the display (cover beside the title and the trunk in
+   big type), the bottom half is the working area (branches, leaves, recall). ---------- */
+.tbp-laptop .detail-inner { overflow: hidden; }
+.tbp-laptop .detail-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(var(--tbp-t) - var(--tbp-grid-top, 4rem)) minmax(0, 1fr);
+  row-gap: calc(var(--tbp-btm) - var(--tbp-t));
+  padding: 0; max-width: none; margin: 0;
+  height: calc(100dvh - var(--tbp-grid-top, 4rem));
+}
+.tbp-laptop .pane {
+  min-height: 0;
+  overflow-y: auto;
+  position: static !important;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 0 max(1.25rem, calc(var(--safe-right) + 1rem)) 1.2rem max(1.25rem, calc(var(--safe-left) + 1rem));
+}
+.tbp-laptop .pane-left {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 1.4rem;
+  align-content: start;
+}
+.tbp-laptop .left-head { display: contents; }
+.tbp-laptop .cover-stage { grid-row: 1 / 3; align-self: start; padding: .2rem 0 1rem; }
+.tbp-laptop .cover3d { width: min(30vw, 200px); }
+.tbp-laptop .meta { grid-column: 2; align-self: end; padding-bottom: .7rem; }
+.tbp-laptop .trunk-card { grid-column: 2; }
+.tbp-laptop .trunk-text { font-size: clamp(1.08rem, 2.8vw, 1.32rem); line-height: 1.45; }
+.tbp-laptop .pane-right { padding-top: .9rem; }
+
+/* ======================= PROMO ======================= */
+.tbp-promo-panel { display: none; }
+.tbp-on .tbp-promo-panel {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .55rem;
+  padding: 4rem 1.5rem 5rem;
+  text-align: center;
+  color: #f4f0e8;
+  pointer-events: none;
+}
+.tbp-promo-mark { margin: 0; font-family: var(--wordmark); font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1.1; color: #9fd0c2; }
+.tbp-promo-tag { margin: 0 0 .6rem; font: 600 .9rem/1.35 var(--brand-sans); color: rgba(244,240,232,.86); max-width: 22rem; }
+.tbp-promo-bar { width: min(80%, 320px); height: 4px; border-radius: 4px; background: rgba(244,240,232,.18); overflow: hidden; }
+.tbp-promo-bar span { display: block; height: 100%; background: #5d9e8c; transform-origin: 0 50%; transform: scaleX(0); }
+.tbp-promo-time { margin: 0; font: 500 .74rem/1 var(--brand-sans); letter-spacing: .06em; color: rgba(244,240,232,.7); font-variant-numeric: tabular-nums; }
+.tbp-promo-play {
+  pointer-events: auto;
+  width: 64px; height: 64px; margin-top: .4rem;
+  border-radius: 50%; border: 0;
+  background: rgba(244,240,232,.14); color: #f4f0e8;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.tbp-promo-play svg { width: 28px; height: 28px; }
+.tbp-promo-play .tbp-i-play { display: none; }
+.tbp-promo-play.is-paused .tbp-i-play { display: inline; }
+.tbp-promo-play.is-paused .tbp-i-pause { display: none; }
+/* v35 promo: a flex column of .promo-bar (controls) above the video. In a two-segment layout the
+   film takes one segment and the bar + panel take the other, nothing across the crease. */
+.tbp-book .promo-video { position: absolute; left: 0; top: 0; width: var(--tbp-l); height: 100%; padding-bottom: 0; }
+.tbp-book .promo-bar { position: absolute; left: var(--tbp-r); right: 0; top: 0; z-index: 2; }
+.tbp-book .tbp-promo-panel { left: var(--tbp-r); }
+.tbp-laptop .promo-video { position: absolute; left: 0; top: 0; width: 100%; height: var(--tbp-t); padding-bottom: 0; }
+.tbp-laptop .promo-bar { position: absolute; left: 0; right: 0; top: var(--tbp-btm); z-index: 2; }
+.tbp-laptop .tbp-promo-panel { top: var(--tbp-btm); }
+.tbp-book .promo-error { left: calc(var(--tbp-l) / 2); }
+.tbp-laptop .promo-error { top: calc(var(--tbp-t) / 2); }
+
+/* ======================= OVERLAYS: clear of the crease ======================= */
+.tbp-book .toast,
+.tbp-book .speech-bar { left: calc(var(--tbp-r) + (100vw - var(--tbp-r)) / 2); }
+.tbp-book .speech-bar { width: min(calc(100vw - var(--tbp-r) - 2rem), 440px); }
+.tbp-book .ctx-backdrop,
+.tbp-book .tbp-sheet { padding-left: calc(var(--tbp-r) + 1rem); }
+.tbp-laptop .ctx-backdrop,
+.tbp-laptop .tbp-sheet { padding-top: calc(var(--tbp-btm) + 1rem); }
+
+/* ======================= DUO BADGE + SHEET ======================= */
+.tbp-badge {
+  display: inline-flex; align-items: center; gap: .32rem;
+  height: 30px; padding: 0 .7rem 0 .55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(30, 95, 85, .32);
+  background: var(--teal-wash); color: var(--teal-deep);
+  font: 600 .72rem/1 var(--brand-sans); letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tbp-badge[hidden] { display: none; }
+.tbp-badge svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.tbp-badge.is-sim { border-style: dashed; }
+@media (max-width: 480px) {
+  .tbp-badge { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  .tbp-badge .tbp-badge-txt { display: none; }
+}
+/* Phone portrait / the Duo's cover screen: the count sits top-right beside the wordmark, so the
+   badge goes under it instead of pushing it into the wordmark. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .top-actions .tbp-badge { position: absolute; right: 0; top: calc(100% + .4rem); }
+}
+.tbp-sheet {
+  position: fixed; inset: 0; z-index: 135;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+  background: rgba(12, 10, 8, .42);
+}
+.tbp-sheet[hidden] { display: none; }
+.tbp-sheet-card {
+  width: min(100%, 400px);
+  max-height: 100%; overflow-y: auto;
+  padding: 1.1rem 1.2rem 1rem;
+  border-radius: 20px;
+  background: #fbf8f1; color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  font-family: var(--brand-sans);
+  animation: tbpSheetIn .32s var(--ease) both;
+}
+@keyframes tbpSheetIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.tbp-sheet-eyebrow { display: flex; align-items: center; gap: .4rem; margin: 0 0 .4rem; font-size: .7rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--teal-deep); }
+.tbp-sheet-eyebrow svg { width: 18px; height: 18px; }
+.tbp-sheet-title { margin: 0 0 .35rem; font-family: var(--serif); font-size: 1.35rem; line-height: 1.2; }
+.tbp-sheet-now { margin: 0 0 .7rem; font-size: .8rem; font-weight: 600; color: var(--teal-ink); }
+.tbp-sheet-list { margin: 0 0 .7rem; padding-left: 1.1rem; font-size: .84rem; line-height: 1.45; color: var(--ink-soft); }
+.tbp-sheet-list li { margin-bottom: .4rem; }
+.tbp-sheet-list b { color: var(--ink); }
+.tbp-sheet-egg { margin: 0 0 .9rem; font-size: .76rem; font-style: italic; color: var(--ink-soft); }
+.tbp-sheet-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.tbp-sheet-actions button {
+  min-height: 40px; padding: 0 1rem; border-radius: 999px;
+  font: 600 .84rem/1 var(--brand-sans); cursor: pointer;
+  border: 1px solid rgba(30, 95, 85, .3); background: transparent; color: var(--teal-deep);
+}
+.tbp-sheet-actions .tbp-sheet-close { background: var(--teal-deep); color: #f4f0e8; border-color: var(--teal-deep); }
+
+.tbp-leaf-fx { position: fixed; z-index: 150; width: 22px; height: 22px; pointer-events: none; }
+.tbp-leaf-fx svg { width: 100%; height: 100%; display: block; }
+
+/* ======================= DEBUG OVERLAY (?posture-debug=1) ======================= */
+.tbp-debug {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
+  max-height: 48vh;
+  display: flex; flex-direction: column;
+  background: rgba(16, 22, 21, .94); color: #e9f1ee;
+  font: 12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  border-top: 2px solid #5d9e8c;
+  box-shadow: 0 -10px 30px rgba(0,0,0,.3);
+  padding-bottom: var(--safe-bottom);
+}
+.tbp-book .tbp-debug { left: var(--tbp-r); }
+.tbp-laptop .tbp-debug { max-height: calc(100vh - var(--tbp-btm)); }
+.tbp-debug.is-min { left: auto; right: max(.5rem, var(--safe-right)); bottom: max(.5rem, var(--safe-bottom)); background: none; border: 0; box-shadow: none; padding: 0; }
+.tbp-debug.is-min .tbp-debug-head,
+.tbp-debug.is-min .tbp-debug-body { display: none; }
+.tbp-debug-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+.tbp-debug-head b { color: #9fd0c2; font-size: 13px; }
+.tbp-debug button {
+  font: inherit; color: #e9f1ee; cursor: pointer;
+  min-height: 32px; min-width: 32px; padding: 0 .6rem;
+  border-radius: 8px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08);
+}
+.tbp-debug button[aria-pressed="true"] { background: #5d9e8c; border-color: #5d9e8c; color: #0e1514; font-weight: 700; }
+.tbp-debug-btns { display: flex; gap: .35rem; }
+.tbp-debug-body { overflow-y: auto; padding: .3rem .6rem .6rem; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.tbp-debug-table { width: 100%; border-collapse: collapse; }
+.tbp-debug-table th, .tbp-debug-table td { text-align: left; vertical-align: top; padding: .18rem .3rem .18rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.tbp-debug-table th { width: 38%; color: #9fb7b0; font-weight: 500; }
+.tbp-debug-table td { word-break: break-word; }
+.tbp-debug .ok { color: #8fe0a8; }
+.tbp-debug .no { color: #ffb4a0; }
+.tbp-debug .ua { font-size: 10.5px; color: #c8d6d2; }
+.tbp-debug-sim { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .55rem 0 .2rem; }
+.tbp-debug-logh { display: flex; align-items: center; justify-content: space-between; margin: .5rem 0 .2rem; color: #9fb7b0; }
+.tbp-debug-log { margin: 0; padding: 0; list-style: none; }
+.tbp-debug-log li { padding: .12rem 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.tbp-debug-log .t { color: #7f9c94; }
+.tbp-debug-chip { background: rgba(16,22,21,.9) !important; border-color: #5d9e8c !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tbp-sheet-card { animation: none; }
+  .tbp-on .tbp-crease { transition: none; }
+}
+
+/* The sheet grabber would sit on the crease in book pose (the gesture area stays). */
+.tbp-book .sheet-grabber span { visibility: hidden; }

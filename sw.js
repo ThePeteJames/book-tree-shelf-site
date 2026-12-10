@@ -1,7 +1,7 @@
 /* Tree Book Service Worker — v31 (recall dictation mic, edit pencil) */
 "use strict";
 
-const VERSION = "v37";
+const VERSION = "v38";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
@@ -14,6 +14,8 @@ const SHELL_PATHS = [
   "motion.css",
   "app.js",
   "motion.js",
+  "posture.js",
+  "posture.css",
   "manifest.webmanifest",
   "apple-touch-icon.png",
   "icons/icon.svg",
