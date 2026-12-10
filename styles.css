@@ -1419,3 +1419,37 @@ html.ios-standalone .promo-bar {
 
 .edit-short { display: none; }
 @media (max-width: 520px) { .edit-long { display: none; } .edit-short { display: inline; } }
+
+/* ---- "The science behind Tree Book" panel inside the promo (tap the tree) ---- */
+.promo-science-btn { border-radius: 999px; padding: 0 .85rem; min-height: 44px; font-family: var(--brand-sans); font-size: .86rem; font-weight: 600; }
+.promo-science-btn[aria-expanded="true"] { background: var(--teal); color: #fff; }
+.promo-science {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: .4rem max(1rem, var(--safe-left)) calc(1.4rem + var(--safe-bottom)) max(1rem, var(--safe-right));
+  box-sizing: border-box;
+  color: #f4f0e8;
+  font-family: var(--brand-sans);
+}
+.promo-science[hidden] { display: none; }
+.promo-player.science-open .promo-video { display: none; }
+.promo-science-card { max-width: 42rem; margin: 0 auto; }
+.promo-science h2 {
+  margin: .6rem 0 .8rem;
+  font-family: var(--wordmark); font-weight: 400;
+  font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.2;
+  color: #f4f0e8;
+}
+.promo-science p { margin: 0 0 1rem; font-size: .98rem; line-height: 1.62; color: rgba(244, 240, 232, .92); }
+.promo-science .promo-science-pop { font-weight: 500; }
+.promo-science a { color: #8fc9b8; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.promo-science a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.promo-science h3 {
+  margin: 1.4rem 0 .5rem;
+  font-size: .82rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--teal);
+}
+.promo-science-refs { margin: 0; padding-left: 1.3rem; }
+.promo-science-refs li { margin: 0 0 .55rem; font-size: .8rem; line-height: 1.5; color: rgba(244, 240, 232, .8); }

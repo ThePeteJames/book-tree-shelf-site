@@ -4074,6 +4074,33 @@
   function reconcileLocks() {
     if (!promoIsOpen() && detail.hidden && openIdx < 0) document.body.classList.remove("locked");
   }
+  /* "The science behind Tree Book" panel: toggled from the Science button in the promo bar.
+     Opening it pauses the video and swaps it for a scrollable text panel; closing it (button,
+     Escape or the close X is the whole promo) returns to the video with Replay shown. */
+  const promoScience = $("#promo-science");
+  const promoScienceBtn = $("#promo-science-btn");
+  let scienceWasPlaying = false;
+  function promoScienceOpen() { return !!promoScience && !promoScience.hidden; }
+  function setPromoScience(on) {
+    if (!promoScience || !promoScienceBtn) return;
+    on = !!on;
+    if (on === promoScienceOpen()) return;
+    promoScience.hidden = !on;
+    promoPlayer?.classList.toggle("science-open", on);
+    promoScienceBtn.setAttribute("aria-expanded", String(on));
+    if (on) {
+      scienceWasPlaying = !!promoVideo && !promoVideo.paused && !promoVideo.ended;
+      try { promoVideo?.pause(); } catch {}
+      promoScience.scrollTop = 0;
+    } else if (scienceWasPlaying && promoIsOpen()) {
+      scienceWasPlaying = false;
+      startPromoPlayback();
+    } else {
+      scienceWasPlaying = false;
+    }
+  }
+  promoScienceBtn?.addEventListener("click", () => setPromoScience(!promoScienceOpen()));
+
   function openPromoPlayer() {
     if (!promoPlayer || !promoVideo) return;
     if (promoIsOpen()) {
@@ -4088,6 +4115,7 @@
     surfaceBeforePromo = appSurfaceColor;
     setAppSurfaceColor(PROMO_BG);
     if (promoReplayBtn) promoReplayBtn.hidden = true;
+    setPromoScience(false);
     hidePromoError();
     if (promoVideo) promoVideo.style.transform = "";
     // Ensure a concrete src (iOS is picky with <source media>)
@@ -4108,6 +4136,7 @@
     try { promoVideo?.pause(); } catch {}
     if (promoVideo) promoVideo.style.transform = "";
     const wasOpen = promoIsOpen();
+    setPromoScience(false);
     if (promoPlayer) promoPlayer.hidden = true;
     if (wasOpen && surfaceBeforePromo) { setAppSurfaceColor(surfaceBeforePromo); surfaceBeforePromo = ""; resampleSurface(); }
     exitPromoFullscreen();
@@ -4199,7 +4228,7 @@
   if (promoPlayer) {
     let pPid = null, pSy = 0;
     promoPlayer.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".promo-ctrl, .promo-close")) return;
+      if (e.target.closest(".promo-ctrl, .promo-close") || promoScienceOpen()) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
       pPid = e.pointerId; pSy = e.clientY;
     });
@@ -4233,7 +4262,8 @@
 
     if (promoPlayer && !promoPlayer.hidden) {
       if (e.key === "Escape") {
-        closePromoPlayer();
+        if (promoScienceOpen()) setPromoScience(false);
+        else closePromoPlayer();
         e.preventDefault();
       }
       return;

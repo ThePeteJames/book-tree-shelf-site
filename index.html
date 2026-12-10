@@ -181,6 +181,10 @@
         <button type="button" class="promo-ctrl" id="promo-mute" aria-label="Mute promo" aria-pressed="false">
           <svg id="promo-mute-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <button type="button" class="promo-ctrl promo-science-btn" id="promo-science-btn" aria-expanded="false" aria-controls="promo-science" aria-label="The science behind Tree Book">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.15 1 1.9V16h5v-.2c0-.75.4-1.45 1-1.9A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.6 21.3h2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Science</span>
+        </button>
       </div>
     </div>
     <video
@@ -192,6 +196,24 @@
       poster="icons/icon-512.png"
       src="explainer/promo-portrait.mp4"
     ></video>
+
+    <!-- "The science behind Tree Book": opened from the Science button in the promo bar -->
+    <section class="promo-science" id="promo-science" hidden aria-labelledby="promo-science-title">
+      <div class="promo-science-card">
+        <h2 id="promo-science-title">The science behind Tree Book</h2>
+        <p>Tree Book builds on decades of research into how people learn. Studies show that learners understand and remember new material better when they first get the broad, inclusive ideas and then the detail (Ausubel, 1960). Information organised as a hierarchy is recalled two to three times better, because the structure acts as a plan for retrieval (Bower et al., 1969). Readers naturally condense a text into its gist (Kintsch &amp; van Dijk, 1978), and viewing knowledge as visual maps improves retention (Nesbit &amp; Adesope, 2006). Trying to recall what you&#8217;ve learned beats rereading it (Roediger &amp; Karpicke, 2006). So each book is shown as a tree: the core argument (trunk), its supporting ideas (branches), and the stories that illustrate them (leaves), with recall practice built in.</p>
+        <p class="promo-science-pop">Popularised as a &#8216;semantic tree&#8217; by <a href="https://www.reddit.com/r/IAmA/comments/2rgsan/i_am_elon_musk_ceocto_of_a_rocket_company_ama/" target="_blank" rel="noopener noreferrer">Elon Musk (Reddit AMA, 2015)</a></p>
+        <h3>References</h3>
+        <ol class="promo-science-refs">
+          <li>Ausubel, D. P. (1960). The use of advance organizers in the learning and retention of meaningful verbal material. <i>Journal of Educational Psychology</i>, 51(5), 267&#8211;272. <a href="https://doi.org/10.1037/h0046669" target="_blank" rel="noopener noreferrer">doi:10.1037/h0046669</a></li>
+          <li>Bower, G. H., Clark, M. C., Lesgold, A. M., &amp; Winzenz, D. (1969). Hierarchical retrieval schemes in recall of categorized word lists. <i>Journal of Verbal Learning and Verbal Behavior</i>, 8(3), 323&#8211;343. <a href="https://doi.org/10.1016/S0022-5371(69)80124-6" target="_blank" rel="noopener noreferrer">doi:10.1016/S0022-5371(69)80124-6</a></li>
+          <li>Kintsch, W., &amp; van Dijk, T. A. (1978). Toward a model of text comprehension and production. <i>Psychological Review</i>, 85(5), 363&#8211;394. <a href="https://doi.org/10.1037/0033-295X.85.5.363" target="_blank" rel="noopener noreferrer">doi:10.1037/0033-295X.85.5.363</a></li>
+          <li>Nesbit, J. C., &amp; Adesope, O. O. (2006). Learning with concept and knowledge maps: A meta-analysis. <i>Review of Educational Research</i>, 76(3), 413&#8211;448. <a href="https://doi.org/10.3102/00346543076003413" target="_blank" rel="noopener noreferrer">doi:10.3102/00346543076003413</a></li>
+          <li>Roediger, H. L., III, &amp; Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. <i>Psychological Science</i>, 17(3), 249&#8211;255. <a href="https://doi.org/10.1111/j.1467-9280.2006.01693.x" target="_blank" rel="noopener noreferrer">doi:10.1111/j.1467-9280.2006.01693.x</a></li>
+          <li>Chi, M. T. H., Feltovich, P. J., &amp; Glaser, R. (1981). Categorization and representation of physics problems by experts and novices. <i>Cognitive Science</i>, 5(2), 121&#8211;152. <a href="https://doi.org/10.1207/s15516709cog0502_2" target="_blank" rel="noopener noreferrer">doi:10.1207/s15516709cog0502_2</a></li>
+        </ol>
+      </div>
+    </section>
   </div>
 
   <!-- Service worker / new books update toast -->
