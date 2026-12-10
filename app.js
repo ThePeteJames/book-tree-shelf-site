@@ -563,6 +563,7 @@
         </button>`;
       slot.querySelector("button").addEventListener("click", (e) => {
         const nowTs = performance.now();
+        if (nowTs - spineTapAt < 700 && e.currentTarget === spineTapBtn) return; // the tap already opened it
         if (
           shelfDidDrag ||
           caughtMovingShelf ||
@@ -581,8 +582,9 @@
     ghost.setAttribute("role", "listitem");
     ghost.innerHTML = `<button class="book3d" type="button" style="--w:46px" aria-label="Next book: ask the Books bot to run the book tree on another book">
         <span class="face spine-face" aria-hidden="true"><span class="plus">+</span><span class="spine-author">next book</span></span></button>`;
-    ghost.querySelector("button").addEventListener("click", () => {
+    ghost.querySelector("button").addEventListener("click", (e) => {
       const nowTs = performance.now();
+      if (nowTs - spineTapAt < 700 && e.currentTarget === spineTapBtn) return;
       if (
         shelfDidDrag ||
         caughtMovingShelf ||
@@ -619,8 +621,14 @@
 
   // Books are the hero: scale spine height to fill the shelf area (between chips and the
   // title/author + bottom search), leaving a little breathing room above the tallest spine.
+  // The measured viewport (motion.js --app-w/--app-h; iOS can report stale inner sizes).
+  function viewSize() {
+    const v = window.TreeBookMotion?.viewport?.();
+    return v && v.w && v.h ? v : { w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight };
+  }
   function isPhonePortrait() {
-    return innerWidth <= 480 && innerHeight > innerWidth;
+    const { w, h } = viewSize();
+    return w <= 480 && h > w;
   }
 
   function fitShelfHeight() {
@@ -637,10 +645,13 @@
     // Phone portrait (narrow, tall screens, incl. the iPhone Duo's cover screen): spines at
     // two-thirds of the filled height. The freed cream space is split for an even rhythm: most
     // of it between the header and the books, the rest between the caption and the search.
+    // v35: on short phone screens (the iPhone Duo's ~382x678 cover screen) two-thirds left the
+    // books small with a lot of empty cream; there they take ~90% of the free height.
     if (isPhonePortrait()) {
       const full = h;
-      h = Math.max(110, Math.floor(h * 2 / 3));
-      spareB = Math.round((full - h) * 0.36);
+      const short = viewSize().h <= 760;
+      h = Math.max(110, Math.floor(h * (short ? 0.9 : 2 / 3)));
+      spareB = Math.round((full - h) * (short ? 0.45 : 0.36));
     }
     root.style.setProperty("--shelf-h", h + "px");
     if (Math.abs(spareB - spareNow) > 0.5) root.style.setProperty("--shelf-spare-b", spareB + "px");
@@ -1054,6 +1065,11 @@
     const { d: persp, oy, cull } = perspFor();
     // Vanishing point: the shelf centre, or the fold on a spanned Duo.
     const vpX = shelfBend ? shelfBend.foldX : w / 2;
+    // Unfold / fold accordion (motion.js, v35): per-spine compression around the fold line.
+    const acc = reduceMotion ? null : window.TreeBookMotion?.accordion?.();
+    const accX = shelfBend && !shelfBend.spanned ? shelfBend.foldX : w / 2;
+    const accReach = Math.max(180, w * 0.5);
+    let accMax = 0;
     let best = 0;
     let bestD = Infinity;
     for (let i = 0; i < slots.length; i++) {
@@ -1065,7 +1081,8 @@
       }
       const screenX = shelfX + slotCenters[i];
       // Well off-screen: hide the spine so it is not composited at all.
-      const away = screenX < -cull || screenX > w + cull;
+      const reach = acc ? cull + w : cull; // the accordion pulls far spines in to the fold
+      const away = screenX < -reach || screenX > w + reach;
       if (away) {
         if (slotParked[i] !== 3) {
           slotParked[i] = 3;
@@ -1101,7 +1118,19 @@
       }
       // Unfolded iPhone: while the fold closes the books pack in toward it (the reference's crate
       // is tight when folded and spreads out as it opens). Transform only, no re-layout.
-      const pack = shelfBend && !shelfBend.spanned && !reduceMotion ? -(screenX - shelfBend.foldX) * 0.16 * shelfBend.s : 0;
+      let pack = shelfBend && !shelfBend.spanned && !reduceMotion ? -(screenX - shelfBend.foldX) * 0.16 * shelfBend.s : 0;
+      if (acc) {
+        // Folded paper: the books are pulled in to the fold line, overlap, and turn alternately
+        // left/right (a zig-zag), recede, and fan back out (c < 0 = the soft overshoot).
+        const ax = screenX - accX;
+        const k = acc.at(Math.abs(ax) / accReach);
+        if (k > accMax) accMax = k;
+        const kp = Math.max(-0.12, k);
+        const alt = i % 2 ? 1 : -1;
+        pack += -ax * 0.72 * kp;
+        ang = ang * (1 - Math.min(1, Math.abs(kp))) + alt * 68 * kp - Math.tanh(ax / 80) * 18 * Math.max(0, kp);
+        z += -170 * Math.max(0, kp) - 40 * Math.abs(Math.min(0, kp));
+      }
       const lean = reduceMotion ? 0 : shelfLean;
       const dx = (vpX - screenX).toFixed(1);
       const pre = reduceMotion ? "" : `translate(${dx}px, ${oy.toFixed(1)}px) perspective(${persp}px) translate(${-dx}px, ${(-oy).toFixed(1)}px) `;
@@ -1125,6 +1154,15 @@
         slotLastZ[i] = zIdx;
         slots[i].style.zIndex = String(zIdx);
       }
+    }
+    const wrapEl = shelf.parentElement;
+    if (acc) {
+      wrapEl?.classList.add("tbm-fold-cont", "tbm-acc");
+      wrapEl?.style.setProperty("--tbm-fold-x", accX.toFixed(1) + "px");
+      wrapEl?.style.setProperty("--tbm-fold-s", Math.min(1, Math.max(0, accMax) * 1.2).toFixed(3));
+    } else if (wrapEl?.classList.contains("tbm-acc")) {
+      wrapEl.classList.remove("tbm-acc");
+      applyFoldState(window.TreeBookMotion?.foldState?.());
     }
     if (best !== current) {
       const hadPrev = current >= 0;
@@ -1177,6 +1215,69 @@
     if (displayedCaptionIdx !== current || wasGliding || forceImmediate) {
       renderCaption(current);
     }
+  }
+
+  /* ---- Spine taps (v35). The shelf decides taps itself from pointerdown/up instead of waiting
+     for the browser's click: on iOS the spine under the finger is a 3D-transformed button whose
+     press state (scale/translate) and the shelf's own movement could shift it between down and
+     up, and the click was then swallowed or retargeted ("the spine reacts but doesn't open").
+     A tap = moved < 10px, held < 600ms, not a horizontal drag, not a catch of a fast glide.
+     The spine is resolved by hit testing at the release point, with a few px of slop around
+     each spine's on-screen rect. A real fling (>= 250px/s and still >= 72px, about a spine and
+     its gap, from where it will rest) + tap = stop only, as in iOS scroll views; a slow glide or
+     a snap settling into a slot (keyboard/arrow glides, the snap after a drag) = stop and open. ---- */
+  // After acting on pointerup, the browser's synthesized click for the same tap arrives later
+  // and would hit whatever now sits under the finger (the book view, the promo's controls).
+  function swallowTrailingClick(x, y) {
+    const t0 = performance.now();
+    const swallow = (ev) => {
+      if (performance.now() - t0 < 700 && Math.hypot(ev.clientX - x, ev.clientY - y) < 24) {
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
+    };
+    document.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 700);
+  }
+  const TAP_SLOP = 10, TAP_MS = 600, TAP_GLIDE_MAX = 250, TAP_SETTLE_PX = 72, TAP_HIT_SLOP = 8;
+  let spineTapAt = 0;
+  let spineTapBtn = null;
+  function spineAt(x, y) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      const b = el.closest?.(".slot > .book3d");
+      if (b && shelf.contains(b)) return b;
+      if (el === shelf) break;
+    }
+    let best = null, bestD = Infinity;
+    for (const slot of slots) {
+      if (slot.classList.contains("is-filtered-out") || slot.style.visibility === "hidden") continue;
+      const b = slot.firstElementChild;
+      const r = (b.querySelector(".spine-face") || b).getBoundingClientRect();
+      if (!r.width) continue;
+      if (x < r.left - TAP_HIT_SLOP || x > r.right + TAP_HIT_SLOP || y < r.top - TAP_HIT_SLOP * 2 || y > r.bottom + TAP_HIT_SLOP * 2) continue;
+      const d = Math.abs(x - (r.left + r.right) / 2);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  }
+  function spineTap(press, e) {
+    const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+    if (press.fast || moved >= TAP_SLOP || performance.now() - press.t > TAP_MS) return false;
+    if (openIdx >= 0 && !detail.classList.contains("tbm-busy")) return false;
+    // Where the finger came down decides (the shelf was stopped then); the release point is the fallback.
+    const b = spineAt(press.x, press.y) || spineAt(e.clientX, e.clientY);
+    if (!b) return false;
+    spineTapAt = performance.now();
+    spineTapBtn = b;
+    // The browser's own click for this tap may follow; it must not land on the book view.
+    swallowTrailingClick(e.clientX, e.clientY);
+    shelfDidDrag = false;
+    caughtMovingShelf = false;
+    if (b.closest(".slot.ghost")) { centerOn(books.length); return true; }
+    const i = +b.dataset.i;
+    if (!Number.isFinite(i)) return false;
+    open(i, b);
+    return true;
   }
 
   /* -------------- Shelf Pointer Gestures, Momentum & Snap ------------- */
@@ -1283,18 +1384,24 @@
     let startSlot = 0;
     let axis = ""; // "" | "x" | "y"
     let samples = [];
+    let tap = null; // the current press, for tap detection (pointerup), see spineTap()
 
     shelf.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       if (!slotCenters.length) measureSlots();
 
-      // Tap-to-stop: catch moving momentum/bounce immediately without opening any spine
+      // Tap-to-stop: a tap during a fast glide only stops the shelf (as iOS scroll views do).
+      // v35: a slow glide or the snap settling into place is not a catch: the tap still opens
+      // the spine under the finger (Pete: "any light tap anywhere on a spine should open it").
       const wasMoving = isShelfMovingNow();
+      const speed = Math.abs(shelfVel) * 1000; // px/s
+      const fastCatch = wasMoving && speed >= TAP_GLIDE_MAX && (Math.abs(shelfX - shelfTargetX) >= TAP_SETTLE_PX || speed >= 900);
       stopShelfAnimation();
-      if (wasMoving) {
+      if (fastCatch) {
         caughtMovingShelf = true;
         lastShelfCatchAt = performance.now();
       }
+      tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), fast: fastCatch, glide: wasMoving && !fastCatch };
 
       const maxX = targetXForSlot(0);
       const minX = targetXForSlot(Math.max(0, books.length - 1));
@@ -1420,8 +1527,16 @@
     });
 
     const finishShelfDrag = (e) => {
+      const press = tap && tap.id === e.pointerId ? tap : null;
+      if (press) tap = null;
       if (e.pointerId !== pId) return;
       const wasX = axis === "x";
+      if (!wasX && press && e.type === "pointerup" && spineTap(press, e)) {
+        pId = null;
+        axis = "";
+        shelf.classList.remove("dragging");
+        return;
+      }
       const wasCatch = caughtMovingShelf;
       pId = null;
       axis = "";
@@ -1429,6 +1544,7 @@
       shelf.classList.remove("dragging");
 
       if (!wasX) {
+        if (press?.glide) startShelfMomentum(0, current);
         if (wasCatch) {
           lastShelfCatchAt = performance.now();
           setTimeout(() => { caughtMovingShelf = false; }, 120);
@@ -1493,6 +1609,9 @@
   };
   addEventListener("resize", handleViewportResize);
   addEventListener("orientationchange", handleViewportResize);
+  // The measured size changes late on iOS (and without a resize event when only --app-h moves).
+  window.TreeBookMotion?.onViewportChange?.(handleViewportResize);
+  window.TreeBookMotion?.onViewportSettle?.(handleViewportResize);
   // Slot margins (vw-based) and filter collapses animate for ~.28s, so a measure taken during
   // the transition leaves the focused spine a few px off centre. Re-measure when they finish.
   let slotSettleRaf = 0;
@@ -1823,6 +1942,7 @@
           if (openIdx >= 0) return;
           detail.classList.remove("open", "fallback-open");
           detail.hidden = true;
+          reconcileLocks();
         },
       });
     } else if (canVT && targetBtn && cov) {
@@ -3744,8 +3864,13 @@
     const syncVV = () => {
       if (!vv) return;
       const focused = document.activeElement === input;
-      const raw = window.innerHeight - vv.height - vv.offsetTop;
-      const sane = focused && Math.abs(vv.scale - 1) < 0.01 && raw > 0 && raw < window.innerHeight * 0.6;
+      // v35: the base is the smaller of innerHeight and the layout viewport, so a stale (too
+      // large) innerHeight after rotating with the field still focused can't invent a keyboard
+      // (it lifted the bar ~180px and left a blank band under the chips). A real on-screen
+      // keyboard is well over 120px; a hardware-keyboard shortcut bar is less and needs no lift.
+      const base = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
+      const raw = base - vv.height - vv.offsetTop;
+      const sane = focused && Math.abs(vv.scale - 1) < 0.01 && raw >= 120 && raw < base * 0.6;
       const kb = sane ? Math.round(raw) : 0;
       document.documentElement.style.setProperty("--kb", kb + "px");
       // The bottom bar rides above the keyboard via --kb (see .search-bar in styles.css).
@@ -3822,9 +3947,11 @@
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
         hidePromoError();
-      }).catch(() => {
+      }).catch((err) => {
+        if (promoPlayer?.hidden) return;
         if (promoReplayBtn) promoReplayBtn.hidden = false;
-        showPromoError("Video couldn't play. Tap Replay to try again.");
+        // Autoplay refused (no user activation, Low Power Mode): not an error, just tap Replay.
+        if (err?.name !== "NotAllowedError" && err?.name !== "AbortError") showPromoError("Video couldn't play. Tap Replay to try again.");
       });
     }
   }
@@ -3862,14 +3989,33 @@
   }
   initTreeHint();
 
+  /* v35: the tree icon must open the promo on every tap. Pete saw it sometimes do nothing.
+     Causes found: a leftover body.locked (which makes the whole shelf ignore taps) from an
+     interrupted close, the iOS click being dropped after a tiny finger movement on the
+     gesture-locked shell (touchmove is prevented there), and a half-open state after play()
+     rejected. Now: taps are detected from pointerdown/up (click is a fallback, de-duplicated),
+     open/close are idempotent and always leave a consistent state, play() rejection shows
+     Play, and stale locks are cleared on the next touch, pageshow and visibilitychange. */
+  let promoTapAt = 0;
+  function promoIsOpen() { return !!promoPlayer && !promoPlayer.hidden; }
+  function reconcileLocks() {
+    if (!promoIsOpen() && detail.hidden && openIdx < 0) document.body.classList.remove("locked");
+  }
   function openPromoPlayer() {
     if (!promoPlayer || !promoVideo) return;
+    if (promoIsOpen()) {
+      // Already up (e.g. a double tap): make sure it is playing, don't toggle it shut.
+      if (promoVideo.paused && !promoVideo.ended) startPromoPlayback();
+      return;
+    }
     promoPlayer.hidden = false;
     document.body.classList.add("locked");
     if (promoReplayBtn) promoReplayBtn.hidden = true;
     hidePromoError();
+    if (promoVideo) promoVideo.style.transform = "";
     // Ensure a concrete src (iOS is picky with <source media>)
-    const portrait = window.innerHeight >= window.innerWidth;
+    const vs = viewSize();
+    const portrait = vs.h >= vs.w;
     const src = portrait ? "explainer/promo-portrait.mp4" : "explainer/promo-landscape.mp4";
     if (!promoVideo.currentSrc || !promoVideo.currentSrc.endsWith(src)) {
       promoVideo.src = src;
@@ -3882,17 +4028,73 @@
   }
 
   function closePromoPlayer() {
-    if (!promoPlayer || promoPlayer.hidden) return;
     try { promoVideo?.pause(); } catch {}
-    promoPlayer.hidden = true;
+    if (promoVideo) promoVideo.style.transform = "";
+    const wasOpen = promoIsOpen();
+    if (promoPlayer) promoPlayer.hidden = true;
     exitPromoFullscreen();
-    if (openIdx < 0) document.body.classList.remove("locked");
-    $("#method-btn")?.focus({ preventScroll: true });
+    reconcileLocks();
+    if (wasOpen) $("#method-btn")?.focus({ preventScroll: true });
   }
 
-  $("#method-btn")?.addEventListener("click", () => {
+  const methodBtn = $("#method-btn");
+  const launchPromo = () => {
+    promoTapAt = performance.now();
+    reconcileLocks();
     openPromoPlayer();
     markTreeTapped();
+  };
+  if (methodBtn) {
+    let mDown = null;
+    methodBtn.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      mDown = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    });
+    methodBtn.addEventListener("pointercancel", () => { mDown = null; });
+    methodBtn.addEventListener("pointerup", (e) => {
+      const d = mDown;
+      mDown = null;
+      if (!d || d.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 900) return;
+      launchPromo();
+      swallowTrailingClick(e.clientX, e.clientY);
+    });
+    methodBtn.addEventListener("click", () => {
+      if (performance.now() - promoTapAt < 700) return; // the pointer tap already opened it
+      launchPromo();
+    });
+  }
+  // A stale lock must never leave the shelf deaf: clear it on the very next touch, and still
+  // act on that touch (it was already aimed at <body>, and a touch stays with its target).
+  document.addEventListener("pointerdown", (e) => {
+    if (!document.body.classList.contains("locked")) return;
+    reconcileLocks();
+    if (document.body.classList.contains("locked")) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const onTree = el?.closest?.("#method-btn");
+    const onSpine = !onTree && el?.closest?.(".slot > .book3d");
+    if (!onTree && !onSpine) return;
+    const x0 = e.clientX, y0 = e.clientY, t0 = performance.now(), id = e.pointerId;
+    const up = (u) => {
+      if (u.pointerId !== id) return;
+      document.removeEventListener("pointerup", up, true);
+      if (Math.hypot(u.clientX - x0, u.clientY - y0) > 12 || performance.now() - t0 > 900) return;
+      if (onTree) launchPromo();
+      else if (!spineTap({ x: x0, y: y0, t: t0, fast: false }, u)) return;
+      swallowTrailingClick(u.clientX, u.clientY);
+    };
+    document.addEventListener("pointerup", up, true);
+  }, true);
+  addEventListener("pageshow", () => {
+    reconcileLocks();
+    if (promoIsOpen() && promoVideo?.paused && promoReplayBtn) promoReplayBtn.hidden = false;
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (promoIsOpen()) { try { promoVideo.pause(); } catch {} if (promoReplayBtn) promoReplayBtn.hidden = false; }
+    } else {
+      reconcileLocks();
+    }
   });
   $("#promo-close")?.addEventListener("click", closePromoPlayer);
   promoMuteBtn?.addEventListener("click", () => {
@@ -3912,9 +4114,8 @@
     if (promoReplayBtn) promoReplayBtn.hidden = false;
     showPromoError("Video couldn't play. Tap Replay to try again.");
   });
-  promoPlayer?.addEventListener("click", (e) => {
-    if (e.target === promoPlayer) closePromoPlayer();
-  });
+  // Tapping the bare letterbox around the video no longer closes it (with the bar there, a
+  // near-miss on a control would otherwise shut the promo); close, Escape or pull down do.
 
   // Pull-down dismiss
   if (promoPlayer) {

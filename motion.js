@@ -24,6 +24,98 @@
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  /* ---------------------------- Viewport size ----------------------------
+   * v35: on the owner's iPhone Duo (installed web app) the page sometimes kept a stale layout
+   * size after rotating or folding: 100dvh / inset:0 surfaces stopped ~85px short of the screen
+   * bottom (shelf and book view). iOS also reports stale innerHeight / visualViewport values
+   * around rotation, in either direction, and settles late. So there is one measured size,
+   * --app-w / --app-h, that the shell, the book view and the overlays size themselves from
+   * (CSS falls back to 100dvh). It is re-measured on every viewport event and again after two
+   * frames and at ~150ms, ~400ms and ~1000ms, since iOS reports the final size late.
+   *  - height: the layout viewport, or taller when innerHeight and the visual viewport (no field
+   *    focused) both say so and it fits the screen in the current orientation;
+   *  - installed iOS app in landscape, nothing focused: if every reported height is 24-160px
+   *    short of the screen's short side, use the screen (the stale-layout case in Pete's shots;
+   *    the web view covers the full height there: the system strip is at the side).
+   * onViewportSettle(cb) fires once the size has stopped changing for ~120ms. */
+  const vv = window.visualViewport;
+  const isIOSDevice = () =>
+    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isInstalled = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const typingNow = () => !!document.activeElement?.matches?.("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+  function isLandscape(w, h) {
+    const t = screen.orientation?.type;
+    if (t) return t.startsWith("landscape");
+    if (typeof window.orientation === "number") return Math.abs(window.orientation) === 90;
+    return w > h;
+  }
+  let app = { w: 0, h: 0, src: "" };
+  function measureViewport() {
+    const de = document.documentElement;
+    const w = de.clientWidth || innerWidth;
+    const lh = de.clientHeight || innerHeight;
+    const land = isLandscape(w, lh) || w > lh * 1.05;
+    const sShort = Math.min(screen.width || 0, screen.height || 0);
+    const sLong = Math.max(screen.width || 0, screen.height || 0);
+    const capH = sShort > 200 ? (land ? sShort : sLong) + 2 : Infinity;
+    const typing = typingNow();
+    let h = lh, src = "layout";
+    // Taller than the layout viewport only when two independent reports agree (a lone stale
+    // innerHeight is how v33's keyboard bug started) and it still fits the screen this way up.
+    if (vv && !typing && Math.abs(vv.scale - 1) < 0.01) {
+      const vh = vv.height + vv.offsetTop;
+      if (vh > lh + 2 && Math.abs(vh - innerHeight) <= 2 && vh <= capH) { h = vh; src = "visual"; }
+    }
+    if (isIOSDevice() && isInstalled() && land && !typing && sShort > 300 && w <= sLong + 2) {
+      const short = sShort - h;
+      if (short >= 24 && short <= 160) { h = sShort; src = "screen"; }
+    }
+    return { w: Math.round(w), h: Math.round(h), src };
+  }
+  const vpCbs = [], vpSettleCbs = [];
+  let vpSettleTimer = 0, vpChangedAt = 0, vpTimers = [];
+  function syncViewport() {
+    const m = measureViewport();
+    if (m.w === app.w && m.h === app.h) return false;
+    app = m;
+    root.style.setProperty("--app-w", m.w + "px");
+    root.style.setProperty("--app-h", m.h + "px");
+    root.dataset.vpSrc = m.src;
+    vpChangedAt = performance.now();
+    vpCbs.forEach((cb) => { try { cb(m); } catch {} });
+    clearTimeout(vpSettleTimer);
+    vpSettleTimer = setTimeout(settleViewport, 120);
+    return true;
+  }
+  function settleViewport() {
+    if (performance.now() - vpChangedAt < 110) { vpSettleTimer = setTimeout(settleViewport, 60); return; }
+    // If the layout viewport still disagrees with the measured size, nudge WebKit to recompute
+    // its viewport configuration (re-setting the viewport meta is harmless elsewhere).
+    if (Math.abs((document.documentElement.clientHeight || 0) - app.h) > 2 && !typingNow()) {
+      const meta = document.querySelector('meta[name="viewport"]');
+      if (meta) { const c = meta.content; meta.content = c + ", shrink-to-fit=no"; meta.content = c; }
+    }
+    if (!typingNow() && (scrollX || scrollY)) scrollTo(0, 0);
+    vpSettleCbs.forEach((cb) => { try { cb(app); } catch {} });
+  }
+  // One viewport event: measure now, after two frames, and again as iOS catches up.
+  function queueViewport() {
+    syncViewport();
+    requestAnimationFrame(() => requestAnimationFrame(syncViewport));
+    vpTimers.forEach(clearTimeout);
+    vpTimers = [150, 400, 1000].map((ms) => setTimeout(syncViewport, ms));
+    clearTimeout(vpSettleTimer);
+    vpSettleTimer = setTimeout(settleViewport, 120);
+  }
+  addEventListener("resize", queueViewport);
+  addEventListener("orientationchange", queueViewport);
+  addEventListener("pageshow", queueViewport);
+  vv?.addEventListener("resize", queueViewport);
+  screen.orientation?.addEventListener?.("change", queueViewport);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) queueViewport(); });
+  document.addEventListener("focusout", () => setTimeout(queueViewport, 60));
+  syncViewport();
+
   /* ---------------------------- Posture ---------------------------- */
   let probe = null;
   // env(viewport-segment-*) read back through margins on a hidden probe (works where the JS
@@ -71,8 +163,8 @@
   }
 
   // Layout viewport size (one source of truth; segments are reported in the same CSS px).
-  const viewW = () => document.documentElement.clientWidth || innerWidth;
-  const viewH = () => document.documentElement.clientHeight || innerHeight;
+  const viewW = () => app.w || document.documentElement.clientWidth || innerWidth;
+  const viewH = () => app.h || document.documentElement.clientHeight || innerHeight;
   const SINGLE = { mode: "single", fold: null, segments: null };
 
   // Only trust segment data that really describes two screens tiling this viewport with a
@@ -139,8 +231,8 @@
    * screen <-> the ~867x669 inner screen (the owner's captures, DPR 3).
    * So the shelf's fold angle comes from, in order: ?foldangle=NN (simulation for tests), a real
    * angle if a browser ever exposes one (probed below, never seen), the posture or segments
-   * (folded = assumed 120deg), then the size change (unfolding springs the V open from tight to
-   * a gentle resting bend; folding settles the cover screen flat). Anything else: no bend.
+   * (folded = assumed 120deg), then the size (an unfolded landscape view rests in a gentle V).
+   * Folding and unfolding themselves play the accordion below (v35). Anything else: no bend.
    * URL overrides: ?fold=off | on | 0.xx (fold line as a fraction of the width), ?foldangle=0-180.
    */
   const qs = new URLSearchParams(location.search);
@@ -148,8 +240,6 @@
   const REST_ANGLE = 155; // assumed for an unfolded iPhone Duo in the hand: a gentle V
   const FOLDED_ANGLE = 120; // device-posture: folded (book pose)
   const SPANNED_ANGLE = 90; // Surface Duo spanned, angle unknown: the v32 bend at full strength
-  const UNFOLD_FROM = 70; // where the unfold animation starts (a tight V)
-  const FOLD_FROM = 115; // the cover screen right after folding, before it settles flat
   const foldParam = (qs.get("fold") || "auto").toLowerCase();
   const foldFrac = Number.isFinite(parseFloat(foldParam)) ? clamp(parseFloat(foldParam), 0.1, 0.9) : FOLD_LINE;
   const readSim = (v) => (v != null && v !== "" && Number.isFinite(+v) ? clamp(+v, 0, 180) : null);
@@ -165,8 +255,22 @@
     if (foldParam === "off") return "other";
     if (foldParam !== "auto") return a >= 1.15 ? "inner" : "other";
     if (!isIOSTouch()) return "other";
-    if (a >= 1.2 && a <= 1.75 && h >= 520 && h <= 780 && w >= 700 && w <= 1040) return "inner";
-    if (w <= 520 && h > w) return "cover";
+    const c = sizeClass(w, h);
+    if (c === "inner") return a >= 1.15 ? "inner" : "other"; // the hinge runs down the middle
+    return c === "outer" ? "cover" : "other";
+  }
+
+  // v35 size classes for the iPhone Duo (iOS touch only; ?fold=on forces it anywhere):
+  // "outer" = the folded cover screen (~382x678, Pete's captures and WebKit's table),
+  // "inner" = the unfolded screen in either orientation, minus the side strip: 704x1024,
+  // ~590x1024, 1024x720, ~910x720, 867x669, 669x902. Rotating between the two inner
+  // orientations stays "inner", so it never plays the accordion.
+  function sizeClass(w, h) {
+    if (foldParam === "off") return "other";
+    // iPhone only: iPads (which report a Mac UA) and other tablets never get the fold effects.
+    if (foldParam === "auto" && !/iPhone/.test(navigator.userAgent)) return "other";
+    if (w <= 440 && h >= 560 && h <= 820) return "outer";
+    if (Math.min(w, h) >= 540 && Math.max(w, h) >= 660 && Math.max(w, h) <= 1100) return "inner";
     return "other";
   }
 
@@ -220,9 +324,6 @@
       active = true; source = "segments"; target = folded ? FOLDED_ANGLE : SPANNED_ANGLE;
     } else if (cls === "inner") {
       active = true; source = folded ? "posture" : "size"; target = folded ? FOLDED_ANGLE : REST_ANGLE;
-      if (prev === "cover" && fromEvent) from = UNFOLD_FROM;
-    } else if (cls === "cover" && prev === "inner" && fromEvent) {
-      active = true; transient = true; source = "size"; target = 180; from = FOLD_FROM;
     }
     fold.active = active;
     fold.transient = transient;
@@ -276,6 +377,118 @@
   window.viewport?.addEventListener?.("segmentschange", queueFold);
   navigator.devicePosture?.addEventListener?.("change", () => { queuePosture(); queueFold(); });
   syncFold(false);
+
+  /* --------------------- Unfold / fold accordion (v35) ---------------------
+   * Why v34's unfold never showed on the device: (1) its size test only knew a wide 4:3-3:2
+   * "inner" view, so Pete's 704x1024 portrait inner screen never counted as unfolded; (2) it
+   * compared each resize with the previous one, and iOS sends intermediate sizes while it
+   * swaps screens, so the cover->inner step was usually lost; (3) it started on the very first
+   * resize, while iOS still shows its own blur over the app, so the ~0.7s spring (70 -> 155deg,
+   * gentle) finished unseen; (4) a relaunch at the new size skipped it entirely.
+   * Now the size CLASS (outer / inner) is only taken once the viewport has settled (~120ms of
+   * no change), it is remembered in session/local storage for 60s (so a page re-created at the
+   * new size still knows it was folded), and the accordion starts only when the page is visible
+   * and two frames have painted. No hinge angle is readable on iOS, so this is an animation of
+   * the transition, not a live angle.
+   * Unfold (~1.15s): the spines start packed into a tight zig-zag accordion at the fold line
+   * (alternating +-68deg yaw, pulled in, pushed back, crease shaded), hold for a beat, then
+   * fan out to their places with a soft overshoot, staggered by distance from the fold.
+   * Fold (~1.0s): the reverse, briefly, on the cover screen, then it springs back to normal.
+   * Debug: ?unfold=1 (or ?unfold=fold) on load, TreeBookMotion.playUnfold() / playFold(). */
+  const VP_KEY = "tb.vpclass";
+  const ACC_HOLD = 120, ACC_STAGGER = 220, ACC_SPRING = 820;
+  let acc = null; // { kind, t0 }
+  let accRaf = 0;
+  let stableCls = "";
+  const readStoredCls = () => {
+    for (const st of [sessionStorage, localStorage]) {
+      try { const v = JSON.parse(st.getItem(VP_KEY) || "null"); if (v && v.cls) return v; } catch {}
+    }
+    return null;
+  };
+  const storeCls = (cls) => {
+    const v = JSON.stringify({ cls, t: Date.now() });
+    for (const st of [sessionStorage, localStorage]) { try { st.setItem(VP_KEY, v); } catch {} }
+  };
+  // Spring from 0 to 1 with one ~9% overshoot (u = 0..1).
+  const springU = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-6 * u) * Math.cos(8 * u));
+  const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+  // Compression of one spine (1 = packed into the accordion, 0 = normal, < 0 = slightly spread)
+  // at distance `near` (0 at the fold .. 1 at the shelf edge) from the fold line.
+  function accAt(near) {
+    if (!acc) return 0;
+    const t = performance.now() - acc.t0;
+    const delay = ACC_STAGGER * clamp(near, 0, 1);
+    if (acc.kind === "unfold") return 1 - springU((t - ACC_HOLD - delay) / ACC_SPRING);
+    // fold: pack in (edges first), hold, then release back to normal
+    const IN = 340, HOLD = 140, OUT = 560;
+    const d2 = ACC_STAGGER * 0.6 * (1 - clamp(near, 0, 1));
+    if (t < IN + d2) return 0.9 * easeOut((t - d2 * 0.4) / IN);
+    if (t < IN + d2 + HOLD) return 0.9;
+    return 0.9 * (1 - springU((t - IN - d2 - HOLD) / OUT));
+  }
+  const accDuration = (kind) => (kind === "unfold" ? ACC_HOLD + ACC_STAGGER + ACC_SPRING : 340 + 132 + 140 + 560);
+  function accordion() {
+    return acc ? { kind: acc.kind, at: accAt, t: performance.now() - acc.t0 } : null;
+  }
+  function playAccordion(kind) {
+    if (reducedMQ.matches) return false;
+    const det = document.getElementById("detail");
+    if (det && !det.hidden) return false; // a book is open: the shelf isn't on screen
+    cancelAnimationFrame(accRaf);
+    acc = { kind, t0: performance.now() };
+    root.dataset.tbmAcc = kind;
+    const total = accDuration(kind);
+    const tick = () => {
+      if (!acc) return;
+      if (performance.now() - acc.t0 >= total) {
+        acc = null; accRaf = 0;
+        delete root.dataset.tbmAcc;
+        notifyFold();
+        return;
+      }
+      notifyFold();
+      accRaf = requestAnimationFrame(tick);
+    };
+    notifyFold();
+    accRaf = requestAnimationFrame(tick);
+    return true;
+  }
+  // Visible + settled + two painted frames, then play.
+  function playWhenVisible(kind) {
+    const go = () => requestAnimationFrame(() => requestAnimationFrame(() => playAccordion(kind)));
+    if (!document.hidden) return go();
+    const onVis = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", onVis);
+      go();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    setTimeout(() => document.removeEventListener("visibilitychange", onVis), 4000);
+  }
+  function classSettled() {
+    const cls = sizeClass(viewW(), viewH());
+    const prev = stableCls;
+    stableCls = cls;
+    if (cls !== "other") storeCls(cls);
+    if (prev === "outer" && cls === "inner") playWhenVisible("unfold");
+    else if (prev === "inner" && cls === "outer") playWhenVisible("fold");
+  }
+  vpSettleCbs.push(classSettled);
+  {
+    const prev = readStoredCls();
+    stableCls = sizeClass(viewW(), viewH());
+    const fresh = prev && Date.now() - prev.t < 60000;
+    const urlAcc = (qs.get("unfold") || "").toLowerCase();
+    if (urlAcc) {
+      setTimeout(() => playWhenVisible(urlAcc === "fold" ? "fold" : "unfold"), 350);
+    } else if (fresh && prev.cls === "outer" && stableCls === "inner") {
+      setTimeout(() => playWhenVisible("unfold"), 200); // re-created at the new size
+    } else if (fresh && prev.cls === "inner" && stableCls === "outer") {
+      setTimeout(() => playWhenVisible("fold"), 200);
+    }
+    if (stableCls !== "other") storeCls(stableCls);
+  }
 
   /* --------------------- Book open / close (cover first) ---------------------
    * Open: the tapped book's front cover swings face-on out of its spine and pops up large over a
@@ -632,11 +845,19 @@
   }
 
   window.TreeBookMotion = {
+    viewport: () => ({ ...app }),
+    syncViewport: queueViewport,
+    onViewportChange: (cb) => vpCbs.push(cb),
+    onViewportSettle: (cb) => vpSettleCbs.push(cb),
     posture,
     onPostureChange: (cb) => postureCbs.push(cb),
     foldState,
     onFoldChange: (cb) => foldCbs.push(cb),
     setFoldAngle,
+    accordion,
+    playUnfold: () => playAccordion("unfold"),
+    playFold: () => playAccordion("fold"),
+    sizeClass: () => sizeClass(viewW(), viewH()),
     canAnimate,
     openBook,
     closeBook,

@@ -44,7 +44,7 @@ html {
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  max-height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
   background-color: var(--app-bg);
   color-scheme: only light;
@@ -65,7 +65,7 @@ body {
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  max-height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
   background-color: var(--app-bg);
   color: var(--ink);
@@ -81,7 +81,7 @@ body.locked .app-shell {
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  max-height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
   background-color: var(--paper);
   display: flex;
@@ -139,7 +139,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .learn-tree:hover { background: rgba(30, 95, 85, .07); }
 .learn-tree:active { background: rgba(30, 95, 85, .13); }
 .learn-icon { position: relative; flex: 0 0 auto; width: 60px; height: 60px; display: block; }
-.learn-icon img { width: 100%; height: 100%; display: block; border-radius: 22%; box-shadow: 0 2px 6px rgba(20, 64, 58, .28); }
+.learn-icon img { width: 100%; height: 100%; display: block; border-radius: 22%; box-shadow: 0 2px 6px rgba(20, 64, 58, .28);
+  /* v35: a tap that moved a little started a native image drag (pointercancel, no click), one
+     reason the tree "sometimes did nothing". The button takes the touch, never the image. */
+  pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 .learn-icon::after {
   content: ""; position: absolute; inset: -4px;
   border-radius: 28%;
@@ -549,7 +552,7 @@ body.locked .search-bar { visibility: hidden; }
 
 /* ---------- scrim & detail ---------- */
 .detail-scrim {
-  position: fixed; inset: 0; z-index: 48;
+  position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100dvh); z-index: 48;
   background: rgba(15, 12, 9, 0.42);
   opacity: 0;
   pointer-events: none;
@@ -559,7 +562,9 @@ body.locked .search-bar { visibility: hidden; }
 
 .detail {
   --bg: #222; --fg: #fff; --muted: #bbb; --accent: #f0b44c;
-  position: fixed; inset: 0; z-index: 50;
+  position: fixed; inset: 0 0 auto 0; z-index: 50;
+  /* v35: sized from the measured viewport (motion.js), not the possibly stale layout viewport */
+  height: 100dvh; height: var(--app-h, 100dvh);
   background: var(--bg); color: var(--fg);
   overflow: hidden;
   opacity: 0;
@@ -686,7 +691,7 @@ body.locked .search-bar { visibility: hidden; }
   .detail-grid {
     grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);
     column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
-    padding: 0; max-width: none; height: calc(100dvh - 4rem - var(--safe-top));
+    padding: 0; max-width: none; height: calc(var(--app-h, 100dvh) - 4rem - var(--safe-top));
     background-color: var(--bg);
   }
   .pane { height: 100%; overflow-y: auto; padding: 0 1.25rem max(2rem, var(--safe-bottom)); position: static !important; touch-action: pan-y; background-color: var(--bg); }
@@ -1013,7 +1018,7 @@ button.cover3d:focus-visible { outline: 3px solid var(--accent); outline-offset:
 
 /* ---------- long-press context action sheet ---------- */
 .ctx-backdrop {
-  position: fixed; inset: 0; z-index: 120;
+  position: fixed; inset: 0 0 auto 0; height: 100dvh; height: var(--app-h, 100dvh); z-index: 120;
   background: rgba(12, 10, 8, .48);
   display: flex; align-items: flex-end; justify-content: center;
   padding: 1rem max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left));
@@ -1195,18 +1200,33 @@ html[data-vt="branch"]::view-transition-new(root) {
   .now .t { font-size: 1.02rem; }
 }
 
-/* ---------- promo fullscreen player ---------- */
+/* ---------- promo fullscreen player ----------
+   v35: a slim control bar ABOVE the video frame (Replay and sound on the left, close on the
+   right); the video is fitted (contain) into the space below it, so no control ever sits over
+   the tagline, the wordmark, the top badges or the tree (Pete's screenshot: Replay and sound
+   covered "UNDERSTAND THE ARGUMENT, FROM THE TRUNK UP"). Controls never auto-hide. */
 .promo-player {
-  position: fixed; inset: 0; z-index: 120;
+  position: fixed; inset: 0 0 auto 0; z-index: 120;
+  height: 100dvh; height: var(--app-h, 100dvh);
   background: #0e0d0c;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: stretch;
   touch-action: none;
 }
 .promo-player[hidden] { display: none; }
+.promo-bar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  min-height: 52px;
+  padding: max(6px, var(--safe-top)) max(.6rem, calc(var(--safe-right) + .4rem)) 6px max(.6rem, calc(var(--safe-left) + .4rem));
+  box-sizing: content-box;
+}
 .promo-video {
-  width: 100%; height: 100%;
+  flex: 1 1 auto; min-height: 0;
+  width: 100%;
   object-fit: contain;
   background: #0e0d0c;
+  padding-bottom: var(--safe-bottom);
+  box-sizing: border-box;
 }
 .promo-error {
   position: absolute; left: 50%; top: 50%;
@@ -1222,34 +1242,22 @@ html[data-vt="branch"]::view-transition-new(root) {
   font-size: .92rem; line-height: 1.4;
 }
 .promo-error[hidden] { display: none; }
-.promo-chrome {
-  position: absolute; inset: 0;
-  pointer-events: none;
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: max(.85rem, calc(var(--safe-top) + .55rem)) max(1rem, calc(var(--safe-right) + .75rem)) max(1rem, calc(var(--safe-bottom) + .75rem)) max(1rem, calc(var(--safe-left) + .75rem));
-}
 .promo-close,
 .promo-ctrl {
-  pointer-events: auto;
   border: 0; cursor: pointer;
   color: #f4f0e8;
   background: rgba(244, 240, 232, .14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  -webkit-tap-highlight-color: transparent;
 }
 .promo-close {
-  align-self: flex-end;
-  width: 40px; height: 40px; border-radius: 50%;
+  flex: 0 0 auto;
+  width: 44px; height: 44px; border-radius: 50%;
   font-size: 1.5rem; line-height: 1;
 }
-.promo-controls {
-  display: flex; justify-content: center; gap: .55rem;
-  pointer-events: none;
-}
+.promo-controls { display: flex; align-items: center; gap: .5rem; }
 .promo-ctrl {
-  pointer-events: auto;
-  display: inline-flex; align-items: center; gap: .4rem;
-  min-height: 42px; padding: 0 .95rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 44px; min-width: 44px; padding: 0 .9rem;
   border-radius: 999px;
   font-size: .86rem; font-weight: 600;
 }

@@ -132,7 +132,7 @@
 .detail.tbm-busy { pointer-events: none; }
 
 /* ---------- enlarged cover (book view: tap the cover) ---------- */
-.tbm-zoom { position: fixed; inset: 0; z-index: 90; }
+.tbm-zoom { position: fixed; inset: 0 0 auto 0; height: 100dvh; height: var(--app-h, 100dvh); z-index: 90; }
 .tbm-zoom-scrim {
   position: absolute; inset: -2px;
   background: rgba(14, 11, 8, .62);
