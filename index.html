@@ -36,7 +36,7 @@
       </button>
       <div class="top-actions">
         <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
-        <p class="count" id="count" aria-live="polite"></p>
+        <p class="count sr-only" id="count" aria-live="polite"></p>
         <button class="install-pill" id="install-btn" type="button" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Install app</span>
@@ -72,6 +72,7 @@
           placeholder="Search books or authors"
           aria-label="Search books by title or author"
         >
+        <span class="search-count" id="search-count" aria-hidden="true" hidden></span>
         <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" hidden>×</button>
       </div>
       <div class="shelf-tools" id="shelf-tools">
@@ -168,8 +169,10 @@
   <div class="promo-player" id="promo-player" hidden role="dialog" aria-modal="true" aria-label="Tree Book promo">
     <p class="promo-error" id="promo-error" hidden role="alert">Video couldn't play. Tap Replay to try again.</p>
     <!-- v35: the controls sit in a bar above the video frame, never over the tagline/wordmark -->
+    <!-- v36: close sits top-LEFT, first in the bar, so the iOS window control (top right) never covers it -->
     <div class="promo-bar" id="promo-bar">
       <div class="promo-controls">
+        <button type="button" class="promo-close" id="promo-close" aria-label="Close promo">×</button>
         <button type="button" class="promo-ctrl" id="promo-replay" aria-label="Replay promo" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h7a5 5 0 1 1 0 10H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 7l3-3M7 7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Replay</span>
@@ -178,7 +181,6 @@
           <svg id="promo-mute-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <button type="button" class="promo-close" id="promo-close" aria-label="Close promo">×</button>
     </div>
     <video
       id="promo-video"

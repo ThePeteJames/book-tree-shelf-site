@@ -306,6 +306,15 @@ body.locked .search-bar { visibility: hidden; }
   font-size: 1.5rem; line-height: 1;
 }
 .search-clear[hidden] { display: none; }
+/* v36: quiet result count inside the field while searching ("3 of 17"), replacing the header count */
+.search-count {
+  position: absolute; right: 2.9rem; top: 50%; transform: translateY(-50%);
+  font-family: var(--brand-sans); font-size: .74rem; font-weight: 500;
+  color: #4d5753; white-space: nowrap; pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.search-count[hidden] { display: none; }
+.shelf-search:has(.search-count:not([hidden])) .shelf-search-input { padding-right: 6.4rem; }
 
 .cat-chips-wrap {
   position: relative;
@@ -476,6 +485,12 @@ body.locked .search-bar { visibility: hidden; }
 }
 .spine-author { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; white-space: nowrap; }
 .spine-band { width: 60%; height: 3px; border-radius: 2px; }
+/* v36: phones / the Duo cover screen / short landscape: spines are narrow and short, so drop
+   the author (search still matches it) and give the title the room. */
+@media (max-width: 600px), (max-height: 520px) {
+  .slot:not(.ghost) .spine-author { display: none; }
+  .slot:not(.ghost) .spine-title { max-height: 88%; }
+}
 .book3d .cover-face {
   width: var(--cw); left: 100%;
   transform-origin: left center; transform: rotateY(90deg);
@@ -739,7 +754,6 @@ button.cover3d:focus-visible { outline: 3px solid var(--accent); outline-offset:
   border-radius: 2px 0 0 2px;
 }
 .kind { display: inline-block; font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: .3rem; }
-.kind-tag { color: var(--accent); font-weight: 700; }
 .d-title { font-family: var(--serif); font-weight: 500; font-size: clamp(1.75rem, 4vw, 2.55rem); line-height: 1.06; margin: 0; letter-spacing: -.01em; }
 .d-sub { color: var(--muted); margin: .35rem 0 0; font-size: .95rem; }
 .d-author { margin: .55rem 0 0; font-size: .88rem; letter-spacing: .14em; text-transform: uppercase; }
@@ -1255,6 +1269,22 @@ html[data-vt="branch"]::view-transition-new(root) {
   font-size: 1.5rem; line-height: 1;
 }
 .promo-controls { display: flex; align-items: center; gap: .5rem; }
+/* v36: close is first (top-left) in the bar; nothing sits at the top-right, where the iOS
+   installed app draws its window control pill (Pete: close was hidden under it in landscape). */
+.promo-bar { justify-content: flex-start; }
+html.ios-standalone .promo-bar {
+  /* keep a ~70x110 clear zone in the top-right corner; the bar is shorter than 110px, so
+     the right padding alone keeps every control out of it */
+  padding-right: max(70px, calc(var(--safe-right) + 70px));
+}
+@media (display-mode: standalone) and (pointer: coarse) {
+  .promo-bar { padding-right: max(70px, calc(var(--safe-right) + 70px)); }
+}
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
 .promo-ctrl {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
   min-height: 44px; min-width: 44px; padding: 0 .9rem;

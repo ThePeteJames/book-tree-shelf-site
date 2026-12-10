@@ -614,6 +614,39 @@
   const EASE_GLIDE = "cubic-bezier(.45,.05,.2,1)";
   const EASE_SLIDE = "cubic-bezier(.22,1.16,.36,1)";
 
+  /* v36: covers are decoded ahead of the open animation (spine pointerdown, and an idle warm-up
+   * of every cover after the shelf loads), so the popped-up cover is never a blank frame. The
+   * Image objects are kept so the decoded bitmap stays in WebKit's memory cache. */
+  const COVER_WAIT_MS = 250;
+  const coverImgs = new Map(); // url -> { img, ok, p }
+  function preloadCover(url) {
+    if (!url) return Promise.reject(new Error("no cover"));
+    let c = coverImgs.get(url);
+    if (c) return c.p;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    c = { img, ok: false, p: null };
+    c.p = (img.decode ? img.decode() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; }))
+      .then(() => { c.ok = true; }, (err) => { coverImgs.delete(url); throw err; });
+    coverImgs.set(url, c);
+    return c.p;
+  }
+  function coverReady(url) {
+    return !url || !!coverImgs.get(url)?.ok;
+  }
+  // Decode every cover (~320x500, ~0.6MB each decoded) one at a time while the browser is idle.
+  function warmCovers(urls) {
+    const list = (urls || []).filter(Boolean);
+    const step = () => {
+      const url = list.shift();
+      if (!url) return;
+      preloadCover(url).catch(() => {}).finally(() => idle(step));
+    };
+    const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 120));
+    idle(step);
+  }
+
   function openBook({ spineEl, book, detail, shelf, onDone }) {
     cancel();
     closeZoom(true);
@@ -637,13 +670,35 @@
     run = r;
     lastTrace = { kind: "open", run: r, reduced: reduced() };
 
-    if (reduced() || !F || !F.width || !F.height) {
-      // Reduced motion (or nothing to fly): a quick cross-fade.
+    const crossFade = () => {
       r.add(detail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out", fill: "both" }));
       r.at(200, () => r.finish());
       return r;
-    }
+    };
+    // Reduced motion (or nothing to fly): a quick cross-fade.
+    if (reduced() || !F || !F.width || !F.height) return crossFade();
 
+    // v36: never fly a blank cover. Wait (briefly) for the image to be decoded; the book view is
+    // held invisible meanwhile so the shelf stays put. Not decoded in time: skip the pop, fade.
+    if (!coverReady(book.cover)) {
+      lastTrace.waitedForCover = true;
+      const hold = detail.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e6, fill: "both" });
+      r.add(hold);
+      Promise.race([
+        preloadCover(book.cover).then(() => true, () => false),
+        new Promise((res) => setTimeout(() => res(false), COVER_WAIT_MS)),
+      ]).then((ok) => {
+        if (run !== r) return;
+        hold.cancel();
+        lastTrace.coverDecoded = ok;
+        if (ok) flyOpen(); else crossFade();
+      });
+      return r;
+    }
+    flyOpen();
+    return r;
+
+    function flyOpen() {
     const POP = 250, HOLD = 270, FLY = 330;
     const FLY_AT = POP + HOLD; // 520
     const LAND = FLY_AT + FLY; // 850
@@ -694,7 +749,7 @@
     ))));
     const END = FLY_AT + 40 + 5 * 55 + 260;
     r.at(Math.max(LAND, END) + 20, () => r.finish());
-    return r;
+    }
   }
 
   function closeBook({ spineEl, book, detail, shelf, onDone }) {
@@ -861,6 +916,8 @@
     canAnimate,
     openBook,
     closeBook,
+    preloadCover: (url) => { preloadCover(url).catch(() => {}); },
+    warmCovers,
     cancel,
     zoomCover,
     closeZoom,

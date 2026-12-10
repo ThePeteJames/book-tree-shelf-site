@@ -86,6 +86,8 @@
     matchMedia("(display-mode: standalone)").matches ||
     matchMedia("(display-mode: window-controls-overlay)").matches ||
     navigator.standalone === true;
+  // v36: iPhone installed app: CSS reserves the top-right corner where iOS draws its window control
+  if (isIOS() && isStandalone()) document.documentElement.classList.add("ios-standalone");
 
   /* --------------------- Toast & offline status ----------------------- */
   let statusToastTimer = 0;
@@ -463,11 +465,13 @@
       .join("");
     $$(".cat-chip", host).forEach((btn) => {
       btn.addEventListener("click", () => {
-        const slug = btn.dataset.cat;
+        // v36: tapping the active chip unselects it (back to All, which may be scrolled out of view)
+        const slug = btn.dataset.cat === activeCategory ? "all" : btn.dataset.cat;
         activeCategory = slug;
         try { localStorage.setItem(CATEGORY_KEY, slug); } catch {}
         haptic("tick");
         applyShelfFilter({ center: true, syncHash: true });
+        if (slug === "all") host.scrollTo({ left: 0, behavior: reduceMotion ? "auto" : "smooth" });
       });
     });
   }
@@ -485,6 +489,17 @@
       } else {
         countEl.textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
       }
+    }
+    // v36: the visible count lives in the search field (placeholder when idle, a quiet
+    // "3 of 17" inside the field while searching) instead of floating in the header.
+    const inCat = books.filter((b) => bookMatchesCategory(b, activeCategory)).length;
+    const input = $("#search-input");
+    if (input) input.placeholder = `Search ${inCat} ${inCat === 1 ? "book" : "books"} or authors`;
+    const searchCount = $("#search-count");
+    if (searchCount) {
+      const q = Boolean(searchQuery.trim());
+      searchCount.hidden = !q;
+      if (q) searchCount.textContent = `${visibleBookIdxs.length} of ${inCat}`;
     }
     slots.forEach((slot, i) => {
       const b = books[i];
@@ -596,6 +611,8 @@
       centerOn(books.length);
     });
     track.appendChild(ghost);
+    // v36: decode every cover while idle (the SW already caches them for offline)
+    window.TreeBookMotion?.warmCovers?.(books.map((b) => b.cover));
     shelf.appendChild(track);
     shelfTrack = track;
     slots = $$(".slot", track);
@@ -1402,6 +1419,12 @@
         lastShelfCatchAt = performance.now();
       }
       tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), fast: fastCatch, glide: wasMoving && !fastCatch };
+      // v36: start decoding the touched book's cover now, so the open animation never flies a blank
+      if (!fastCatch) {
+        const pb = spineAt(e.clientX, e.clientY);
+        const pbook = pb && books[+pb.dataset.i];
+        if (pbook?.cover) window.TreeBookMotion?.preloadCover?.(pbook.cover);
+      }
 
       const maxX = targetXForSlot(0);
       const minX = targetXForSlot(Math.max(0, books.length - 1));
@@ -2009,7 +2032,7 @@
       <div class="left-head">
         <div class="cover-stage"><button type="button" class="cover3d" aria-label="Cover of ${esc(b.title)}. Show larger" aria-haspopup="dialog" aria-expanded="false" style="background-image:url('${esc(b.cover)}')"></button></div>
         <div class="meta">
-          <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}${b.tag ? ` · <span class="kind-tag">${esc(b.tag)}</span>` : ""}</span>
+          <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}</span>
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
@@ -2255,8 +2278,9 @@
     selectBranch(b, k, on, false, true);
   }
 
+  // v36: a small, simple light bulb for the Trunk label (the old glyph read as a map pin)
   const treeGlyph = () =>
-    '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 22v-6.1A6 6 0 0 1 6 10a6 6 0 0 1 4-5.7 4 4 0 0 1 4 0A6 6 0 0 1 18 10a6 6 0 0 1-5 5.9V22z"/></svg>';
+    '<svg class="trunk-bulb" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-4.2 12.6c.7.5 1.2 1.3 1.2 2.2V18h6v-1.2c0-.9.5-1.7 1.2-2.2A7 7 0 0 0 12 2z"/><rect x="9" y="19.2" width="6" height="1.6" rx=".8" fill="currentColor"/><rect x="10" y="21.6" width="4" height="1.4" rx=".7" fill="currentColor"/></svg>';
 
   /* --- Open Book Gestures: Edge-Back, Book Swipe, Sheet Pull-Down ------ */
   let detailGesturesWired = false;
