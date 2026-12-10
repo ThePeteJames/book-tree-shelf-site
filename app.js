@@ -2068,6 +2068,169 @@
     return (sp > 60 ? cut.slice(0, sp) : cut) + "…";
   }
 
+  /* ---------------------- Star rating (per book) ----------------------- */
+  // Stored in localStorage, keyed by book id, shaped for later cloud sync:
+  //   { [bookId]: { value: 0.0-5.0 (0.1 steps), updatedAt: epoch ms } }
+  // A cleared rating is kept as a tombstone { value: null, updatedAt } so a future sync can
+  // propagate the clear.
+  const RATINGS_LS_KEY = "tb-ratings-v1";
+  let ratings = {};
+  try { ratings = JSON.parse(localStorage.getItem(RATINGS_LS_KEY) || "{}") || {}; } catch { ratings = {}; }
+  function getRating(id) {
+    const r = ratings[id];
+    return r && typeof r.value === "number" ? r.value : null;
+  }
+  function setRating(id, value) {
+    if (value === null) ratings[id] = { value: null, updatedAt: Date.now() };
+    else ratings[id] = { value: Math.round(Math.min(5, Math.max(0, value)) * 10) / 10, updatedAt: Date.now() };
+    try { localStorage.setItem(RATINGS_LS_KEY, JSON.stringify(ratings)); } catch {}
+  }
+  const STAR_PATH = "M12 2.6l2.85 5.95 6.55.86-4.8 4.55 1.22 6.5L12 17.3l-5.82 3.16 1.22-6.5-4.8-4.55 6.55-.86z";
+  function starSvg(cls) {
+    return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`;
+  }
+  function starsHtml() {
+    return [0, 1, 2, 3, 4].map(() => `<span class="star">${starSvg("star-bg")}<span class="star-fill">${starSvg("star-fg")}</span></span>`).join("");
+  }
+  function ratingMarkup(b) {
+    const v = getRating(b.id);
+    return `
+          <button type="button" class="rating" data-no-book-swipe data-book-id="${esc(b.id)}" aria-haspopup="dialog" aria-label="${v === null ? "Rate this book" : "Your rating " + v.toFixed(1) + " out of 5"}. Opens the rating sheet">
+            <span class="rating-stars" aria-hidden="true">${starsHtml()}</span>
+            <span class="rating-num" aria-hidden="true"></span>
+          </button>`;
+  }
+  function paintStars(container, v) {
+    container.querySelectorAll(".star-fill").forEach((f, i) => {
+      const frac = v === null ? 0 : Math.min(1, Math.max(0, v - i));
+      f.style.width = (frac * 100).toFixed(2) + "%";
+    });
+  }
+  function paintRating(root, v) {
+    paintStars(root, v);
+    const num = root.querySelector(".rating-num");
+    if (num) num.textContent = v === null ? "Rate" : v.toFixed(1);
+    root.classList.toggle("is-unrated", v === null);
+    const label = v === null ? "Rate this book" : "Your rating " + v.toFixed(1) + " out of 5";
+    if (root.matches(".rating")) root.setAttribute("aria-label", label + ". Opens the rating sheet");
+  }
+  function wireRating(root) {
+    const el = root.querySelector(".rating");
+    if (!el) return;
+    paintRating(el, getRating(el.dataset.bookId));
+    el.addEventListener("click", () => openRatingSheet(el.dataset.bookId, el));
+  }
+
+  /* ---------- Rating sheet ("Your rating") ---------- */
+  const ratingSheet = $("#rating-sheet");
+  if (ratingSheet) $("#rs-stars").innerHTML = starsHtml();
+  const ratingBackdrop = $("#rating-backdrop");
+  let sheetBookId = null, sheetLive = null, sheetOpener = null, sheetLastWhole = null;
+  const ratingReduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const round1 = (v) => Math.round(Math.min(5, Math.max(0, v)) * 10) / 10;
+
+  function hapticWhole(v) {
+    const whole = Math.floor(v + 1e-6);
+    if (sheetLastWhole !== null && whole !== sheetLastWhole && navigator.vibrate) { try { navigator.vibrate(8); } catch {} }
+    sheetLastWhole = whole;
+  }
+  function paintSheet(v) {
+    sheetLive = v;
+    const stars = $("#rs-stars");
+    paintStars(stars, v);
+    $("#rs-num").textContent = v === null ? "\u2013" : v.toFixed(1);
+    ratingSheet.classList.toggle("is-unrated", v === null);
+    $("#rs-clear").hidden = v === null;
+    stars.setAttribute("aria-valuenow", String(v ?? 0));
+    stars.setAttribute("aria-valuetext", v === null ? "Not rated" : v.toFixed(1) + " out of 5 stars");
+  }
+  function liftStar(x) {
+    const stars = [...$("#rs-stars").querySelectorAll(".star")];
+    const r = $("#rs-stars").getBoundingClientRect();
+    let idx = Math.floor(((x - r.left) / r.width) * 5);
+    idx = Math.min(4, Math.max(0, idx));
+    stars.forEach((s, i) => s.classList.toggle("is-lift", i === idx));
+  }
+  function settleStars() {
+    $("#rs-stars").querySelectorAll(".star").forEach((s) => s.classList.remove("is-lift"));
+    if (ratingReduceMotion()) return;
+    const row = $("#rs-stars");
+    row.classList.remove("is-settle"); void row.offsetWidth; row.classList.add("is-settle");
+  }
+  function openRatingSheet(id, opener) {
+    if (!ratingSheet) return;
+    sheetBookId = id; sheetOpener = opener || null;
+    const b = books.find((x) => x.id === id);
+    $("#rs-book").textContent = b ? b.title : "";
+    sheetLastWhole = null;
+    const cs = getComputedStyle(detail);
+    for (const k of ["--bg", "--fg"]) { const v = cs.getPropertyValue(k).trim(); if (v) ratingSheet.style.setProperty(k, v); }
+    paintSheet(getRating(id));
+    ratingBackdrop.hidden = false; ratingSheet.hidden = false;
+    requestAnimationFrame(() => { ratingBackdrop.classList.add("show"); ratingSheet.classList.add("show"); });
+    setTimeout(() => $("#rs-stars").focus({ preventScroll: true }), 60);
+  }
+  function closeRatingSheet(save) {
+    if (!ratingSheet || ratingSheet.hidden) return;
+    if (save && sheetBookId) {
+      setRating(sheetBookId, sheetLive);
+      const inline = document.querySelector(`.rating[data-book-id="${CSS.escape(sheetBookId)}"]`);
+      if (inline) paintRating(inline, getRating(sheetBookId));
+    }
+    ratingBackdrop.classList.remove("show"); ratingSheet.classList.remove("show");
+    const done = () => { ratingBackdrop.hidden = true; ratingSheet.hidden = true; };
+    if (ratingReduceMotion()) done(); else setTimeout(done, 240);
+    if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus({ preventScroll: true });
+    sheetBookId = null;
+  }
+  if (ratingSheet) {
+    const stars = $("#rs-stars");
+    let pid = null, lastWhole = null;
+    const valueFromX = (x) => {
+      const r = stars.getBoundingClientRect();
+      return round1(((x - r.left) / r.width) * 5);
+    };
+    stars.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      pid = e.pointerId;
+      try { stars.setPointerCapture(e.pointerId); } catch {}
+      stars.classList.add("is-dragging");
+      const v = valueFromX(e.clientX);
+      paintSheet(v); liftStar(e.clientX); hapticWhole(v);
+      e.preventDefault(); e.stopPropagation();
+    });
+    stars.addEventListener("pointermove", (e) => {
+      if (pid !== e.pointerId) return;
+      const v = valueFromX(e.clientX);
+      paintSheet(v); liftStar(e.clientX); hapticWhole(v);
+    });
+    const end = (e) => {
+      if (pid !== e.pointerId) return;
+      pid = null;
+      try { stars.releasePointerCapture(e.pointerId); } catch {}
+      stars.classList.remove("is-dragging");
+      if (e.type === "pointerup") paintSheet(valueFromX(e.clientX));
+      settleStars();
+    };
+    stars.addEventListener("pointerup", end);
+    stars.addEventListener("pointercancel", end);
+    stars.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.5 : 0.1;
+      let v = sheetLive ?? 0;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") v += step;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v -= step;
+      else if (e.key === "Home") v = 0;
+      else if (e.key === "End") v = 5;
+      else if (e.key === "Delete" || e.key === "Backspace") { paintSheet(null); e.preventDefault(); return; }
+      else return;
+      e.preventDefault();
+      paintSheet(round1(v));
+    });
+    $("#rs-done").addEventListener("click", () => closeRatingSheet(true));
+    $("#rs-clear").addEventListener("click", () => { paintSheet(null); });
+    ratingBackdrop.addEventListener("click", () => closeRatingSheet(true));
+  }
+
   function renderDetail(b, i, initialBranch = 0, initialLeaves = false) {
     if (dictationActive) stopDictation(true);
     const left = $("#pane-left");
@@ -2083,6 +2246,7 @@
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
+          ${ratingMarkup(b)}
         </div>
       </div>
       <div class="trunk-card" id="trunk">
@@ -2094,6 +2258,7 @@
         ${b.trunkQuote ? `<blockquote class="quote">“${esc(b.trunkQuote.text)}”<cite>— ${esc(b.trunkQuote.by)}</cite></blockquote>` : ""}
         <p class="credit">${esc(b.coverCredit || "")}${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Read the original</a>` : ""}</p>
       </div>`;
+    wireRating(left);
 
     right.innerHTML = `
       <div class="toc-head">
@@ -4264,6 +4429,14 @@
       if (e.key === "Escape") {
         if (promoScienceOpen()) setPromoScience(false);
         else closePromoPlayer();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (ratingSheet && !ratingSheet.hidden) {
+      if (e.key === "Escape") {
+        closeRatingSheet(true);
         e.preventDefault();
       }
       return;

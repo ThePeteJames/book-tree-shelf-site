@@ -216,6 +216,20 @@
     </section>
   </div>
 
+
+  <!-- Rating sheet (per book) -->
+  <div class="rating-backdrop" id="rating-backdrop" hidden></div>
+  <div class="rating-sheet" id="rating-sheet" role="dialog" aria-modal="true" aria-labelledby="rs-title" hidden data-no-book-swipe>
+    <div class="sheet-grabber" aria-hidden="true"><span></span></div>
+    <h2 id="rs-title">Your rating</h2>
+    <p class="rs-book" id="rs-book"></p>
+    <p class="rs-hint">Slide or tap to adjust</p>
+    <p class="rs-big"><span id="rs-num">&#8211;</span><span class="rs-of">/ 5</span></p>
+    <div class="rs-stars" id="rs-stars" role="slider" tabindex="0" aria-label="Your rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"></div>
+    <button type="button" class="rs-done" id="rs-done">Done</button>
+    <button type="button" class="rs-clear" id="rs-clear" hidden>Clear rating</button>
+  </div>
+
   <!-- Service worker / new books update toast -->
   <div class="toast update-toast" id="update-toast" role="status" aria-live="polite" hidden>
     <button type="button" class="update-action" id="update-refresh">New books available · tap to refresh</button>
