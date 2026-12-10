@@ -328,8 +328,11 @@ body.locked .search-bar { visibility: hidden; }
 }
 .cat-chips-wrap::before {
   left: 0;
+  opacity: 0; transition: opacity .15s;
   background: linear-gradient(to right, var(--paper), rgba(244, 240, 232, 0));
 }
+/* polish2: the left fade only once the row has scrolled off its start (app.js toggles it) */
+.cat-chips-wrap.scrolled::before { opacity: 1; }
 .cat-chips-wrap::after {
   right: 0;
   background: linear-gradient(to left, var(--paper), rgba(244, 240, 232, 0));
@@ -489,7 +492,13 @@ body.locked .search-bar { visibility: hidden; }
    the author (search still matches it) and give the title the room. */
 @media (max-width: 600px), (max-height: 520px) {
   .slot:not(.ghost) .spine-author { display: none; }
-  .slot:not(.ghost) .spine-title { max-height: 88%; }
+  /* polish2: with the author gone, space-between left the title at the bottom (and 88% plus the
+     band overflowed, clipping long titles at the top). Centre the title on the spine's full
+     length; the band sits out of flow at its old spot, and the title keeps the same clear
+     margin from both ends so it never runs into the band. */
+  .slot:not(.ghost) .spine-face { justify-content: center; padding: 0; }
+  .slot:not(.ghost) .spine-band { position: absolute; top: 14px; left: 20%; }
+  .slot:not(.ghost) .spine-title { max-height: calc(100% - 56px); }
 }
 .book3d .cover-face {
   width: var(--cw); left: 100%;
@@ -1227,6 +1236,12 @@ html[data-vt="branch"]::view-transition-new(root) {
   touch-action: none;
 }
 .promo-player[hidden] { display: none; }
+/* polish2: paint black past the measured height too (iOS can lay the page out shorter than the
+   screen; Pete saw a cream band below the video in portrait). */
+.promo-player::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%;
+  height: calc(100lvh + var(--safe-bottom)); background: #0e0d0c; pointer-events: none;
+}
 .promo-bar {
   flex: 0 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: .6rem;

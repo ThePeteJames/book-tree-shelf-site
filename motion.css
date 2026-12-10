@@ -107,8 +107,10 @@
 .tbm-unfolded .pane-left { position: sticky; top: 3.75rem; align-self: start; }
 
 /* ---------- book open / close: the flying cover and the scrim over the shelf ---------- */
+/* polish2: absolute, not fixed (body never scrolls, so it still covers the screen): iOS samples
+   fixed elements at the page edge for the Duo's side status strip and kept this dark tint. */
 .tbm-scrim {
-  position: fixed; inset: -2px; z-index: 55;
+  position: absolute; inset: -2px; z-index: 55;
   background: rgba(24, 19, 12, .34);
   pointer-events: none;
   opacity: 0;

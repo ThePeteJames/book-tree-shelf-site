@@ -445,6 +445,16 @@
     }
   }
 
+  // polish2: the chip row's left fade shows only once it has scrolled off its start.
+  (function bindChipFade() {
+    const row = $("#cat-chips");
+    const wrap = row?.closest(".cat-chips-wrap");
+    if (!row || !wrap) return;
+    const sync = () => wrap.classList.toggle("scrolled", row.scrollLeft > 1);
+    row.addEventListener("scroll", sync, { passive: true });
+    sync();
+  })();
+
   function renderCategoryChips() {
     const host = $("#cat-chips");
     if (!host || !books.length) return;
@@ -1684,13 +1694,30 @@
   /* ------------------ Open / Close / View Transitions ----------------- */
   const SHELF_BG = "#f4f0e8";
 
-  function setAppSurfaceColor(color) {
-    const c = color || SHELF_BG;
+  let appSurfaceColor = SHELF_BG;
+  function paintSurface(c) {
     document.documentElement.style.setProperty("--app-bg", c);
     document.documentElement.style.backgroundColor = c;
     document.body.style.backgroundColor = c;
     $$('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", c));
   }
+  function setAppSurfaceColor(color) {
+    appSurfaceColor = color || SHELF_BG;
+    paintSurface(appSurfaceColor);
+  }
+  /* polish2: iOS paints the Duo's side status strip from what sits at the page edge, and it kept
+     the colour it sampled mid-animation (book bg under the open scrim: #7c133b -> #59132a). After
+     every open/close animation, step the colour by one unit for a frame and back, so it re-samples
+     the settled, flat page colour. */
+  function resampleSurface() {
+    const c = appSurfaceColor;
+    const m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!m) return paintSurface(c);
+    const n = parseInt(m[1], 16);
+    paintSurface("#" + ((n & 0xfe0000) | (n & 0xffff) | ((n & 0x010000) ^ 0x010000)).toString(16).padStart(6, "0"));
+    requestAnimationFrame(() => requestAnimationFrame(() => paintSurface(appSurfaceColor)));
+  }
+  document.addEventListener("tbm:settled", resampleSurface);
 
   function applyBookTheme(b) {
     const t = b.theme || {};
@@ -4021,6 +4048,8 @@
      open/close are idempotent and always leave a consistent state, play() rejection shows
      Play, and stale locks are cleared on the next touch, pageshow and visibilitychange. */
   let promoTapAt = 0;
+  const PROMO_BG = "#0e0d0c";
+  let surfaceBeforePromo = "";
   function promoIsOpen() { return !!promoPlayer && !promoPlayer.hidden; }
   function reconcileLocks() {
     if (!promoIsOpen() && detail.hidden && openIdx < 0) document.body.classList.remove("locked");
@@ -4034,6 +4063,10 @@
     }
     promoPlayer.hidden = false;
     document.body.classList.add("locked");
+    // polish2: the whole screen goes black while the promo plays, including the area iOS lays out
+    // below the page and the status strip (both use the page colour); restored on close.
+    surfaceBeforePromo = appSurfaceColor;
+    setAppSurfaceColor(PROMO_BG);
     if (promoReplayBtn) promoReplayBtn.hidden = true;
     hidePromoError();
     if (promoVideo) promoVideo.style.transform = "";
@@ -4056,6 +4089,7 @@
     if (promoVideo) promoVideo.style.transform = "";
     const wasOpen = promoIsOpen();
     if (promoPlayer) promoPlayer.hidden = true;
+    if (wasOpen && surfaceBeforePromo) { setAppSurfaceColor(surfaceBeforePromo); surfaceBeforePromo = ""; resampleSurface(); }
     exitPromoFullscreen();
     reconcileLocks();
     if (wasOpen) $("#method-btn")?.focus({ preventScroll: true });

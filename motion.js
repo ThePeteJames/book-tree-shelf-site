@@ -603,6 +603,7 @@
         nodes.forEach((n) => n.remove());
         if (run === r) run = null;
         cleanup();
+        document.dispatchEvent(new CustomEvent("tbm:settled"));
       },
     };
     return r;
@@ -880,6 +881,7 @@
       document.removeEventListener("keydown", z.onKey, true);
       z.anims.forEach((a) => { try { a.cancel(); } catch {} });
       z.wrap.remove();
+      document.dispatchEvent(new CustomEvent("tbm:settled"));
       z.coverEl.style.visibility = "";
       z.coverEl.setAttribute("aria-expanded", "false");
       if (!instant && z.coverEl.isConnected) z.coverEl.focus({ preventScroll: true });
