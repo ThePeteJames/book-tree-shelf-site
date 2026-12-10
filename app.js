@@ -380,6 +380,7 @@
   function bookMatchesCategory(b, cat) {
     if (!cat || cat === "all") return true;
     if (cat === "start-here") return b.tag === "Start here";
+    if (cat.startsWith(USER_CAT_PREFIX)) return bookUserCatIds(b.id).includes(cat);
     const labels = b.categories || [];
     return labels.some((label) => categorySlugify(label) === cat);
   }
@@ -398,7 +399,18 @@
     return visibleBookIdxs[0];
   }
 
+  // v43: a saved/hashed user category that was deleted or emptied falls back to All.
+  function normalizeActiveCategory() {
+    if (!activeCategory.startsWith(USER_CAT_PREFIX)) return;
+    const known = getUserCat(activeCategory) && (!books.length || booksInUserCat(activeCategory).length);
+    if (known) return;
+    activeCategory = "all";
+    try { localStorage.setItem(CATEGORY_KEY, "all"); } catch {}
+    if (/^#\/c\//.test(location.hash) && openIdx < 0) history.replaceState({}, "", location.pathname + location.search);
+  }
+
   function applyShelfFilter({ center = true, syncHash = false } = {}) {
+    normalizeActiveCategory();
     visibleBookIdxs = computeVisibleBookIdxs();
     const visible = new Set(visibleBookIdxs);
     const empty = $("#shelf-empty");
@@ -467,10 +479,15 @@
       const count = books.filter((b) => (b.categories || []).some((c) => categorySlugify(c) === def.slug)).length;
       if (count) items.push({ ...def, count });
     });
+    // v43: user categories follow the built-in chips; empty ones are not shown.
+    liveUserCats().forEach((c) => {
+      const count = booksInUserCat(c.id).length;
+      if (count) items.push({ slug: c.id, label: c.name, count, user: true });
+    });
     host.innerHTML = items
       .map(
         (it) =>
-          `<button type="button" class="cat-chip" data-cat="${esc(it.slug)}" aria-pressed="${activeCategory === it.slug ? "true" : "false"}"><span>${esc(it.label)}</span><span class="chip-count">${it.count}</span></button>`
+          `<button type="button" class="cat-chip${it.user ? " is-user" : ""}" data-cat="${esc(it.slug)}" aria-pressed="${activeCategory === it.slug ? "true" : "false"}"${it.user ? ` aria-label="Your category ${esc(it.label)}, ${it.count} ${it.count === 1 ? "book" : "books"}"` : ""}>${it.user ? '<span class="uc-dot" aria-hidden="true"></span>' : ""}<span>${esc(it.label)}</span><span class="chip-count">${it.count}</span></button>`
       )
       .join("");
     $$(".cat-chip", host).forEach((btn) => {
@@ -2231,6 +2248,300 @@
     ratingBackdrop.addEventListener("click", () => closeRatingSheet(true));
   }
 
+  /* ---------------------- User categories (v43) ------------------------ */
+  // localStorage "tb-categories-v1", shaped for later cloud sync:
+  //   { categories: [{id, name, createdAt, updatedAt, deleted?}], memberships: { bookId: [catId...] }, updatedAt }
+  // A deleted category stays as a tombstone { deleted: true }; its memberships are removed.
+  // On the shelf a user category's filter slug is "uc-" + id, so it never collides with a built-in slug.
+  const USER_CATS_LS_KEY = "tb-categories-v1";
+  const USER_CAT_PREFIX = "uc-";
+  const USER_CAT_MAX = 30;
+  let userCatStore = { categories: [], memberships: {}, updatedAt: 0 };
+  (function loadUserCats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_CATS_LS_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        userCatStore = {
+          categories: Array.isArray(raw.categories) ? raw.categories.filter((c) => c && typeof c.id === "string") : [],
+          memberships: raw.memberships && typeof raw.memberships === "object" ? raw.memberships : {},
+          updatedAt: Number(raw.updatedAt) || 0
+        };
+      }
+    } catch { userCatStore = { categories: [], memberships: {}, updatedAt: 0 }; }
+  })();
+  function saveUserCats() {
+    userCatStore.updatedAt = Date.now();
+    try { localStorage.setItem(USER_CATS_LS_KEY, JSON.stringify(userCatStore)); } catch {}
+  }
+  function cleanCatName(s) {
+    return String(s || "").replace(/\s+/g, " ").trim().slice(0, USER_CAT_MAX).trim();
+  }
+  function liveUserCats() {
+    return userCatStore.categories
+      .filter((c) => !c.deleted && typeof c.name === "string" && c.name.trim())
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+  function findUserCatByName(name, exceptId) {
+    const n = cleanCatName(name).toLowerCase();
+    return liveUserCats().find((c) => c.id !== exceptId && cleanCatName(c.name).toLowerCase() === n) || null;
+  }
+  function getUserCat(id) {
+    return liveUserCats().find((c) => c.id === id) || null;
+  }
+  function bookUserCatIds(bookId) {
+    const arr = userCatStore.memberships[bookId];
+    if (!Array.isArray(arr)) return [];
+    const live = new Set(liveUserCats().map((c) => c.id));
+    return arr.filter((id) => live.has(id));
+  }
+  function booksInUserCat(catId) {
+    return books.filter((b) => bookUserCatIds(b.id).includes(catId));
+  }
+  function setBookInUserCat(bookId, catId, on) {
+    const arr = Array.isArray(userCatStore.memberships[bookId]) ? userCatStore.memberships[bookId].slice() : [];
+    const has = arr.includes(catId);
+    if (on && !has) arr.push(catId);
+    if (!on && has) arr.splice(arr.indexOf(catId), 1);
+    if (arr.length) userCatStore.memberships[bookId] = arr;
+    else delete userCatStore.memberships[bookId];
+    saveUserCats();
+  }
+  function newUserCatId() {
+    let id;
+    do { id = USER_CAT_PREFIX + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+    while (userCatStore.categories.some((c) => c.id === id));
+    return id;
+  }
+  // Creates the category, or returns the existing one with the same name (case-insensitive),
+  // and adds the book to it. Returns { cat, existed }.
+  function createOrPickUserCat(name, bookId) {
+    const clean = cleanCatName(name);
+    if (!clean) return null;
+    let cat = findUserCatByName(clean);
+    const existed = Boolean(cat);
+    if (!cat) {
+      const now = Date.now();
+      cat = { id: newUserCatId(), name: clean, createdAt: now, updatedAt: now };
+      userCatStore.categories.push(cat);
+    }
+    setBookInUserCat(bookId, cat.id, true);
+    return { cat, existed };
+  }
+  function renameUserCat(id, name) {
+    const clean = cleanCatName(name);
+    const c = getUserCat(id);
+    if (!c || !clean) return "empty";
+    if (findUserCatByName(clean, id)) return "dup";
+    if (c.name !== clean) { c.name = clean; c.updatedAt = Date.now(); saveUserCats(); }
+    return "ok";
+  }
+  function deleteUserCat(id) {
+    const c = userCatStore.categories.find((x) => x.id === id && !x.deleted);
+    if (!c) return;
+    c.deleted = true;
+    c.updatedAt = Date.now();
+    for (const bid of Object.keys(userCatStore.memberships)) {
+      const arr = userCatStore.memberships[bid];
+      if (!Array.isArray(arr)) continue;
+      const next = arr.filter((x) => x !== id);
+      if (next.length) userCatStore.memberships[bid] = next;
+      else delete userCatStore.memberships[bid];
+    }
+    saveUserCats();
+    if (activeCategory === id) {
+      activeCategory = "all";
+      try { localStorage.setItem(CATEGORY_KEY, "all"); } catch {}
+      if (/^#\/c\//.test(location.hash) && openIdx < 0) history.replaceState({}, "", location.pathname + location.search);
+    }
+  }
+
+  /* ---- Book view: chips + "Add to category" ---- */
+  const TAG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1.5 1.5 0 0 1 1.06.44l7 7a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7-7a1.5 1.5 0 0 1-.44-1.06z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>';
+  function userCatControlMarkup(b) {
+    return `
+          <div class="user-cats" data-book-id="${esc(b.id)}" data-no-book-swipe>
+            <span class="user-cat-chips"></span>
+            <button type="button" class="user-cat-add" aria-haspopup="dialog">${TAG_ICON}<span class="user-cat-add-txt">Add to category</span></button>
+          </div>`;
+  }
+  function paintUserCatControl(root) {
+    const host = root.matches?.(".user-cats") ? root : root.querySelector(".user-cats");
+    if (!host) return;
+    const ids = bookUserCatIds(host.dataset.bookId);
+    const chips = host.querySelector(".user-cat-chips");
+    chips.innerHTML = ids
+      .map((id) => `<span class="user-cat-chip"><span class="uc-dot" aria-hidden="true"></span>${esc(getUserCat(id).name)}</span>`)
+      .join("");
+    const btn = host.querySelector(".user-cat-add");
+    const names = ids.map((id) => getUserCat(id).name);
+    btn.setAttribute("aria-label", (names.length ? "In your categories: " + names.join(", ") + ". Add to category" : "Add to category") + ". Opens the categories sheet");
+  }
+  function wireUserCatControl(root) {
+    const host = root.querySelector(".user-cats");
+    if (!host) return;
+    paintUserCatControl(host);
+    host.querySelector(".user-cat-add").addEventListener("click", (e) => openCatSheet(host.dataset.bookId, e.currentTarget));
+  }
+  function refreshUserCatViews() {
+    $$(".user-cats").forEach(paintUserCatControl);
+    if (books.length) applyShelfFilter({ center: false, syncHash: false });
+  }
+
+  /* ---- Categories sheet ---- */
+  const catSheet = $("#cat-sheet");
+  const catBackdrop = $("#cat-backdrop");
+  let catSheetBookId = null, catSheetOpener = null, catEditId = null, catConfirmId = null;
+  function catMsg(text) { const m = $("#cs-msg"); if (m) m.textContent = text || ""; }
+
+  function renderCatSheetList(focusSel) {
+    const list = $("#cs-list");
+    if (!list) return;
+    const cats = liveUserCats();
+    const mine = new Set(bookUserCatIds(catSheetBookId));
+    $("#cs-empty").hidden = cats.length > 0;
+    list.innerHTML = cats.map((c) => {
+      if (catEditId === c.id) {
+        return `<li class="cs-row is-editing" data-id="${esc(c.id)}">
+          <form class="cs-rename" data-id="${esc(c.id)}" novalidate>
+            <label class="sr-only" for="cs-rename-input">Rename category ${esc(c.name)}</label>
+            <input id="cs-rename-input" class="cs-input" type="text" maxlength="${USER_CAT_MAX}" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done">
+            <button type="submit" class="cs-mini primary">Save</button>
+            <button type="button" class="cs-mini" data-act="cancel-edit">Cancel</button>
+          </form></li>`;
+      }
+      if (catConfirmId === c.id) {
+        return `<li class="cs-row is-confirm" data-id="${esc(c.id)}">
+          <p class="cs-confirm-txt">Delete &#8220;${esc(c.name)}&#8221;? Your books stay on the shelf.</p>
+          <button type="button" class="cs-mini danger" data-act="delete">Delete</button>
+          <button type="button" class="cs-mini" data-act="cancel-confirm">Cancel</button></li>`;
+      }
+      const on = mine.has(c.id);
+      return `<li class="cs-row" data-id="${esc(c.id)}">
+        <button type="button" class="cs-toggle" role="checkbox" aria-checked="${on ? "true" : "false"}" data-act="toggle">
+          <span class="cs-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="cs-name">${esc(c.name)}</span>
+        </button>
+        <button type="button" class="cs-more" data-act="rename" aria-label="Rename category ${esc(c.name)}" title="Rename">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14.5 7.5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="cs-more" data-act="ask-delete" aria-label="Delete category ${esc(c.name)}" title="Delete">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 4h4M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </li>`;
+    }).join("");
+    if (focusSel) setTimeout(() => { const el = list.querySelector(focusSel); if (el) { el.focus({ preventScroll: true }); if (el.select) el.select(); } }, 30);
+  }
+
+  function openCatSheet(id, opener) {
+    if (!catSheet) return;
+    catSheetBookId = id; catSheetOpener = opener || null; catEditId = null; catConfirmId = null;
+    const b = books.find((x) => x.id === id);
+    $("#cs-book").textContent = b ? b.title : "";
+    $("#cs-input").value = "";
+    catMsg("");
+    const cs = getComputedStyle(detail);
+    for (const k of ["--bg", "--fg"]) { const v = cs.getPropertyValue(k).trim(); if (v) catSheet.style.setProperty(k, v); }
+    renderCatSheetList();
+    catBackdrop.hidden = false; catSheet.hidden = false;
+    requestAnimationFrame(() => { catBackdrop.classList.add("show"); catSheet.classList.add("show"); });
+    setTimeout(() => {
+      const first = catSheet.querySelector(".cs-toggle") || $("#cs-input");
+      first.focus({ preventScroll: true });
+    }, 80);
+  }
+  function closeCatSheet() {
+    if (!catSheet || catSheet.hidden) return;
+    catBackdrop.classList.remove("show"); catSheet.classList.remove("show");
+    const done = () => { catBackdrop.hidden = true; catSheet.hidden = true; };
+    if (ratingReduceMotion()) done(); else setTimeout(done, 240);
+    catSheet.style.bottom = "";
+    const opener = catSheetOpener;
+    if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    catSheetBookId = null; catSheetOpener = null; catEditId = null; catConfirmId = null;
+  }
+
+  if (catSheet) {
+    const list = $("#cs-list");
+    list.addEventListener("click", (e) => {
+      const actEl = e.target.closest("[data-act]");
+      if (!actEl || !catSheetBookId) return;
+      const row = actEl.closest(".cs-row");
+      const id = row?.dataset.id;
+      const act = actEl.dataset.act;
+      if (act === "toggle") {
+        const on = actEl.getAttribute("aria-checked") !== "true";
+        setBookInUserCat(catSheetBookId, id, on);
+        actEl.setAttribute("aria-checked", on ? "true" : "false");
+        haptic("tick");
+        refreshUserCatViews();
+      } else if (act === "rename") {
+        catEditId = id; catConfirmId = null; catMsg("");
+        renderCatSheetList(".cs-rename .cs-input");
+      } else if (act === "cancel-edit") {
+        catEditId = null;
+        renderCatSheetList(`.cs-row[data-id="${CSS.escape(id)}"] [data-act="rename"]`);
+      } else if (act === "ask-delete") {
+        catConfirmId = id; catEditId = null; catMsg("");
+        renderCatSheetList('.cs-row [data-act="delete"]');
+      } else if (act === "cancel-confirm") {
+        catConfirmId = null;
+        renderCatSheetList(`.cs-row[data-id="${CSS.escape(id)}"] [data-act="ask-delete"]`);
+      } else if (act === "delete") {
+        const name = getUserCat(id)?.name || "";
+        deleteUserCat(id);
+        catConfirmId = null;
+        renderCatSheetList(liveUserCats().length ? ".cs-toggle" : null);
+        if (!liveUserCats().length) $("#cs-input").focus({ preventScroll: true });
+        catMsg(name ? `Deleted \u201c${name}\u201d` : "");
+        refreshUserCatViews();
+      }
+    });
+    list.addEventListener("submit", (e) => {
+      const f = e.target.closest(".cs-rename");
+      if (!f) return;
+      e.preventDefault();
+      const id = f.dataset.id;
+      const res = renameUserCat(id, f.querySelector(".cs-input").value);
+      if (res === "empty") { catMsg("Enter a name"); return; }
+      if (res === "dup") { catMsg("You already have a category with that name"); return; }
+      catEditId = null;
+      renderCatSheetList(`.cs-row[data-id="${CSS.escape(id)}"] [data-act="rename"]`);
+      catMsg("Renamed");
+      refreshUserCatViews();
+    });
+    $("#cs-new").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!catSheetBookId) return;
+      const input = $("#cs-input");
+      const name = cleanCatName(input.value);
+      if (!name) { catMsg("Enter a category name"); input.focus({ preventScroll: true }); return; }
+      const r = createOrPickUserCat(name, catSheetBookId);
+      input.value = "";
+      catEditId = null; catConfirmId = null;
+      renderCatSheetList();
+      catMsg(r.existed ? `Added to \u201c${r.cat.name}\u201d` : `Created \u201c${r.cat.name}\u201d`);
+      haptic("tick");
+      refreshUserCatViews();
+      input.focus({ preventScroll: true });
+    });
+    $("#cs-done").addEventListener("click", closeCatSheet);
+    catBackdrop.addEventListener("click", closeCatSheet);
+    // Keep the sheet above the iOS keyboard while a field in it has focus.
+    const catVV = window.visualViewport;
+    const syncCatKb = () => {
+      if (!catVV || catSheet.hidden) return;
+      const inField = catSheet.contains(document.activeElement) && document.activeElement.matches("input");
+      const base = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
+      const raw = base - catVV.height - catVV.offsetTop;
+      const kb = inField && Math.abs(catVV.scale - 1) < 0.01 && raw >= 80 && raw < base * 0.7 ? Math.round(raw) : 0;
+      catSheet.style.bottom = kb ? kb + "px" : "";
+    };
+    catVV?.addEventListener("resize", syncCatKb);
+    catVV?.addEventListener("scroll", syncCatKb);
+    catSheet.addEventListener("focusin", syncCatKb);
+    catSheet.addEventListener("focusout", () => setTimeout(syncCatKb, 50));
+  }
+
   function renderDetail(b, i, initialBranch = 0, initialLeaves = false) {
     if (dictationActive) stopDictation(true);
     const left = $("#pane-left");
@@ -2247,6 +2558,7 @@
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
           ${ratingMarkup(b)}
+          ${userCatControlMarkup(b)}
         </div>
       </div>
       <div class="trunk-card" id="trunk">
@@ -2259,6 +2571,7 @@
         <p class="credit">${esc(b.coverCredit || "")}${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Read the original</a>` : ""}</p>
       </div>`;
     wireRating(left);
+    wireUserCatControl(left);
 
     right.innerHTML = `
       <div class="toc-head">
@@ -4430,6 +4743,23 @@
         if (promoScienceOpen()) setPromoScience(false);
         else closePromoPlayer();
         e.preventDefault();
+      }
+      return;
+    }
+
+    if (catSheet && !catSheet.hidden) {
+      if (e.key === "Escape") {
+        // Escape inside a rename first cancels the rename, then closes the sheet
+        if (catEditId) { catEditId = null; renderCatSheetList(); }
+        else if (catConfirmId) { catConfirmId = null; renderCatSheetList(); }
+        else closeCatSheet();
+        e.preventDefault();
+      } else if (e.key === "Tab") {
+        const f = $$('button, input, [tabindex="0"]', catSheet).filter((el) => !el.closest("[hidden]") && !el.disabled);
+        if (f.length) {
+          if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+          else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+        }
       }
       return;
     }
