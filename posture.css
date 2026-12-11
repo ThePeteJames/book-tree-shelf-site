@@ -184,6 +184,41 @@
 }
 .tbp-stage-open[hidden] { display: none; }
 
+/* v44: Duo book pose on the inner screen held upright (portrait, e.g. 704x1024): the left page is
+   only ~352px wide, so the cover beside the details left the "On the shelf" column ~80px wide:
+   words clipped mid-word, the button on three lines. Stack a smaller cover above the details,
+   both centred on the left page, with room before the fold. */
+@media (orientation: portrait) {
+  .tbp-book .tbp-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: center;
+    row-gap: clamp(.9rem, 2.4vh, 1.5rem);
+    padding-left: max(1.25rem, calc(var(--safe-left) + 1rem));
+    padding-right: 1.75rem;
+  }
+  .tbp-book .tbp-stage-cover {
+    height: clamp(170px, 27vh, 280px);
+    transform: none;
+  }
+  .tbp-book .tbp-stage-copy {
+    width: 100%;
+    max-width: 19rem;
+    align-self: start;
+    text-align: center;
+  }
+  .tbp-book .tbp-stage-title { font-size: clamp(1.3rem, 4.2vw, 1.7rem); -webkit-line-clamp: 3; overflow-wrap: break-word; hyphens: auto; }
+  .tbp-book .tbp-stage-author { margin: .3rem 0 .6rem; overflow-wrap: break-word; }
+  .tbp-book .tbp-stage-trunk {
+    text-align: left;
+    font-size: clamp(.95rem, 2.5vw, 1.08rem);
+    -webkit-line-clamp: 5;
+    overflow-wrap: break-word;
+  }
+}
+.tbp-book .tbp-stage-open { white-space: nowrap; }
+
 /* ======================= BOOK VIEW ======================= */
 
 /* ---------- book pose: a two-page spread. Left page: cover, title, trunk. Right page: branches,
