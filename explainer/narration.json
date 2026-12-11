@@ -1,88 +1,929 @@
 {
-  "script": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details. Instead, think about the structure of a book. It's built like a tree. The trunk of the tree is the author's core argument: the one thesis everything rests on. The branches are the sub-arguments: the key truths that hold that thesis up. The leaves are the stories, examples, and details that show how each argument is built. Find the trunk first. Then the branches. Then let the leaves fill in the whole picture. When you can see the structure, you can step back and think critically about each argument. Does it hold up? How does it hook into the arguments from other books you've read, and into your own experience? That's how you truly grasp a book. Book Bonsai. Understand the argument, from the trunk up.",
-  "script_hash": "00745ee414cf",
+  "script": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details. Instead, view a book's knowledge as a semantic tree. The trunk is the author's core argument: the fundamental principle everything rests on. The big branches are the sub-arguments: the key truths that hold that thesis up. The leaves are the stories, examples, and details that show how each argument is built. Understand the trunk and big branches first—before you get into the leaves and details, or there's nothing for them to hang on to. When you can see the whole semantic tree, you can step back and think critically about each argument. Does it hold up? How does it hook into the arguments from other books you've read, and into your own experience? Book Bonsai isn't a summary or a substitute for the book. It structurally critiques the author's arguments so you can truly grasp them. Book Bonsai. Prune every book to its essence.",
+  "script_hash": "61e9ab4325ac",
   "script_type": "promo",
   "audio_file": "explainer/narration.mp3",
   "voice_id": "kLhAstPcnnPxqzk6gS5i",
   "model": "eleven_multilingual_v2",
-  "pause_s": 0.4,
-  "duration_s": 60.563,
-  "cue_source": "Per-sentence synthesis joined with a fixed pause; cue times are the join points; the 'Book Bonsai.' sentence was re-voiced separately (same voice/model) and spliced in at the same position, so all other cue times are unchanged",
+  "duration_s": 73.547,
+  "cue_source": "One-pass synthesis of the whole script (ElevenLabs text-to-speech with-timestamps); sentence cues and word times come from the character alignment; a 1.0 s silent tail follows the last word.",
   "cues": [
     {
       "text": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details.",
-      "start": 0,
-      "end": 8.266
+      "start": 0.0,
+      "end": 8.696
     },
     {
-      "text": "Instead, think about the structure of a book.",
-      "start": 8.666,
-      "end": 11.499
+      "text": "Instead, view a book's knowledge as a semantic tree.",
+      "start": 9.207,
+      "end": 12.899
     },
     {
-      "text": "It's built like a tree.",
-      "start": 11.899,
-      "end": 13.385
+      "text": "The trunk is the author's core argument: the fundamental principle everything rests on.",
+      "start": 13.502,
+      "end": 19.772
     },
     {
-      "text": "The trunk of the tree is the author's core argument: the one thesis everything rests on.",
-      "start": 13.785,
-      "end": 20.379
-    },
-    {
-      "text": "The branches are the sub-arguments: the key truths that hold that thesis up.",
-      "start": 20.779,
-      "end": 26.352
+      "text": "The big branches are the sub-arguments: the key truths that hold that thesis up.",
+      "start": 20.469,
+      "end": 25.914
     },
     {
       "text": "The leaves are the stories, examples, and details that show how each argument is built.",
-      "start": 26.752,
-      "end": 32.696
+      "start": 26.61,
+      "end": 32.775
     },
     {
-      "text": "Find the trunk first.",
-      "start": 33.096,
-      "end": 34.396
+      "text": "Understand the trunk and big branches first—before you get into the leaves and details, or there's nothing for them to hang on to.",
+      "start": 34.076,
+      "end": 42.655
     },
     {
-      "text": "Then the branches.",
-      "start": 34.796,
-      "end": 36.003
-    },
-    {
-      "text": "Then let the leaves fill in the whole picture.",
-      "start": 36.403,
-      "end": 38.818
-    },
-    {
-      "text": "When you can see the structure, you can step back and think critically about each argument.",
-      "start": 39.218,
-      "end": 45.348
+      "text": "When you can see the whole semantic tree, you can step back and think critically about each argument.",
+      "start": 43.351,
+      "end": 50.526
     },
     {
       "text": "Does it hold up?",
-      "start": 45.748,
-      "end": 46.909
+      "start": 51.223,
+      "end": 52.152
     },
     {
       "text": "How does it hook into the arguments from other books you've read, and into your own experience?",
-      "start": 47.309,
-      "end": 52.742
+      "start": 52.756,
+      "end": 58.131
     },
     {
-      "text": "That's how you truly grasp a book.",
-      "start": 53.142,
-      "end": 55.371
+      "text": "Book Bonsai isn't a summary or a substitute for the book.",
+      "start": 58.735,
+      "end": 62.439
+    },
+    {
+      "text": "It structurally critiques the author's arguments so you can truly grasp them.",
+      "start": 62.88,
+      "end": 67.895
     },
     {
       "text": "Book Bonsai.",
-      "start": 55.771,
-      "end": 56.707
+      "start": 68.499,
+      "end": 69.474
     },
     {
-      "text": "Understand the argument, from the trunk up.",
-      "start": 57.007,
-      "end": 59.422
+      "text": "Prune every book to its essence.",
+      "start": 69.857,
+      "end": 72.539
+    }
+  ],
+  "words": [
+    {
+      "text": "When",
+      "start": 0.0,
+      "end": 0.197
+    },
+    {
+      "text": "we",
+      "start": 0.244,
+      "end": 0.313
+    },
+    {
+      "text": "read",
+      "start": 0.395,
+      "end": 0.58
+    },
+    {
+      "text": "a",
+      "start": 0.627,
+      "end": 0.65
+    },
+    {
+      "text": "non-fiction",
+      "start": 0.731,
+      "end": 1.405
+    },
+    {
+      "text": "book",
+      "start": 1.463,
+      "end": 1.66
+    },
+    {
+      "text": "from",
+      "start": 1.73,
+      "end": 1.869
+    },
+    {
+      "text": "the",
+      "start": 1.916,
+      "end": 1.985
+    },
+    {
+      "text": "first",
+      "start": 2.043,
+      "end": 2.38
+    },
+    {
+      "text": "page",
+      "start": 2.45,
+      "end": 2.868
+    },
+    {
+      "text": "to",
+      "start": 2.902,
+      "end": 2.984
+    },
+    {
+      "text": "the",
+      "start": 3.053,
+      "end": 3.123
+    },
+    {
+      "text": "last,",
+      "start": 3.181,
+      "end": 3.82
+    },
+    {
+      "text": "like",
+      "start": 4.203,
+      "end": 4.365
+    },
+    {
+      "text": "a",
+      "start": 4.389,
+      "end": 4.412
+    },
+    {
+      "text": "chronological",
+      "start": 4.47,
+      "end": 5.143
+    },
+    {
+      "text": "story,",
+      "start": 5.213,
+      "end": 5.909
+    },
+    {
+      "text": "it's",
+      "start": 6.153,
+      "end": 6.362
+    },
+    {
+      "text": "easy",
+      "start": 6.513,
+      "end": 6.873
+    },
+    {
+      "text": "to",
+      "start": 6.931,
+      "end": 6.989
+    },
+    {
+      "text": "get",
+      "start": 7.036,
+      "end": 7.163
+    },
+    {
+      "text": "lost",
+      "start": 7.245,
+      "end": 7.57
+    },
+    {
+      "text": "in",
+      "start": 7.616,
+      "end": 7.686
+    },
+    {
+      "text": "the",
+      "start": 7.721,
+      "end": 7.79
+    },
+    {
+      "text": "details.",
+      "start": 7.837,
+      "end": 8.696
+    },
+    {
+      "text": "Instead,",
+      "start": 9.207,
+      "end": 9.857
+    },
+    {
+      "text": "view",
+      "start": 10.182,
+      "end": 10.403
+    },
+    {
+      "text": "a",
+      "start": 10.461,
+      "end": 10.484
+    },
+    {
+      "text": "book's",
+      "start": 10.542,
+      "end": 10.786
+    },
+    {
+      "text": "knowledge",
+      "start": 10.832,
+      "end": 11.215
+    },
+    {
+      "text": "as",
+      "start": 11.273,
+      "end": 11.436
+    },
+    {
+      "text": "a",
+      "start": 11.482,
+      "end": 11.517
+    },
+    {
+      "text": "semantic",
+      "start": 11.575,
+      "end": 12.19
+    },
+    {
+      "text": "tree.",
+      "start": 12.272,
+      "end": 12.899
+    },
+    {
+      "text": "The",
+      "start": 13.502,
+      "end": 13.618
+    },
+    {
+      "text": "trunk",
+      "start": 13.677,
+      "end": 14.013
+    },
+    {
+      "text": "is",
+      "start": 14.396,
+      "end": 14.559
+    },
+    {
+      "text": "the",
+      "start": 14.594,
+      "end": 14.687
+    },
+    {
+      "text": "author's",
+      "start": 14.779,
+      "end": 15.221
+    },
+    {
+      "text": "core",
+      "start": 15.29,
+      "end": 15.732
+    },
+    {
+      "text": "argument:",
+      "start": 15.824,
+      "end": 16.672
+    },
+    {
+      "text": "the",
+      "start": 17.055,
+      "end": 17.16
+    },
+    {
+      "text": "fundamental",
+      "start": 17.229,
+      "end": 17.764
+    },
+    {
+      "text": "principle",
+      "start": 17.822,
+      "end": 18.379
+    },
+    {
+      "text": "everything",
+      "start": 18.472,
+      "end": 18.971
+    },
+    {
+      "text": "rests",
+      "start": 19.052,
+      "end": 19.377
+    },
+    {
+      "text": "on.",
+      "start": 19.435,
+      "end": 19.772
+    },
+    {
+      "text": "The",
+      "start": 20.469,
+      "end": 20.608
+    },
+    {
+      "text": "big",
+      "start": 20.678,
+      "end": 20.852
+    },
+    {
+      "text": "branches",
+      "start": 20.91,
+      "end": 21.409
+    },
+    {
+      "text": "are",
+      "start": 21.479,
+      "end": 21.653
+    },
+    {
+      "text": "the",
+      "start": 21.688,
+      "end": 21.757
+    },
+    {
+      "text": "sub-arguments:",
+      "start": 21.827,
+      "end": 23.197
+    },
+    {
+      "text": "the",
+      "start": 23.476,
+      "end": 23.569
+    },
+    {
+      "text": "key",
+      "start": 23.638,
+      "end": 23.824
+    },
+    {
+      "text": "truths",
+      "start": 23.905,
+      "end": 24.312
+    },
+    {
+      "text": "that",
+      "start": 24.358,
+      "end": 24.486
+    },
+    {
+      "text": "hold",
+      "start": 24.544,
+      "end": 24.776
+    },
+    {
+      "text": "that",
+      "start": 24.811,
+      "end": 24.939
+    },
+    {
+      "text": "thesis",
+      "start": 24.985,
+      "end": 25.38
+    },
+    {
+      "text": "up.",
+      "start": 25.473,
+      "end": 25.914
+    },
+    {
+      "text": "The",
+      "start": 26.61,
+      "end": 26.75
+    },
+    {
+      "text": "leaves",
+      "start": 26.831,
+      "end": 27.168
+    },
+    {
+      "text": "are",
+      "start": 27.202,
+      "end": 27.295
+    },
+    {
+      "text": "the",
+      "start": 27.319,
+      "end": 27.388
+    },
+    {
+      "text": "stories,",
+      "start": 27.435,
+      "end": 28.131
+    },
+    {
+      "text": "examples,",
+      "start": 28.224,
+      "end": 28.979
+    },
+    {
+      "text": "and",
+      "start": 29.014,
+      "end": 29.165
+    },
+    {
+      "text": "details",
+      "start": 29.246,
+      "end": 29.815
+    },
+    {
+      "text": "that",
+      "start": 30.14,
+      "end": 30.314
+    },
+    {
+      "text": "show",
+      "start": 30.349,
+      "end": 30.523
+    },
+    {
+      "text": "how",
+      "start": 30.604,
+      "end": 30.86
+    },
+    {
+      "text": "each",
+      "start": 31.011,
+      "end": 31.254
+    },
+    {
+      "text": "argument",
+      "start": 31.37,
+      "end": 31.939
+    },
+    {
+      "text": "is",
+      "start": 32.009,
+      "end": 32.172
+    },
+    {
+      "text": "built.",
+      "start": 32.241,
+      "end": 32.775
+    },
+    {
+      "text": "Understand",
+      "start": 34.076,
+      "end": 34.552
+    },
+    {
+      "text": "the",
+      "start": 34.598,
+      "end": 34.667
+    },
+    {
+      "text": "trunk",
+      "start": 34.725,
+      "end": 35.074
+    },
+    {
+      "text": "and",
+      "start": 35.19,
+      "end": 35.375
+    },
+    {
+      "text": "big",
+      "start": 35.457,
+      "end": 35.642
+    },
+    {
+      "text": "branches",
+      "start": 35.701,
+      "end": 36.13
+    },
+    {
+      "text": "first—",
+      "start": 36.211,
+      "end": 37.361
+    },
+    {
+      "text": "before",
+      "start": 37.361,
+      "end": 37.906
+    },
+    {
+      "text": "you",
+      "start": 37.976,
+      "end": 38.069
+    },
+    {
+      "text": "get",
+      "start": 38.139,
+      "end": 38.278
+    },
+    {
+      "text": "into",
+      "start": 38.324,
+      "end": 38.452
+    },
+    {
+      "text": "the",
+      "start": 38.51,
+      "end": 38.58
+    },
+    {
+      "text": "leaves",
+      "start": 38.638,
+      "end": 38.998
+    },
+    {
+      "text": "and",
+      "start": 39.033,
+      "end": 39.125
+    },
+    {
+      "text": "details,",
+      "start": 39.195,
+      "end": 40.054
+    },
+    {
+      "text": "or",
+      "start": 40.379,
+      "end": 40.623
+    },
+    {
+      "text": "there's",
+      "start": 40.704,
+      "end": 40.913
+    },
+    {
+      "text": "nothing",
+      "start": 40.995,
+      "end": 41.355
+    },
+    {
+      "text": "for",
+      "start": 41.424,
+      "end": 41.517
+    },
+    {
+      "text": "them",
+      "start": 41.552,
+      "end": 41.691
+    },
+    {
+      "text": "to",
+      "start": 41.749,
+      "end": 41.807
+    },
+    {
+      "text": "hang",
+      "start": 41.889,
+      "end": 42.04
+    },
+    {
+      "text": "on",
+      "start": 42.109,
+      "end": 42.202
+    },
+    {
+      "text": "to.",
+      "start": 42.272,
+      "end": 42.655
+    },
+    {
+      "text": "When",
+      "start": 43.351,
+      "end": 43.526
+    },
+    {
+      "text": "you",
+      "start": 43.56,
+      "end": 43.63
+    },
+    {
+      "text": "can",
+      "start": 43.677,
+      "end": 43.804
+    },
+    {
+      "text": "see",
+      "start": 43.897,
+      "end": 44.199
+    },
+    {
+      "text": "the",
+      "start": 44.257,
+      "end": 44.35
+    },
+    {
+      "text": "whole",
+      "start": 44.408,
+      "end": 44.78
+    },
+    {
+      "text": "semantic",
+      "start": 44.838,
+      "end": 45.453
+    },
+    {
+      "text": "tree,",
+      "start": 45.523,
+      "end": 46.091
+    },
+    {
+      "text": "you",
+      "start": 46.475,
+      "end": 46.556
+    },
+    {
+      "text": "can",
+      "start": 46.602,
+      "end": 46.718
+    },
+    {
+      "text": "step",
+      "start": 46.776,
+      "end": 47.02
+    },
+    {
+      "text": "back",
+      "start": 47.09,
+      "end": 47.345
+    },
+    {
+      "text": "and",
+      "start": 47.438,
+      "end": 47.589
+    },
+    {
+      "text": "think",
+      "start": 47.659,
+      "end": 47.879
+    },
+    {
+      "text": "critically",
+      "start": 47.961,
+      "end": 48.506
+    },
+    {
+      "text": "about",
+      "start": 48.588,
+      "end": 49.04
+    },
+    {
+      "text": "each",
+      "start": 49.215,
+      "end": 49.563
+    },
+    {
+      "text": "argument.",
+      "start": 49.737,
+      "end": 50.526
+    },
+    {
+      "text": "Does",
+      "start": 51.223,
+      "end": 51.409
+    },
+    {
+      "text": "it",
+      "start": 51.444,
+      "end": 51.502
+    },
+    {
+      "text": "hold",
+      "start": 51.548,
+      "end": 51.757
+    },
+    {
+      "text": "up?",
+      "start": 51.815,
+      "end": 52.152
+    },
+    {
+      "text": "How",
+      "start": 52.756,
+      "end": 52.918
+    },
+    {
+      "text": "does",
+      "start": 52.953,
+      "end": 53.081
+    },
+    {
+      "text": "it",
+      "start": 53.116,
+      "end": 53.174
+    },
+    {
+      "text": "hook",
+      "start": 53.232,
+      "end": 53.429
+    },
+    {
+      "text": "into",
+      "start": 53.487,
+      "end": 53.627
+    },
+    {
+      "text": "the",
+      "start": 53.685,
+      "end": 53.766
+    },
+    {
+      "text": "arguments",
+      "start": 53.847,
+      "end": 54.358
+    },
+    {
+      "text": "from",
+      "start": 54.393,
+      "end": 54.544
+    },
+    {
+      "text": "other",
+      "start": 54.66,
+      "end": 54.904
+    },
+    {
+      "text": "books",
+      "start": 54.962,
+      "end": 55.182
+    },
+    {
+      "text": "you've",
+      "start": 55.229,
+      "end": 55.403
+    },
+    {
+      "text": "read,",
+      "start": 55.438,
+      "end": 55.891
+    },
+    {
+      "text": "and",
+      "start": 56.216,
+      "end": 56.367
+    },
+    {
+      "text": "into",
+      "start": 56.425,
+      "end": 56.576
+    },
+    {
+      "text": "your",
+      "start": 56.645,
+      "end": 56.773
+    },
+    {
+      "text": "own",
+      "start": 56.843,
+      "end": 57.121
+    },
+    {
+      "text": "experience?",
+      "start": 57.179,
+      "end": 58.131
+    },
+    {
+      "text": "Book",
+      "start": 58.735,
+      "end": 58.944
+    },
+    {
+      "text": "Bonsai",
+      "start": 59.014,
+      "end": 59.524
+    },
+    {
+      "text": "isn't",
+      "start": 59.617,
+      "end": 59.942
+    },
+    {
+      "text": "a",
+      "start": 59.989,
+      "end": 60.024
+    },
+    {
+      "text": "summary",
+      "start": 60.117,
+      "end": 60.569
+    },
+    {
+      "text": "or",
+      "start": 60.662,
+      "end": 60.825
+    },
+    {
+      "text": "a",
+      "start": 60.883,
+      "end": 60.906
+    },
+    {
+      "text": "substitute",
+      "start": 60.987,
+      "end": 61.649
+    },
+    {
+      "text": "for",
+      "start": 61.696,
+      "end": 61.788
+    },
+    {
+      "text": "the",
+      "start": 61.835,
+      "end": 61.905
+    },
+    {
+      "text": "book.",
+      "start": 61.939,
+      "end": 62.439
+    },
+    {
+      "text": "It",
+      "start": 62.88,
+      "end": 63.031
+    },
+    {
+      "text": "structurally",
+      "start": 63.1,
+      "end": 63.634
+    },
+    {
+      "text": "critiques",
+      "start": 63.692,
+      "end": 64.18
+    },
+    {
+      "text": "the",
+      "start": 64.227,
+      "end": 64.319
+    },
+    {
+      "text": "author's",
+      "start": 64.412,
+      "end": 64.795
+    },
+    {
+      "text": "arguments",
+      "start": 64.865,
+      "end": 65.469
+    },
+    {
+      "text": "so",
+      "start": 65.794,
+      "end": 65.922
+    },
+    {
+      "text": "you",
+      "start": 65.98,
+      "end": 66.049
+    },
+    {
+      "text": "can",
+      "start": 66.096,
+      "end": 66.223
+    },
+    {
+      "text": "truly",
+      "start": 66.281,
+      "end": 66.792
+    },
+    {
+      "text": "grasp",
+      "start": 67.001,
+      "end": 67.442
+    },
+    {
+      "text": "them.",
+      "start": 67.524,
+      "end": 67.895
+    },
+    {
+      "text": "Book",
+      "start": 68.499,
+      "end": 68.696
+    },
+    {
+      "text": "Bonsai.",
+      "start": 68.754,
+      "end": 69.474
+    },
+    {
+      "text": "Prune",
+      "start": 69.857,
+      "end": 70.264
+    },
+    {
+      "text": "every",
+      "start": 70.38,
+      "end": 70.74
+    },
+    {
+      "text": "book",
+      "start": 70.809,
+      "end": 71.065
+    },
+    {
+      "text": "to",
+      "start": 71.274,
+      "end": 71.401
+    },
+    {
+      "text": "its",
+      "start": 71.471,
+      "end": 71.61
+    },
+    {
+      "text": "essence.",
+      "start": 71.692,
+      "end": 72.539
     }
   ]
 }

@@ -3948,7 +3948,7 @@
     if (!("speechSynthesis" in window)) return;
     const voice = pickSpeechVoice();
     const utter = new SpeechSynthesisUtterance(
-      "Book Bonsai helps you understand any book, from the trunk up."
+      "Book Bonsai. Prune every book to its essence."
     );
     if (voice) {
       utter.voice = voice;

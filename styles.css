@@ -1227,7 +1227,7 @@ html[data-vt="branch"]::view-transition-new(root) {
    v35: a slim control bar ABOVE the video frame (Replay and sound on the left, close on the
    right); the video is fitted (contain) into the space below it, so no control ever sits over
    the tagline, the wordmark, the top badges or the tree (Pete's screenshot: Replay and sound
-   covered "UNDERSTAND THE ARGUMENT, FROM THE TRUNK UP"). Controls never auto-hide. */
+   covered "PRUNE EVERY BOOK TO ITS ESSENCE"). Controls never auto-hide. */
 .promo-player {
   position: fixed; inset: 0 0 auto 0; z-index: 120;
   height: 100dvh; height: var(--app-h, 100dvh);

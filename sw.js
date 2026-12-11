@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v46 (rebrand from Tree Book: bonsai logo, icons, promo videos) */
+/* Book Bonsai Service Worker — v47 (tagline "Prune every book to its essence", refined bonsai art, new promo narration) */
 "use strict";
 
-const VERSION = "v46";
+const VERSION = "v47";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
