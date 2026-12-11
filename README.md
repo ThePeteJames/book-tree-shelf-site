@@ -1,4 +1,4 @@
-# Tree Book
+# Book Bonsai
 
 A 3D bookshelf of every book Pete has run through the **book tree** method
 (Dave Lee's trunk → branches → leaves). Plain HTML/CSS/JS, no build step.

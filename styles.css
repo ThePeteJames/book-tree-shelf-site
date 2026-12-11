@@ -1420,7 +1420,7 @@ html.ios-standalone .promo-bar {
 .edit-short { display: none; }
 @media (max-width: 520px) { .edit-long { display: none; } .edit-short { display: inline; } }
 
-/* ---- "The science behind Tree Book" panel inside the promo (tap the tree) ---- */
+/* ---- "The science behind Book Bonsai" panel inside the promo (tap the tree) ---- */
 .promo-science-btn { border-radius: 999px; padding: 0 .85rem; min-height: 44px; font-family: var(--brand-sans); font-size: .86rem; font-weight: 600; }
 .promo-science-btn[aria-expanded="true"] { background: var(--teal); color: #fff; }
 .promo-science {

@@ -1922,7 +1922,7 @@
 
     markBookOpened(b.id);
     syncBookHash(b, initialBranch, Boolean(opts.fromRoute));
-    document.title = b.title + " · Tree Book";
+    document.title = b.title + " · Book Bonsai";
     ensureWakeLockForOpenBook();
 
     if (!opts.keepFocus) {
@@ -2004,7 +2004,7 @@
     const idx = openIdx;
     openIdx = -1;
     setAppSurfaceColor(SHELF_BG);
-    document.title = "Tree Book";
+    document.title = "Book Bonsai";
     centerOn(idx, true);
 
     const targetBtn = slots[idx]?.querySelector(".book3d");
@@ -3393,7 +3393,7 @@
     const b = books[openIdx];
     const url = canonicalBookUrl(b.id, activeBranch > 0 ? activeBranch : -1);
     sharePayload({
-      title: `${b.title} · Tree Book`,
+      title: `${b.title} · Book Bonsai`,
       text: `${b.title} (${b.author}) — Trunk: ${b.trunk}`,
       url
     });
@@ -3867,7 +3867,7 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: sectionTitle,
         artist: b.author,
-        album: `${b.title} · Tree Book`,
+        album: `${b.title} · Book Bonsai`,
         artwork: [
           { src: coverUrl, sizes: "512x512", type: coverType },
           { src: iconUrl, sizes: "512x512", type: "image/png" }
@@ -3948,7 +3948,7 @@
     if (!("speechSynthesis" in window)) return;
     const voice = pickSpeechVoice();
     const utter = new SpeechSynthesisUtterance(
-      "Tree Book helps you understand any book, from the trunk up."
+      "Book Bonsai helps you understand any book, from the trunk up."
     );
     if (voice) {
       utter.voice = voice;
@@ -4552,7 +4552,7 @@
   function reconcileLocks() {
     if (!promoIsOpen() && detail.hidden && openIdx < 0) document.body.classList.remove("locked");
   }
-  /* "The science behind Tree Book" panel: toggled from the Science button in the promo bar.
+  /* "The science behind Book Bonsai" panel: toggled from the Science button in the promo bar.
      Opening it pauses the video and swaps it for a scrollable text panel; closing it (button,
      Escape or the close X is the whole promo) returns to the video with Replay shown. */
   const promoScience = $("#promo-science");
@@ -5006,7 +5006,7 @@
   addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     if (installBtn) installBtn.hidden = true;
-    showToast("Tree Book installed");
+    showToast("Book Bonsai installed");
   });
 
   const iosBanner = $("#ios-a2hs");

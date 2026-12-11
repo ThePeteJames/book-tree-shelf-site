@@ -1,5 +1,5 @@
 /* =====================================================================
-   Tree Book posture layouts (posture.js). Everything here is gated on the classes posture.js
+   Book Bonsai posture layouts (posture.js). Everything here is gated on the classes posture.js
    puts on <html>, so with no foldable APIs nothing below applies:
      .tbp-on      two screen segments (real, inferred or simulated)
      .tbp-book    side by side: the Duo held like a book (vertical fold)

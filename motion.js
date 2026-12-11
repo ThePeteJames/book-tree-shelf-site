@@ -1,4 +1,4 @@
-/* Tree Book motion: foldable posture + fold angle, and the cover-first book open/close.
+/* Book Bonsai motion: foldable posture + fold angle, and the cover-first book open/close.
  * Vanilla, no dependencies. app.js talks to it through window.TreeBookMotion and falls back to
  * its own transitions if this file is missing.
  *

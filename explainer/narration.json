@@ -1,13 +1,13 @@
 {
-  "script": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details. Instead, think about the structure of a book. It's built like a tree. The trunk of the tree is the author's core argument: the one thesis everything rests on. The branches are the sub-arguments: the key truths that hold that thesis up. The leaves are the stories, examples, and details that show how each argument is built. Find the trunk first. Then the branches. Then let the leaves fill in the whole picture. When you can see the structure, you can step back and think critically about each argument. Does it hold up? How does it hook into the arguments from other books you've read, and into your own experience? That's how you truly grasp a book. Tree Book. Understand the argument, from the trunk up.",
-  "script_hash": "2e8b19deaf0a",
+  "script": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details. Instead, think about the structure of a book. It's built like a tree. The trunk of the tree is the author's core argument: the one thesis everything rests on. The branches are the sub-arguments: the key truths that hold that thesis up. The leaves are the stories, examples, and details that show how each argument is built. Find the trunk first. Then the branches. Then let the leaves fill in the whole picture. When you can see the structure, you can step back and think critically about each argument. Does it hold up? How does it hook into the arguments from other books you've read, and into your own experience? That's how you truly grasp a book. Book Bonsai. Understand the argument, from the trunk up.",
+  "script_hash": "00745ee414cf",
   "script_type": "promo",
   "audio_file": "explainer/narration.mp3",
   "voice_id": "kLhAstPcnnPxqzk6gS5i",
   "model": "eleven_multilingual_v2",
   "pause_s": 0.4,
   "duration_s": 60.563,
-  "cue_source": "Per-sentence synthesis joined with a fixed pause; cue times are the join points",
+  "cue_source": "Per-sentence synthesis joined with a fixed pause; cue times are the join points; the 'Book Bonsai.' sentence was re-voiced separately (same voice/model) and spliced in at the same position, so all other cue times are unchanged",
   "cues": [
     {
       "text": "When we read a non-fiction book from the first page to the last, like a chronological story, it's easy to get lost in the details.",
@@ -75,9 +75,9 @@
       "end": 55.371
     },
     {
-      "text": "Tree Book.",
+      "text": "Book Bonsai.",
       "start": 55.771,
-      "end": 56.607
+      "end": 56.707
     },
     {
       "text": "Understand the argument, from the trunk up.",

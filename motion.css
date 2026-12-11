@@ -1,5 +1,5 @@
 /* =====================================================================
-   Tree Book motion layer (motion.js + the shelf fan in app.js).
+   Book Bonsai motion layer (motion.js + the shelf fan in app.js).
    Spine hover/press, the cover-first open/close and enlarged cover (driven
    from motion.js with the Web Animations API), and the fold bend / shading.
    ===================================================================== */

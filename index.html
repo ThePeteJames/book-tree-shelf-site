@@ -9,8 +9,8 @@
 <meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tree Book">
-<title>Tree Book — Understand the argument, from the trunk up</title>
+<meta name="apple-mobile-web-app-title" content="Book Bonsai">
+<title>Book Bonsai — Understand the argument, from the trunk up</title>
 <meta name="description" content="Understand the argument, from the trunk up. Every non-fiction book as a tree: the trunk first, then the branches, with the leaves only when you want them.">
 <link rel="preload" href="fonts/Pacifico-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,11 +28,11 @@
 
   <div class="app-shell" id="app-shell">
     <header class="top">
-      <button class="learn-tree" id="method-btn" type="button" aria-label="Tap the tree to learn about Tree Book. Plays the Tree Book video.">
+      <button class="learn-tree" id="method-btn" type="button" aria-label="Tap the bonsai to learn about Book Bonsai. Plays the Book Bonsai video.">
         <span class="learn-icon" aria-hidden="true"><img src="icons/icon.svg" alt="" width="68" height="68" draggable="false"></span>
         <span class="learn-copy">
-          <span class="wordmark" id="shelf-title">Tree Book</span>
-          <span class="learn-prompt">Tap the tree to learn about Tree Book</span>
+          <span class="wordmark" id="shelf-title">Book Bonsai</span>
+          <span class="learn-prompt">Tap the bonsai to learn about Book Bonsai</span>
         </span>
       </button>
       <div class="top-actions">
@@ -167,7 +167,7 @@
   </div>
 
   <!-- Promo explainer fullscreen player -->
-  <div class="promo-player" id="promo-player" hidden role="dialog" aria-modal="true" aria-label="Tree Book promo">
+  <div class="promo-player" id="promo-player" hidden role="dialog" aria-modal="true" aria-label="Book Bonsai promo">
     <p class="promo-error" id="promo-error" hidden role="alert">Video couldn't play. Tap Replay to try again.</p>
     <!-- v35: the controls sit in a bar above the video frame, never over the tagline/wordmark -->
     <!-- v36: close sits top-LEFT, first in the bar, so the iOS window control (top right) never covers it -->
@@ -181,7 +181,7 @@
         <button type="button" class="promo-ctrl" id="promo-mute" aria-label="Mute promo" aria-pressed="false">
           <svg id="promo-mute-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button type="button" class="promo-ctrl promo-science-btn" id="promo-science-btn" aria-expanded="false" aria-controls="promo-science" aria-label="The science behind Tree Book">
+        <button type="button" class="promo-ctrl promo-science-btn" id="promo-science-btn" aria-expanded="false" aria-controls="promo-science" aria-label="The science behind Book Bonsai">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.15 1 1.9V16h5v-.2c0-.75.4-1.45 1-1.9A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.6 21.3h2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           <span>Science</span>
         </button>
@@ -197,11 +197,11 @@
       src="explainer/promo-portrait.mp4"
     ></video>
 
-    <!-- "The science behind Tree Book": opened from the Science button in the promo bar -->
+    <!-- "The science behind Book Bonsai": opened from the Science button in the promo bar -->
     <section class="promo-science" id="promo-science" hidden aria-labelledby="promo-science-title">
       <div class="promo-science-card">
-        <h2 id="promo-science-title">The science behind Tree Book</h2>
-        <p>Tree Book builds on decades of research into how people learn. Studies show that learners understand and remember new material better when they first get the broad, inclusive ideas and then the detail (Ausubel, 1960). Information organised as a hierarchy is recalled two to three times better, because the structure acts as a plan for retrieval (Bower et al., 1969). Readers naturally condense a text into its gist (Kintsch &amp; van Dijk, 1978), and viewing knowledge as visual maps improves retention (Nesbit &amp; Adesope, 2006). Trying to recall what you&#8217;ve learned beats rereading it (Roediger &amp; Karpicke, 2006). So each book is shown as a tree: the core argument (trunk), its supporting ideas (branches), and the stories that illustrate them (leaves), with recall practice built in.</p>
+        <h2 id="promo-science-title">The science behind Book Bonsai</h2>
+        <p>Book Bonsai builds on decades of research into how people learn. Studies show that learners understand and remember new material better when they first get the broad, inclusive ideas and then the detail (Ausubel, 1960). Information organised as a hierarchy is recalled two to three times better, because the structure acts as a plan for retrieval (Bower et al., 1969). Readers naturally condense a text into its gist (Kintsch &amp; van Dijk, 1978), and viewing knowledge as visual maps improves retention (Nesbit &amp; Adesope, 2006). Trying to recall what you&#8217;ve learned beats rereading it (Roediger &amp; Karpicke, 2006). So each book is shown as a tree: the core argument (trunk), its supporting ideas (branches), and the stories that illustrate them (leaves), with recall practice built in.</p>
         <h3>References</h3>
         <ol class="promo-science-refs">
           <li>Ausubel, D. P. (1960). The use of advance organizers in the learning and retention of meaningful verbal material. <i>Journal of Educational Psychology</i>, 51(5), 267&#8211;272. <a href="https://doi.org/10.1037/h0046669" target="_blank" rel="noopener noreferrer">doi:10.1037/h0046669</a></li>
@@ -260,10 +260,10 @@
   <div class="toast status-toast" id="status-toast" role="status" aria-live="polite" hidden></div>
 
   <!-- iOS Safari Add to Home Screen hint -->
-  <aside class="ios-a2hs" id="ios-a2hs" aria-label="Install Tree Book on Home Screen" hidden>
+  <aside class="ios-a2hs" id="ios-a2hs" aria-label="Install Book Bonsai on Home Screen" hidden>
     <img src="icons/icon-192.png" alt="" width="40" height="40" class="ios-a2hs-icon">
     <div class="ios-a2hs-copy">
-      <strong>Add Tree Book to Home Screen</strong>
+      <strong>Add Book Bonsai to Home Screen</strong>
       <span>Tap <svg viewBox="0 0 24 24" width="15" height="15" aria-label="Share"><path d="M12 3v12m0-12l-4 4m4-4l4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg> then <em>Add to Home Screen</em> for full-screen gestures &amp; offline reading.</span>
     </div>
     <button type="button" class="ios-a2hs-close" id="ios-a2hs-close" aria-label="Dismiss install hint">×</button>

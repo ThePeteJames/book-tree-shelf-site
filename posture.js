@@ -1,4 +1,4 @@
-/* Tree Book posture: foldable layouts driven by the Device Posture and Viewport Segments APIs.
+/* Book Bonsai posture: foldable layouts driven by the Device Posture and Viewport Segments APIs.
  *
  * Safari 27.1 ships both as developer previews behind feature flags (Settings > Apps > Safari >
  * Advanced > Feature Flags: "Device Posture API", "Viewport Segments API"). With them on, an
@@ -553,7 +553,7 @@
       shown = i;
       const b = f?.b;
       const img = st.querySelector("img");
-      st.querySelector(".tbp-stage-title").textContent = b ? b.title : "Tree Book";
+      st.querySelector(".tbp-stage-title").textContent = b ? b.title : "Book Bonsai";
       st.querySelector(".tbp-stage-author").textContent = b ? b.author : "";
       const trunk = b ? (b.trunk || "") : "";
       st.querySelector(".tbp-stage-trunk").textContent = trunk;
@@ -595,7 +595,7 @@
     if (!player || !video) return;
     const panel = el("div", "tbp-promo-panel");
     panel.innerHTML = `
-      <p class="tbp-promo-mark">Tree Book</p>
+      <p class="tbp-promo-mark">Book Bonsai</p>
       <p class="tbp-promo-tag">Understand the argument, from the trunk up.</p>
       <div class="tbp-promo-bar" aria-hidden="true"><span></span></div>
       <p class="tbp-promo-time" aria-hidden="true">0:00</p>
@@ -677,7 +677,7 @@
     sheet.innerHTML = `
       <div class="tbp-sheet-card">
         <p class="tbp-sheet-eyebrow">${FOLD_ICON}<span>Duo mode</span></p>
-        <h2 class="tbp-sheet-title" id="tbp-sheet-title">Tree Book can feel the fold</h2>
+        <h2 class="tbp-sheet-title" id="tbp-sheet-title">Book Bonsai can feel the fold</h2>
         <p class="tbp-sheet-now"></p>
         <ul class="tbp-sheet-list">
           <li><b>Half-open, like a book.</b> The shelf bends into the crease. Open a book for a two-page spread; Next and Previous turn the page.</li>

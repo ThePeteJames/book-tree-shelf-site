@@ -1,7 +1,7 @@
-/* Tree Book Service Worker — v31 (recall dictation mic, edit pencil) */
+/* Book Bonsai Service Worker — v46 (rebrand from Tree Book: bonsai logo, icons, promo videos) */
 "use strict";
 
-const VERSION = "v45";
+const VERSION = "v46";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
