@@ -571,6 +571,23 @@
     if (nowTitle) new MutationObserver(() => ui.stage()).observe(nowTitle, { childList: true, characterData: true, subtree: true });
   }
 
+  /* v45: stack the left page's cover above the details when the page is too narrow for a
+     side-by-side details column of ~200px. Based on the stage's own measured width. */
+  function watchStageWidth() {
+    const st = document.querySelector(".tbp-stage");
+    if (!st) return;
+    const NARROW = 470;
+    const check = () => {
+      const book = root.classList.contains("tbp-book");
+      const w = st.getBoundingClientRect().width || st.offsetWidth;
+      st.classList.toggle("tbp-stage-narrow", book && w > 0 && w < NARROW);
+    };
+    if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(st);
+    addEventListener("resize", check);
+    new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ["class", "style"] });
+    check();
+  }
+
   // Promo in a two-segment layout: the film on one side of the crease, its controls on the other.
   function buildPromo() {
     const player = document.getElementById("promo-player");
@@ -896,6 +913,7 @@
   function boot() {
     buildCrease();
     buildStage();
+    watchStageWidth();
     buildPromo();
     buildBadge();
     watchDetail();
