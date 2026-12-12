@@ -866,20 +866,41 @@
     return focusLocalX() - slotCenters[idx];
   }
 
+  // v48: slots hidden by the category/search filter collapse to zero width but keep a
+  // position, so every "which book is centred / next / at the edge" lookup must skip them.
+  function slotOnShelf(i) {
+    const slot = slots[i];
+    return Boolean(slot) && !slot.classList.contains("is-filtered-out");
+  }
+  function firstShelfSlot() {
+    for (let i = 0; i < slots.length; i++) if (slotOnShelf(i)) return i;
+    return 0;
+  }
+  // Last book on the shelf (never the "+ next book" ghost).
+  function lastShelfBookSlot() {
+    for (let i = Math.min(slots.length, books.length) - 1; i >= 0; i--) if (slotOnShelf(i)) return i;
+    return Math.max(0, books.length - 1);
+  }
+  function stepShelfSlot(from, dir) {
+    for (let i = from + dir; i >= 0 && i < slots.length; i += dir) if (slotOnShelf(i)) return i;
+    return from;
+  }
+
   function nearestSlotAt(x, maxIdx = slots.length - 1) {
     if (!slotCenters.length) return 0;
     const mid = focusForShelfX(x);
     const cap = Math.max(0, Math.min(slotCenters.length - 1, maxIdx));
-    let best = 0;
+    let best = -1;
     let bestD = Infinity;
     for (let i = 0; i <= cap; i++) {
+      if (!slotOnShelf(i)) continue;
       const d = Math.abs(x + slotCenters[i] - mid);
       if (d < bestD) {
         bestD = d;
         best = i;
       }
     }
-    return best;
+    return best < 0 ? firstShelfSlot() : best;
   }
 
   function stopShelfAnimation() {
@@ -954,15 +975,15 @@
    */
   function startShelfMomentum(rawVelPxPerMs, startSlotHint = current) {
     stopShelfAnimation();
-    const maxX = targetXForSlot(0);
-    const minBookX = targetXForSlot(Math.max(0, books.length - 1));
+    const maxX = targetXForSlot(firstShelfSlot());
+    const minBookX = targetXForSlot(lastShelfBookSlot());
     const ghostX = targetXForSlot(slots.length - 1);
 
     // Clamp extreme synthetic velocity spikes
     const v0 = Math.max(-4.5, Math.min(4.5, rawVelPxPerMs));
 
     if (reduceMotion) {
-      const idx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+      const idx = nearestSlotAt(shelfX, slots.length - 1);
       setShelfX(targetXForSlot(idx), true);
       return;
     }
@@ -986,7 +1007,7 @@
 
     // 2. Stationary / very slow release -> critically-damped settle to nearest spine
     if (Math.abs(v0) < 0.08) {
-      const idx = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+      const idx = nearestSlotAt(shelfX, slots.length - 1);
       springShelfTo(targetXForSlot(idx), v0, 16.5);
       return;
     }
@@ -1023,7 +1044,7 @@
 
         if (Math.abs(nextV) < 0.02) {
           shelfAnimRaf = 0;
-          const idx = nearestSlotAt(nextX, Math.max(0, books.length - 1));
+          const idx = nearestSlotAt(nextX, slots.length - 1);
           springShelfTo(targetXForSlot(idx), nextV, 16);
           return;
         }
@@ -1041,10 +1062,11 @@
     }
 
     // 3B. Projected rest is within shelf bounds -> targetContentOffset alignment to nearest spine
-    let snapIdx = nearestSlotAt(projectedX, Math.max(0, books.length - 1));
+    let snapIdx = nearestSlotAt(projectedX, slots.length - 1);
     if (snapIdx === startSlotHint && Math.abs(v0) >= 0.2) {
       // v0 < 0 (finger moved left) -> next spine (+1); v0 > 0 (finger moved right) -> previous spine (-1)
-      snapIdx = Math.max(0, Math.min(books.length - 1, startSlotHint + (v0 < 0 ? 1 : -1)));
+      snapIdx = stepShelfSlot(startSlotHint, v0 < 0 ? 1 : -1);
+      if (snapIdx >= books.length) snapIdx = lastShelfBookSlot(); // never rest on the ghost from a flick
     }
     const destX = targetXForSlot(snapIdx);
     const startX0 = shelfX;
@@ -1114,12 +1136,12 @@
     const accX = shelfBend && !shelfBend.spanned ? shelfBend.foldX : w / 2;
     const accReach = Math.max(180, w * 0.5);
     let accMax = 0;
-    let best = 0;
+    let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < slots.length; i++) {
       const off = shelfX + slotCenters[i] - mid;
       const d = Math.abs(off);
-      if (d < bestD) {
+      if (d < bestD && slotOnShelf(i)) {
         bestD = d;
         best = i;
       }
@@ -1208,6 +1230,7 @@
       wrapEl.classList.remove("tbm-acc");
       applyFoldState(window.TreeBookMotion?.foldState?.());
     }
+    if (best < 0) best = current;
     if (best !== current) {
       const hadPrev = current >= 0;
       current = best;
@@ -1362,8 +1385,8 @@
       const delta = e.deltaMode === 1 ? rawDelta * 16 : e.deltaMode === 2 ? rawDelta * (cachedShelfWidth || 390) : rawDelta;
       const notch = e.deltaMode !== 0 || Math.abs(delta) >= 40;
       e.preventDefault();
-      const maxX = targetXForSlot(0);
-      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const maxX = targetXForSlot(firstShelfSlot());
+      const minX = targetXForSlot(lastShelfBookSlot());
       const dim = cachedShelfWidth || 390;
 
       if (wheelUnconstrainedX === null) {
@@ -1402,16 +1425,16 @@
 
     shelf.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") {
-        centerOn(Math.min(current + 1, slots.length - 1));
+        centerOn(stepShelfSlot(current, 1));
         e.preventDefault();
       } else if (e.key === "ArrowLeft") {
-        centerOn(Math.max(current - 1, 0));
+        centerOn(stepShelfSlot(current, -1));
         e.preventDefault();
       } else if (e.key === "Home") {
-        centerOn(0);
+        centerOn(firstShelfSlot());
         e.preventDefault();
       } else if (e.key === "End") {
-        centerOn(Math.max(0, books.length - 1));
+        centerOn(lastShelfBookSlot());
         e.preventDefault();
       } else if ((e.key === "Enter" || e.key === " ") && e.target === shelf && current < books.length) {
         open(current, slots[current].querySelector("button"), { keyboardFocus: true });
@@ -1453,8 +1476,8 @@
         if (pbook?.cover) window.TreeBookMotion?.preloadCover?.(pbook.cover);
       }
 
-      const maxX = targetXForSlot(0);
-      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const maxX = targetXForSlot(firstShelfSlot());
+      const minX = targetXForSlot(lastShelfBookSlot());
       const dim = cachedShelfWidth || 390;
 
       pId = e.pointerId;
@@ -1467,7 +1490,7 @@
           : shelfX < minX
             ? minX - invRubberBand(minX - shelfX, dim)
             : shelfX;
-      startSlot = nearestSlotAt(shelfX, Math.max(0, books.length - 1));
+      startSlot = nearestSlotAt(shelfX, slots.length - 1);
       axis = "";
       samples = [{ x: e.clientX, t: performance.now() }];
     });
@@ -1543,8 +1566,8 @@
 
       if (axis !== "x") return;
 
-      const maxX = targetXForSlot(0);
-      const minX = targetXForSlot(Math.max(0, books.length - 1));
+      const maxX = targetXForSlot(firstShelfSlot());
+      const minX = targetXForSlot(lastShelfBookSlot());
       const dim = cachedShelfWidth || 390;
       const rawX = startUnconstrainedX + dx;
       const t = performance.now();
@@ -2576,7 +2599,7 @@
     right.innerHTML = `
       <div class="toc-head">
         <div class="toc-head-copy">
-          <p class="label">Contents</p>
+          <p class="label">Branches and leaves</p>
           <p class="toc-sub">Branches &amp; leaves — tap a branch to open it</p>
         </div>
         <div class="toc-head-actions">

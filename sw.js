@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v47 (tagline "Prune every book to its essence", refined bonsai art, new promo narration) */
+/* Book Bonsai Service Worker — v48 (promo leaves jump fix, category filter shelf fix, "Branches and leaves") */
 "use strict";
 
-const VERSION = "v47";
+const VERSION = "v48";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
