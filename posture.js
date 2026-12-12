@@ -596,7 +596,7 @@
     const panel = el("div", "tbp-promo-panel");
     panel.innerHTML = `
       <p class="tbp-promo-mark">Book Bonsai</p>
-      <p class="tbp-promo-tag">Prune every book to its essence.</p>
+      <p class="tbp-promo-tag">Prune every book to its true form.</p>
       <div class="tbp-promo-bar" aria-hidden="true"><span></span></div>
       <p class="tbp-promo-time" aria-hidden="true">0:00</p>
       <button type="button" class="tbp-promo-play" aria-label="Pause promo">
