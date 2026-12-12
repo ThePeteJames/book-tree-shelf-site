@@ -2216,6 +2216,7 @@
       setRating(sheetBookId, sheetLive);
       const inline = document.querySelector(`.rating[data-book-id="${CSS.escape(sheetBookId)}"]`);
       if (inline) paintRating(inline, getRating(sheetBookId));
+      syncBookActionsLayout();
     }
     ratingBackdrop.classList.remove("show"); ratingSheet.classList.remove("show");
     const done = () => { ratingBackdrop.hidden = true; ratingSheet.hidden = true; };
@@ -2407,6 +2408,7 @@
   }
   function refreshUserCatViews() {
     $$(".user-cats").forEach(paintUserCatControl);
+    syncBookActionsLayout();
     if (books.length) applyShelfFilter({ center: false, syncHash: false });
   }
 
@@ -2565,6 +2567,21 @@
     catSheet.addEventListener("focusout", () => setTimeout(syncCatKb, 50));
   }
 
+  // v50: the action strip's hairline divider only makes sense while rating and categories share a line.
+  function syncBookActionsLayout(root = document) {
+    root.querySelectorAll(".book-actions").forEach((strip) => {
+      const r = strip.querySelector(".rating"), c = strip.querySelector(".user-cats");
+      if (!r || !c) return;
+      const a = r.getBoundingClientRect(), b = c.getBoundingClientRect();
+      strip.classList.toggle("is-stacked", b.top >= a.bottom - 2);
+    });
+  }
+  let bookActionsRaf = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(bookActionsRaf);
+    bookActionsRaf = requestAnimationFrame(() => syncBookActionsLayout());
+  });
+
   function renderDetail(b, i, initialBranch = 0, initialLeaves = false) {
     if (dictationActive) stopDictation(true);
     const left = $("#pane-left");
@@ -2580,9 +2597,11 @@
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
-          ${ratingMarkup(b)}
-          ${userCatControlMarkup(b)}
         </div>
+      </div>
+      <div class="book-actions" data-no-book-swipe>
+        ${ratingMarkup(b)}
+        ${userCatControlMarkup(b)}
       </div>
       <div class="trunk-card" id="trunk">
         <div class="card-head">
@@ -2595,6 +2614,8 @@
       </div>`;
     wireRating(left);
     wireUserCatControl(left);
+    syncBookActionsLayout(left);
+    requestAnimationFrame(() => syncBookActionsLayout(left));
 
     right.innerHTML = `
       <div class="toc-head">

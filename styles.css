@@ -1673,3 +1673,28 @@ html.ios-standalone .promo-bar {
 @media (prefers-reduced-motion: reduce) {
   .cat-sheet, .cat-backdrop { transition: none; }
 }
+
+/* v50: book view head. The cover and the identity block (BOOK · YEAR, title, subtitle, author) are
+   top-aligned; the rating + category controls sit in one full-width action strip below them. */
+.left-head { align-items: start; }
+.left-head .meta { padding-top: 0; }
+.left-head .kind { margin-top: -.08em; }
+.book-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem;
+  margin: .85rem 0 1rem; padding: .3rem .2rem;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.book-actions .rating { margin: 0; }
+.book-actions .user-cats { margin: 0; flex: 1 1 auto; min-width: 0; }
+/* hairline between rating and categories, only while both share one line (JS toggles .is-stacked) */
+.book-actions .user-cats { position: relative; padding-left: .9rem; }
+.book-actions .user-cats::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 22px; margin-top: -11px;
+  background: color-mix(in srgb, var(--fg) 18%, transparent);
+}
+.book-actions.is-stacked .user-cats { padding-left: .35rem; }
+.book-actions.is-stacked .user-cats::before { display: none; }
+@media (max-width: 600px) {
+  .book-actions { gap: .05rem .55rem; margin: .75rem 0 .9rem; }
+}

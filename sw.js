@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v49 (tagline "Prune every book to its true form") */
+/* Book Bonsai Service Worker — v50 (book view header: cover and details top-aligned, rating + category strip below) */
 "use strict";
 
-const VERSION = "v49";
+const VERSION = "v50";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

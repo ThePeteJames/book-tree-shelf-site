@@ -327,10 +327,12 @@
   align-content: start;
 }
 .tbp-laptop .left-head { display: contents; }
-.tbp-laptop .cover-stage { grid-row: 1 / 3; align-self: start; padding: .2rem 0 1rem; }
+/* v50: cover | meta on row 1 (top-aligned), action strip on row 2, trunk on row 3, all full width below */
+.tbp-laptop .cover-stage { grid-column: 1; grid-row: 1; align-self: start; padding: .2rem 0 0; }
 .tbp-laptop .cover3d { width: min(30vw, 200px); }
-.tbp-laptop .meta { grid-column: 2; align-self: end; padding-bottom: .7rem; }
-.tbp-laptop .trunk-card { grid-column: 2; }
+.tbp-laptop .meta { grid-column: 2; grid-row: 1; align-self: start; }
+.tbp-laptop .book-actions { grid-column: 1 / -1; grid-row: 2; margin-top: .8rem; }
+.tbp-laptop .trunk-card { grid-column: 1 / -1; grid-row: 3; }
 .tbp-laptop .trunk-text { font-size: clamp(1.08rem, 2.8vw, 1.32rem); line-height: 1.45; }
 .tbp-laptop .pane-right { padding-top: .9rem; }
 
