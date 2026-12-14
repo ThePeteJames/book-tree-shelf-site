@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v50 (book view header: cover and details top-aligned, rating + category strip below) */
+/* Book Bonsai Service Worker — v51 (article support: Burn Rate / The New Yorker added to the shelf) */
 "use strict";
 
-const VERSION = "v50";
+const VERSION = "v51";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

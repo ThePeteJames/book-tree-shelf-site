@@ -1497,6 +1497,111 @@
       "recall": "What is Feynman's \"one sentence\" to pass on if all scientific knowledge were destroyed, and why does the Dennis-the-Menace blocks story capture conservation of energy?",
       "critique": "\"Easy\" is relative—these chapters are the gentlest of the Feynman Lectures, but quantum behaviour and conservation still demand careful reading, and the 1960s Caltech framing skips later particle physics and cosmology.",
       "verdict": "Read all six pieces in order; the atoms chapter and the gravity story are the clearest wins, and the double-slit chapter is the one to re-read slowly."
+    },
+    {
+      "id": "burn-rate",
+      "title": "Burn Rate",
+      "subtitle": "The urban conflagration is back. And you can't fight it alone.",
+      "author": "Eric Klinenberg",
+      "publication": "The New Yorker · Nov. 16, 2026",
+      "year": 2026,
+      "kind": "article",
+      "categories": [
+        "Money & Risk"
+      ],
+      "cover": "covers/burn-rate.svg",
+      "coverCredit": "Cover designed for this shelf. Online the piece is titled “What It Takes to Save a Town from Wildfire.”",
+      "link": "https://www.newyorker.com/magazine/2026/11/16/what-it-takes-to-save-a-town-from-wildfire",
+      "linkLabel": "Read on The New Yorker",
+      "pdfLink": "https://drive.google.com/file/d/1wwJBNBIpG14a2u1lWVqr09Ojje5mHybB/view?usp=drivesdk",
+      "spine": {
+        "bg": "#f1ebde",
+        "fg": "#1d1a17",
+        "accent": "#b33a16",
+        "width": 26
+      },
+      "theme": {
+        "bg": "#f1ebde",
+        "fg": "#1d1a17",
+        "muted": "#5e564a",
+        "accent": "#b33a16",
+        "dark": false
+      },
+      "trunk": "Wildfire is no longer only a forest problem. Once fire reaches dense neighborhoods it jumps from house to house like an infectious disease, so one family's fireproofing cannot save a home unless the neighbors do their part too. The way out is collective: harden homes and the land around them community by community, change insurance so safer neighborhoods are rewarded, and treat the property line as a shared obligation rather than a private matter.",
+      "trunkQuote": {
+        "text": "If you want your home to survive, you need to have herd immunity.",
+        "by": "Jennifer Balch, fire ecologist"
+      },
+      "branches": [
+        {
+          "short": "Fire reaches the suburbs",
+          "title": "Fire now burns through ordinary neighborhoods",
+          "text": "The Marshall Fire showed that a well-prepared house can still be lost, because once homes become the fuel, the fire moves faster than any defense.",
+          "leaves": [
+            "Larry Donner, who became Boulder's fire chief in 1991, built his own Louisville home to resist fire, with noncombustible siding, a Class A roof and no wooden deck. For thirty years it stayed untouched.",
+            "After a wet spring grew the grass chest-high and a dry fall cured it, a December 2021 windstorm with gusts near a hundred miles an hour sent the Marshall Fire across the meadows that used to protect his street. The buffer had become fuel.",
+            "What doomed his house was a cheap gap, not the spruce trees he had worried about. He never put one-eighth-inch wire mesh over the attic vents, so embers got in and the house burned from the top down, then from the inside out.",
+            "More than a thousand structures were destroyed. Neighbor Peggy Driscoll's house still stood, but smoke and soot made it uninhabitable, and she had never thought of wildfire as a suburban risk."
+          ]
+        },
+        {
+          "short": "Fast fires, more homes",
+          "title": "The danger is fast fires and a growing edge of homes",
+          "text": "The data points away from the giant megafire and toward quick, wind-driven fires that run into the places where people have built.",
+          "leaves": [
+            "Ecologist Jennifer Balch spent a decade combining satellite records of more than sixty thousand U.S. wildfires (2001–2020) with about two hundred million property records. Fires that grew more than 1,620 hectares in a single day were under three per cent of the total but caused almost ninety per cent of the structure losses.",
+            "Volker Radeloff's team found that the number of American homes in the wildland-urban interface rose forty-six per cent between 1990 and 2020, from thirty million to forty-four million.",
+            "In the West, the average maximum daily growth of a wildfire rose by about two hundred and fifty per cent from 2001 to 2020, and by about four hundred per cent in California.",
+            "After the Great Chicago Fire of 1871, building codes, hydrants and modern fire departments made urban conflagration seem solved. Climate-stressed landscapes and sprawl brought it back, from Paradise in 2018 to Lahaina in 2023 and Los Angeles in 2025."
+          ]
+        },
+        {
+          "short": "Insurance is cracking",
+          "title": "Insurance is breaking, but it could reward safer neighborhoods",
+          "text": "Fire insurance underpins the mortgage market, and it is now being pulled out of exactly the places that need it. The article asks whether it can instead pay people to make whole communities safer.",
+          "leaves": [
+            "Mortgages assume fire insurance. As claims and premiums climb and insurers decline to renew, more owners in high-risk areas are pushed into state-run FAIR plans with high prices and limited coverage.",
+            "Actuary Nancy Watkins lost two insurers in California. She and her husband gave their Orinda yard a makeover, with gravel, a stone stair and limbed trees, and that was enough for a policy from a non-admitted carrier, even though the house still has wood shingles and a wooden deck.",
+            "Consumer advocate Amy Bach calls the trend “shrinkflation” (higher premiums for thinner coverage). Insurers blame California's 1988 rate-setting rules, while reformers point to billions in underwriting profit.",
+            "Watkins and colleagues want a data commons that assesses whole neighborhoods (windows, vents, siding, defensible space, rechecked as plants regrow), so insurers can charge less where the community has done the work."
+          ]
+        },
+        {
+          "short": "Harden the home",
+          "title": "Harden the house and clear the first five feet",
+          "text": "The two main defenses are hardening the building and creating defensible space. A demonstration burn and a new San Diego-area development show they work, and that building them in from the start is far cheaper than retrofitting.",
+          "leaves": [
+            "At an Insurance Institute for Business & Home Safety (IBHS) demonstration in Lakewood, Colorado, two small houses faced the same flames. The ordinary one, with juniper, mulch, open eaves, vinyl gutters and wood siding, burned down in stages. The hardened one barely changed, and its mulch fire stopped at the five-foot band of pavers.",
+            "Dixon Trail, a sixty-four-house KB Home community northeast of San Diego, was built to the IBHS wildfire standard. Insurers quoted buyers about $1,600 a year, against roughly $9,000 for a neighbor outside it. Design and maintenance rules are in the sales contract.",
+            "That price is not available to everyone. Bringing an older house near Dixon Trail to the same level could cost around a hundred thousand dollars, and a Berkeley resident put the enhanced standard for his home at up to three hundred thousand."
+          ]
+        },
+        {
+          "short": "Neighbors & herd immunity",
+          "title": "Safety depends on the neighbors, and goodwill has limits",
+          "text": "A house is only as safe as the worst-prepared yard beside it, so protection spreads through persuasion at best and through rules at scale.",
+          "leaves": [
+            "In the Berkeley Hills, entrepreneur Michel Thouati rebuilt his house in stages over thirty years, then turned a COVID-era mutual-aid network into a Firewise volunteer group that helps clear vegetation. His rule is to be the friend and helper, never the enforcer.",
+            "He says simple fixes such as ember-proof vent mesh and gutter screens can cut risk a lot for a few thousand dollars, and Berkeley hands out the mesh free. Still, modellers say you need roughly eighty-five per cent compliance, and he says even well-organized areas struggle to reach twenty-five.",
+            "His conclusion is that voluntary effort will not get there. Berkeley's EMBER ordinance and California's proposed rules require a five-foot ember-resistant buffer in mapped zones, though the state rules were pulled back for review.",
+            "In Louisville, Tawnya Somauroo rebuilt after the Marshall Fire, then pushed for a Zone Zero ordinance and a juniper ban. She compares a careless neighbor to someone lighting a cigarette in a restaurant, and she is still unsure whether a new family complies."
+          ]
+        },
+        {
+          "short": "Manage the land",
+          "title": "Protecting a town also means managing the land around it",
+          "text": "Boulder's open-space crews treat fuel in layers, from perimeter strips by the fences out to evacuation routes and tree crowns, and have to balance risk against ecology.",
+          "leaves": [
+            "Paul Dennison oversees fire mitigation on a seventy-two-square-mile greenbelt around Boulder. Cattle graze the grass to a target height (but one dry year ate it to bare ground), and he is wary of goats because killing shrubs turns live plants into dry sticks.",
+            "Closer to houses the work gets more aggressive. Hand crews, often locals who were homeless, mow a thirty-foot strip behind fences, mowing and grazing extends to a hundred to three hundred feet depending on terrain, and the roadsides along evacuation routes get cut too.",
+            "Pruning low limbs and cutting the grass under trees removes the ladder that carries flames into the crowns, which is where embers are thrown farthest.",
+            "Prescribed burning is the best tool for surface fuels, but fire restrictions and the legal risk to a single burn boss mean Boulder rarely gets to use it."
+          ]
+        }
+      ],
+      "recall": "Why can't one homeowner fireproof their way to safety in a dense neighborhood, and what does \"herd immunity\" mean for wildfire?",
+      "critique": "It is a reported narrative built around articulate homeowners in Colorado and California, so many of the numbers come from single interviews or from people who sell the solution. The Dixon Trail insurance price is a best case that the article itself says most neighborhoods cannot copy, and it says little about who pays for retrofits that cost tens of thousands of dollars, or about renters and lower-income owners. The \"herd immunity\" analogy is also loose, because embers travel far beyond the next yard, and the piece spends little time on the ignition sources, such as power lines, that start these fires.",
+      "verdict": "Worth reading in full if you own a home near wildland, which takes about 25 minutes. The tree gives you the argument, but the Dixon Trail and Berkeley scenes are the best parts. If you are short on time, skip the insurance section and keep the demonstration burn."
     }
   ]
 }

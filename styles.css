@@ -796,6 +796,9 @@ button.cover3d:focus-visible { outline: 3px solid var(--accent); outline-offset:
 .quote cite { display: block; font-style: normal; font-size: .78rem; margin-top: .2rem; letter-spacing: .08em; }
 .credit { font-size: .73rem; color: var(--muted); margin-top: .9rem; }
 .credit a { color: inherit; text-underline-offset: 2px; }
+.credit-links { margin-top: .35rem; display: flex; flex-wrap: wrap; gap: .1rem .15rem; font-size: .8rem; }
+.credit-links a { font-weight: 600; }
+.d-pub { margin: .3rem 0 0; font-size: .8rem; font-style: italic; color: var(--muted); }
 
 /* ---------- table of contents accordion ---------- */
 .toc-head {

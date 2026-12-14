@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 500" width="320" height="500">
+  <rect width="320" height="500" fill="#f1ebde"/>
+  <rect x="14" y="14" width="292" height="472" fill="none" stroke="#1d1a17" stroke-width="1.5"/>
+  <text x="34" y="52" font-family="Georgia, 'Times New Roman', serif" font-size="12" letter-spacing="3" fill="#b33a16">AN ARTICLE · 2026</text>
+  <text x="34" y="72" font-family="Georgia, 'Times New Roman', serif" font-size="11" font-style="italic" fill="#5e564a">The Control of Nature</text>
+  <text x="32" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-style="italic" fill="#1d1a17">Burn</text>
+  <text x="34" y="205" font-family="Georgia, 'Times New Roman', serif" font-size="52" fill="#1d1a17">Rate</text>
+  <g stroke="#1d1a17" stroke-width="2.2" fill="none" stroke-linecap="round">
+    <path d="M160 410 C160 380 160 350 160 318"/>
+    <path d="M160 358 C142 342 124 334 104 306"/>
+    <path d="M160 344 C178 328 198 320 218 296"/>
+    <path d="M160 326 C152 304 144 290 134 268"/>
+    <path d="M160 320 C170 300 180 288 190 264"/>
+  </g>
+  <g fill="#b33a16">
+    <circle cx="104" cy="306" r="7"/><circle cx="218" cy="296" r="7"/><circle cx="134" cy="268" r="6"/><circle cx="190" cy="264" r="6"/><circle cx="160" cy="310" r="5"/>
+  </g>
+  <g fill="#d9772f">
+    <circle cx="120" cy="244" r="2.6"/><circle cx="207" cy="238" r="2.4"/><circle cx="152" cy="226" r="2"/><circle cx="178" cy="214" r="2.6"/><circle cx="236" cy="262" r="2"/><circle cx="86" cy="276" r="2.2"/>
+  </g>
+  <path d="M40 410 H280" stroke="#1d1a17" stroke-width="1.5"/>
+  <g fill="#1d1a17">
+    <path d="M52 410 V388 L66 376 L80 388 V410 Z"/><path d="M240 410 V390 L254 378 L268 390 V410 Z"/>
+  </g>
+  <text x="34" y="448" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-style="italic" fill="#1d1a17">The New Yorker</text>
+  <text x="34" y="472" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="4" fill="#1d1a17">ERIC KLINENBERG</text>
+</svg>

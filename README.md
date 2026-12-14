@@ -14,7 +14,7 @@ A 3D bookshelf of every book Pete has run through the **book tree** method
 1. Save a cover to `covers/<id>.jpg`. Open Library works well:
    `curl -L -o covers/<id>.jpg "https://covers.openlibrary.org/b/isbn/<ISBN>-L.jpg?default=false"`
 2. Add an object to `books.json` → `books` (copy an existing one). Fields:
-   - `id` (URL slug, e.g. `#/the-snowball`), `title`, `subtitle`, `author`, `year`, `kind` (`book` or `essay`; essays get a thin booklet spine)
+   - `id` (URL slug, e.g. `#/the-snowball`), `title`, `subtitle`, `author`, `year`, `kind` (`book`, `essay` or `article`; essays and articles get a thin booklet spine; articles may add `publication`, `linkLabel` and a private `pdfLink`)
    - `cover`, `coverCredit`, optional `link`
    - `spine`: `{ bg, fg, accent, width }` (width in px at a 380px-tall shelf; ~25 for a booklet, 50–70 for a book)
    - `theme`: `{ bg, fg, muted, accent, dark }`, the colour that floods the screen when the book opens

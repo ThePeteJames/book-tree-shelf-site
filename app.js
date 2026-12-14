@@ -591,7 +591,7 @@
       slot.className = "slot";
       slot.setAttribute("role", "listitem");
       slot.innerHTML = `
-        <button class="book3d ${b.kind === "essay" ? "essay" : ""}" type="button" style="--w:${s.width || 54}px" data-sw="${s.width || 54}" data-i="${i}"
+        <button class="book3d ${b.kind === "essay" || b.kind === "article" ? "essay" : ""}" type="button" style="--w:${s.width || 54}px" data-sw="${s.width || 54}" data-i="${i}"
           aria-label="Open ${esc(b.title)} ${esc(lastName(b.author))} — ${esc(b.author)}">
           <span class="face spine-face" aria-hidden="true" style="background:${s.bg};color:${s.fg}">
             ${isUnread ? '<span class="spine-unread" aria-hidden="true"></span>' : ""}
@@ -2593,10 +2593,11 @@
       <div class="left-head">
         <div class="cover-stage"><button type="button" class="cover3d" aria-label="Cover of ${esc(b.title)}. Show larger" aria-haspopup="dialog" aria-expanded="false" style="background-image:url('${esc(b.cover)}')"></button></div>
         <div class="meta">
-          <span class="kind">${b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}</span>
+          <span class="kind">${b.kind === "article" ? "Article" : b.kind === "essay" ? "Essay · booklet" : "Book"} · ${esc(String(b.year || ""))}</span>
           <h2 class="d-title" id="d-title">${esc(b.title)}</h2>
           ${b.subtitle ? `<p class="d-sub">${esc(b.subtitle)}</p>` : ""}
           <p class="d-author">${esc(b.author)}</p>
+          ${b.publication ? `<p class="d-pub">${esc(b.publication)}</p>` : ""}
         </div>
       </div>
       <div class="book-actions" data-no-book-swipe>
@@ -2610,7 +2611,8 @@
         </div>
         <p class="trunk-text" data-edit="trunk">${esc(trunkText(b))}</p>
         ${b.trunkQuote ? `<blockquote class="quote">“${esc(b.trunkQuote.text)}”<cite>— ${esc(b.trunkQuote.by)}</cite></blockquote>` : ""}
-        <p class="credit">${esc(b.coverCredit || "")}${b.link ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">Read the original</a>` : ""}</p>
+        <p class="credit">${esc(b.coverCredit || "")}${b.link && !b.pdfLink ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.linkLabel || "Read the original")}</a>` : ""}</p>
+        ${b.pdfLink ? `<p class="credit credit-links">${b.pdfLink ? `<a href="${esc(b.pdfLink)}" target="_blank" rel="noopener">Full PDF (your Drive)</a>` : ""}${b.link ? `<span aria-hidden="true"> · </span><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.linkLabel || "Read the original")}</a>` : ""}</p>` : ""}
       </div>`;
     wireRating(left);
     wireUserCatControl(left);

@@ -1217,6 +1217,86 @@
         "duration_s": 50.62,
         "text_hash": "1742614c7cd9"
       }
+    ],
+    "burn-rate": [
+      {
+        "segment": "trunk",
+        "file": "audio/burn-rate/trunk-2df404257f94.mp3",
+        "duration_s": 40.867,
+        "text_hash": "2df404257f94"
+      },
+      {
+        "segment": "branch-0",
+        "file": "audio/burn-rate/branch-0-da0b6ba8ad20.mp3",
+        "duration_s": 14.35,
+        "text_hash": "da0b6ba8ad20"
+      },
+      {
+        "segment": "leaves-0",
+        "file": "audio/burn-rate/leaves-0-4277bd0fb1d2.mp3",
+        "duration_s": 61.394,
+        "text_hash": "4277bd0fb1d2"
+      },
+      {
+        "segment": "branch-1",
+        "file": "audio/burn-rate/branch-1-409619cb8043.mp3",
+        "duration_s": 14.396,
+        "text_hash": "409619cb8043"
+      },
+      {
+        "segment": "leaves-1",
+        "file": "audio/burn-rate/leaves-1-6963b3386d7a.mp3",
+        "duration_s": 76.115,
+        "text_hash": "6963b3386d7a"
+      },
+      {
+        "segment": "branch-2",
+        "file": "audio/burn-rate/branch-2-e75b94e02f3f.mp3",
+        "duration_s": 20.248,
+        "text_hash": "e75b94e02f3f"
+      },
+      {
+        "segment": "leaves-2",
+        "file": "audio/burn-rate/leaves-2-c5b8d1fb62c8.mp3",
+        "duration_s": 64.644,
+        "text_hash": "c5b8d1fb62c8"
+      },
+      {
+        "segment": "branch-3",
+        "file": "audio/burn-rate/branch-3-0c6bffb39570.mp3",
+        "duration_s": 19.458,
+        "text_hash": "0c6bffb39570"
+      },
+      {
+        "segment": "leaves-3",
+        "file": "audio/burn-rate/leaves-3-3d4f7de13826.mp3",
+        "duration_s": 63.669,
+        "text_hash": "3d4f7de13826"
+      },
+      {
+        "segment": "branch-4",
+        "file": "audio/burn-rate/branch-4-99adebdc67d8.mp3",
+        "duration_s": 13.932,
+        "text_hash": "99adebdc67d8"
+      },
+      {
+        "segment": "leaves-4",
+        "file": "audio/burn-rate/leaves-4-c8d8da40bea8.mp3",
+        "duration_s": 74.35,
+        "text_hash": "c8d8da40bea8"
+      },
+      {
+        "segment": "branch-5",
+        "file": "audio/burn-rate/branch-5-22aa51b3f7d2.mp3",
+        "duration_s": 15.79,
+        "text_hash": "22aa51b3f7d2"
+      },
+      {
+        "segment": "leaves-5",
+        "file": "audio/burn-rate/leaves-5-28be401e760a.mp3",
+        "duration_s": 59.072,
+        "text_hash": "28be401e760a"
+      }
     ]
   }
 }
