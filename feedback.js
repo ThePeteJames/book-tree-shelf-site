@@ -5,8 +5,8 @@
    retried when the panel opens again, when the browser comes back online, and on the next visit. */
 "use strict";
 
-const APP_VERSION = "54";
-const APP_BUILD = "20261214.2";
+const APP_VERSION = "55";
+const APP_BUILD = "20261214.3";
 const MAX_WORDS = 200;
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const DRAFT_KEY = "bb-feedback-draft";      // sessionStorage: unsent text while the panel is closed
@@ -189,9 +189,12 @@ async function signIn() {
 async function callFunction(p) {
   try {
     const call = fb.fnM.httpsCallable(fb.functions, "feedbackSubmit", { timeout: 25000 });
+    // Best-effort device/app diagnostics for bug reports; never blocks or fails the send.
+    let diagnostics;
+    try { diagnostics = window.BookBonsaiDiag ? await window.BookBonsaiDiag.collect() : undefined; } catch (_) { diagnostics = undefined; }
     const res = await call({
       type: p.type, message: p.message, version: APP_VERSION, build: APP_BUILD,
-      page: location.href, userAgent: navigator.userAgent,
+      page: location.href, userAgent: navigator.userAgent, diagnostics,
     });
     if (res && res.data && res.data.ok === true) return "ok";
     return "retry";

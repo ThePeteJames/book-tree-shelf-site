@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v54 (feedback: no address in the app, saved-note retry, layout for narrow panes and dual-screen) */
+/* Book Bonsai Service Worker — v55 (feedback diagnostics: device, display, posture, recent errors) */
 "use strict";
 
-const VERSION = "v54";
+const VERSION = "v55";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
@@ -14,6 +14,7 @@ const SHELL_PATHS = [
   "motion.css",
   "app.js",
   "feedback.js",
+  "diag.js",
   "motion.js",
   "posture.js",
   "posture.css",
