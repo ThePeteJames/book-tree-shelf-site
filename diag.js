@@ -185,3 +185,19 @@
 
   window.BookBonsaiDiag = { collect: collect, errors: function () { return errors.slice(); }, parseUA: parseUA };
 })();
+
+/* v58: last-resort service worker registration. app.js normally registers sw.js and owns the update
+   toasts; if app.js could not (it failed, or its SW section did), register here so the app still works
+   offline and still updates. Runs 3 s after load, and only when no registration exists. */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  function check() {
+    setTimeout(function () {
+      navigator.serviceWorker.getRegistration("./").then(function (reg) {
+        if (!reg) return navigator.serviceWorker.register("sw.js", { scope: "./" });
+      }).catch(function () {});
+    }, 3000);
+  }
+  if (document.readyState === "complete") check();
+  else addEventListener("load", check, { once: true });
+})();
