@@ -399,15 +399,12 @@
 .tbp-badge[hidden] { display: none; }
 .tbp-badge svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .tbp-badge.is-sim { border-style: dashed; }
-@media (max-width: 480px) {
-  .tbp-badge { width: 30px; height: 30px; padding: 0; justify-content: center; }
+@media (max-width: 600px) {
+  .tbp-badge { width: 40px; height: 40px; padding: 0; justify-content: center; }
   .tbp-badge .tbp-badge-txt { display: none; }
 }
 /* Phone portrait / the Duo's cover screen: the count sits top-right beside the wordmark, so the
    badge goes under it instead of pushing it into the wordmark. */
-@media (orientation: portrait) and (max-width: 480px) {
-  .top-actions .tbp-badge { position: absolute; right: 0; top: calc(100% + .4rem); }
-}
 .tbp-sheet {
   position: fixed; inset: 0; z-index: 135;
   display: flex; align-items: center; justify-content: center;

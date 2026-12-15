@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v53 (fix: promo audio kept playing after closing from the Science panel) */
+/* Book Bonsai Service Worker — v54 (feedback: no address in the app, saved-note retry, layout for narrow panes and dual-screen) */
 "use strict";
 
-const VERSION = "v53";
+const VERSION = "v54";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

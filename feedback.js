@@ -1,15 +1,16 @@
-/* Book Bonsai feedback panel (v52).
+/* Book Bonsai feedback panel (v54).
    Sends through the feedbackSubmit callable (Firebase Functions, us-central1), which holds the
-   webhook secret server-side. No secret lives in this file. If the call fails for any reason other
-   than the word cap or the daily limit, it opens a prefilled mailto to the feedback group. */
+   webhook secret server-side. No secret and no destination address live in this file.
+   If the call fails (offline, timeout, service unavailable) the note is kept in localStorage and
+   retried when the panel opens again, when the browser comes back online, and on the next visit. */
 "use strict";
 
-const APP_VERSION = "52";
-const APP_BUILD = "20261214.1";
-const FEEDBACK_EMAIL = "feedback-bonsai@googlegroups.com";
+const APP_VERSION = "54";
+const APP_BUILD = "20261214.2";
 const MAX_WORDS = 200;
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
-const DRAFT_KEY = "bb-feedback-draft";
+const DRAFT_KEY = "bb-feedback-draft";      // sessionStorage: unsent text while the panel is closed
+const PENDING_KEY = "bb-feedback-pending";  // localStorage: a note that failed to send
 const TYPES = [
   { id: "bug", label: "Bug", subject: "Bug Report", hint: "What happened, and what did you expect?" },
   { id: "idea", label: "Idea", subject: "Idea", hint: "What would make Book Bonsai better for you?" },
@@ -36,39 +37,51 @@ const countEl = $("#fb-count");
 const sendBtn = $("#fb-send");
 const sendLabel = $("#fb-send-label");
 const statusEl = $("#fb-status");
+const savedEl = $("#fb-saved");
+const retryBtn = $("#fb-retry");
 const acctEl = $("#fb-account");
 const acctText = $("#fb-account-text");
 const signOutBtn = $("#fb-signout");
-const mailLink = $("#fb-mail");
 const metaEl = $("#fb-meta");
 const doneView = $("#fb-done");
 const doneBtn = $("#fb-done-btn");
 const closeBtn = $("#fb-close");
 
 let type = "bug";
-let fb = null;            // { auth, functions, mods } once loaded
+let fb = null;            // { auth, functions, authM, fnM } once loaded
 let fbLoading = null;
 let user = null;
 let busy = false;
+let retrying = false;
 let lastFocus = null;
 
 metaEl.textContent = "v" + APP_VERSION + " · build " + APP_BUILD;
 
 function words(s) { const t = s.trim(); return t ? t.split(/\s+/u).length : 0; }
-function typeInfo() { return TYPES.find((t) => t.id === type) || TYPES[0]; }
-function subject() { return "[" + typeInfo().subject + "] v" + APP_VERSION + " (build " + APP_BUILD + ")"; }
+function typeInfo(id) { return TYPES.find((t) => t.id === (id || type)) || TYPES[0]; }
+function isOpen() { return !sheet.hidden; }
 
-function mailtoHref() {
-  const msg = textarea.value.trim().slice(0, 1500);
-  const body = msg + "\n\n—\nVersion: v" + APP_VERSION + " (build " + APP_BUILD + ")\nPage: " + location.href +
-    "\nDevice: " + navigator.userAgent + (user && user.email ? "\nFrom: " + user.email : "");
-  return "mailto:" + FEEDBACK_EMAIL + "?subject=" + encodeURIComponent(subject()) + "&body=" + encodeURIComponent(body);
+/* ---------- saved note (localStorage) ---------- */
+function readPending() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+    if (p && typeof p.message === "string" && p.message.trim()) return p;
+  } catch (_) {}
+  return null;
 }
+function writePending(p) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch (_) {} }
+function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch (_) {} }
 
 function setStatus(msg, kind) {
   statusEl.textContent = msg || "";
   statusEl.dataset.kind = kind || "";
   statusEl.hidden = !msg;
+  if (msg) setSaved(false);
+}
+function setSaved(on) {
+  savedEl.hidden = !on;
+  if (on) { statusEl.hidden = true; statusEl.textContent = ""; }
+  sheet.classList.toggle("has-saved", on);
 }
 
 function refresh() {
@@ -79,12 +92,12 @@ function refresh() {
   countEl.classList.toggle("near", !over && n >= MAX_WORDS - 20);
   textarea.setAttribute("aria-invalid", over ? "true" : "false");
   sendBtn.disabled = busy || n === 0 || over;
+  retryBtn.disabled = busy;
   sheet.classList.toggle("signed-in", Boolean(user));
   acctEl.hidden = !user;
   if (user) acctText.textContent = "Sending as " + (user.email || "your Google account");
   if (!busy) sendLabel.textContent = user ? "Send feedback" : "Sign in with Google & send";
   sendBtn.classList.toggle("google", !user && !busy);
-  mailLink.href = mailtoHref();
 }
 
 function selectType(id, focus) {
@@ -111,6 +124,15 @@ function restoreDraft() {
 }
 function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) {} }
 
+function toast(msg) {
+  const el = document.getElementById("status-toast");
+  if (!el) return;
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+/* ---------- Firebase (lazy) ---------- */
 function loadFirebase() {
   if (fb) return Promise.resolve(fb);
   if (fbLoading) return fbLoading;
@@ -161,11 +183,37 @@ async function signIn() {
   }
 }
 
-function fallbackToEmail(reason) {
-  setStatus(reason + " Opening your email app so you can send it there instead.", "warn");
-  mailLink.classList.add("emph");
-  setTimeout(() => { location.href = mailtoHref(); }, 700);
+/* ---------- sending ---------- */
+// Calls the function. Returns "ok", or { fatal: message } for errors the user must fix (over the
+// word cap, daily limit), or "retry" for anything that is worth trying again later.
+async function callFunction(p) {
+  try {
+    const call = fb.fnM.httpsCallable(fb.functions, "feedbackSubmit", { timeout: 25000 });
+    const res = await call({
+      type: p.type, message: p.message, version: APP_VERSION, build: APP_BUILD,
+      page: location.href, userAgent: navigator.userAgent,
+    });
+    if (res && res.data && res.data.ok === true) return "ok";
+    return "retry";
+  } catch (err) {
+    const code = String((err && err.code) || "").replace(/^functions\//, "");
+    const reason = err && err.details && err.details.reason;
+    if (code === "invalid-argument" && (reason === "too-long" || reason === "empty")) return { fatal: err.message };
+    if (code === "resource-exhausted") return { fatal: err.message || "You've reached today's feedback limit. Please try again tomorrow." };
+    if (code === "unauthenticated") return { auth: true };
+    return "retry";
+  }
 }
+
+function setBusy(on, label) {
+  busy = on;
+  sheet.classList.toggle("busy", on);
+  if (on) { sendBtn.setAttribute("aria-busy", "true"); sendLabel.textContent = label || "Sending…"; }
+  else sendBtn.removeAttribute("aria-busy");
+  refresh();
+}
+
+function showSaved() { setSaved(true); try { savedEl.scrollIntoView({ block: "nearest" }); } catch (_) {} }
 
 async function submit() {
   if (busy) return;
@@ -173,48 +221,51 @@ async function submit() {
   const n = words(message);
   if (!n) { setStatus("Please write a message first.", "error"); textarea.focus(); return; }
   if (n > MAX_WORDS) { setStatus("Please keep it to " + MAX_WORDS + " words or fewer.", "error"); textarea.focus(); return; }
-  busy = true;
-  sheet.classList.add("busy");
-  sendBtn.disabled = true;
-  sendBtn.setAttribute("aria-busy", "true");
-  setStatus("", "");
+  const p = { type: typeInfo().subject, typeId: type, message, ts: Date.now() };
+  setStatus("", ""); setSaved(false);
+  setBusy(true, "Connecting…");
   try {
-    sendLabel.textContent = "Connecting…";
     try { await loadFirebase(); }
-    catch (_) { fallbackToEmail("Couldn't reach Book Bonsai (are you offline?)."); return; }
+    catch (_) { writePending(p); showSaved(); return; }
     if (!user) {
       sendLabel.textContent = "Signing in…";
       let ok = false;
       try { ok = await signIn(); }
       catch (_) { setStatus("Google sign-in didn't complete. Please try again.", "error"); return; }
-      if (!ok) { return; }
+      if (!ok) return;
     }
     sendLabel.textContent = "Sending…";
-    const call = fb.fnM.httpsCallable(fb.functions, "feedbackSubmit", { timeout: 25000 });
-    const res = await call({
-      type: typeInfo().subject, message, version: APP_VERSION, build: APP_BUILD,
-      page: location.href, userAgent: navigator.userAgent,
-    });
-    if (!res || !res.data || res.data.ok !== true) throw Object.assign(new Error("bad response"), { code: "functions/internal" });
-    clearDraft();
-    showDone();
-  } catch (err) {
-    const code = String((err && err.code) || "").replace(/^functions\//, "");
-    const reason = err && err.details && err.details.reason;
-    if (code === "invalid-argument" && (reason === "too-long" || reason === "empty")) {
-      setStatus(err.message, "error"); textarea.focus();
-    } else if (code === "resource-exhausted") {
-      setStatus(err.message || "You've reached today's feedback limit. Please try again tomorrow.", "error");
-    } else if (code === "unauthenticated") {
-      user = null; setStatus("Please sign in with Google to send feedback.", "error");
-    } else {
-      fallbackToEmail(code === "deadline-exceeded" ? "That took too long." : "We couldn't send that just now.");
+    const out = await callFunction(p);
+    if (out === "ok") { clearPending(); clearDraft(); showDone(); }
+    else if (out === "retry") { writePending(p); showSaved(); }
+    else if (out.fatal) { clearPending(); setStatus(out.fatal, "error"); textarea.focus(); }
+    else { user = null; setStatus("Please sign in with Google to send feedback.", "error"); }
+  } finally {
+    setBusy(false);
+  }
+}
+
+// Retry a saved note without any user action (panel opened, browser back online, next visit).
+async function retryPending() {
+  if (retrying || busy) return;
+  const p = readPending();
+  if (!p) return;
+  retrying = true;
+  if (isOpen()) setBusy(true, "Retrying…");
+  try {
+    try { await loadFirebase(); } catch (_) { return; }
+    if (!user) return;            // needs a Google sign-in tap; the panel keeps the note
+    const out = await callFunction(p);
+    if (out === "ok") {
+      clearPending(); clearDraft();
+      if (isOpen()) { showDone(); } else { toast("Your saved feedback was sent. Thank you!"); }
+    } else if (out !== "retry" && out.fatal) {
+      clearPending();
+      if (isOpen()) setStatus(out.fatal, "error");
     }
   } finally {
-    busy = false;
-    sheet.classList.remove("busy");
-    sendBtn.removeAttribute("aria-busy");
-    refresh();
+    retrying = false;
+    if (isOpen()) setBusy(false);
   }
 }
 
@@ -222,10 +273,12 @@ function showDone() {
   form.hidden = true;
   doneView.hidden = false;
   textarea.value = "";
-  setStatus("", "");
+  setStatus("", ""); setSaved(false);
+  refresh();
   doneBtn.focus();
 }
 
+/* ---------- panel ---------- */
 function focusables() {
   return [...sheet.querySelectorAll('button:not([disabled]), [href], textarea, input, [tabindex]:not([tabindex="-1"])')]
     .filter((el) => !el.closest("[hidden]") && el.offsetParent !== null);
@@ -249,41 +302,52 @@ function onKey(e) {
   e.stopPropagation();
 }
 
+// On-screen keyboard: iOS shrinks only the visual viewport, so lift the sheet by the difference.
 function syncViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
   const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-  sheet.style.setProperty("--fb-kb", kb + "px");
+  document.documentElement.style.setProperty("--fb-kb", Math.round(kb) + "px");
+  // Very little room left (landscape with the keyboard up): drop the chips so the text box fits.
+  sheet.classList.toggle("tight", vv.height < 340);
 }
 
 function open() {
-  if (!sheet.hidden) return;
+  if (isOpen()) return;
   lastFocus = document.activeElement;
   form.hidden = false;
   doneView.hidden = true;
-  mailLink.classList.remove("emph");
   setStatus("", "");
+  const pend = readPending();
+  if (pend && !textarea.value.trim()) {
+    textarea.value = pend.message;
+    if (pend.typeId) selectType(pend.typeId);
+  }
+  setSaved(Boolean(pend));
   backdrop.hidden = false;
   sheet.hidden = false;
   openBtn.setAttribute("aria-expanded", "true");
   document.addEventListener("keydown", onKey, true);
-  window.visualViewport && visualViewport.addEventListener("resize", syncViewport);
+  if (window.visualViewport) { visualViewport.addEventListener("resize", syncViewport); visualViewport.addEventListener("scroll", syncViewport); }
+  syncViewport();
   requestAnimationFrame(() => { backdrop.classList.add("show"); sheet.classList.add("show"); });
   refresh();
   setTimeout(() => textarea.focus({ preventScroll: true }), 60);
-  loadFirebase().catch(() => {});
+  loadFirebase().then(() => { if (readPending()) retryPending(); }).catch(() => {});
 }
 
 function close() {
-  if (sheet.hidden) return;
+  if (!isOpen()) return;
   if (textarea.value.trim()) saveDraft(); else clearDraft();
   backdrop.classList.remove("show");
   sheet.classList.remove("show");
   openBtn.setAttribute("aria-expanded", "false");
   document.removeEventListener("keydown", onKey, true);
-  window.visualViewport && visualViewport.removeEventListener("resize", syncViewport);
+  if (window.visualViewport) { visualViewport.removeEventListener("resize", syncViewport); visualViewport.removeEventListener("scroll", syncViewport); }
+  document.documentElement.style.removeProperty("--fb-kb");
+  sheet.classList.remove("tight");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setTimeout(() => { backdrop.hidden = true; sheet.hidden = true; }, reduce ? 0 : 260);
+  setTimeout(() => { if (!sheet.classList.contains("show")) { backdrop.hidden = true; sheet.hidden = true; } }, reduce ? 0 : 260);
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 
@@ -296,7 +360,9 @@ chips.forEach((c) => {
   });
 });
 textarea.addEventListener("input", () => { if (statusEl.dataset.kind === "error") setStatus("", ""); refresh(); });
+textarea.addEventListener("focus", () => { setTimeout(() => { try { textarea.scrollIntoView({ block: "nearest" }); } catch (_) {} }, 320); });
 form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+retryBtn.addEventListener("click", () => submit());
 openBtn.addEventListener("click", open);
 closeBtn.addEventListener("click", close);
 backdrop.addEventListener("click", close);
@@ -306,8 +372,8 @@ signOutBtn.addEventListener("click", async () => {
   try { await fb.authM.signOut(fb.auth); } catch (_) {}
   user = null; refresh();
 });
+window.addEventListener("online", () => { if (readPending()) retryPending(); });
 
-// Expose for tests and other entry points.
 window.BookBonsaiFeedback = { open, close, version: APP_VERSION, build: APP_BUILD };
 
 restoreDraft();
@@ -316,5 +382,7 @@ selectType(type);
 try {
   if (sessionStorage.getItem(DRAFT_KEY + "-reopen")) { sessionStorage.removeItem(DRAFT_KEY + "-reopen"); open(); }
 } catch (_) {}
-// Deep link: ?feedback or #feedback opens the panel.
+// A note saved on an earlier visit: try again quietly once the app has settled.
+if (readPending() && navigator.onLine !== false) setTimeout(() => { retryPending(); }, 4000);
+// Deep link: ?feedback opens the panel.
 if (/[?&]feedback\b/.test(location.search)) open();
