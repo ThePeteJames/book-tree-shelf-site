@@ -50,6 +50,17 @@
   let activeCategory = "all"; // all | start-here | category slug
   let searchQuery = "";
   let visibleBookIdxs = [];
+  let dataOrderIds = [];
+  const arrange = {
+    on: false, anim: false, held: -1,
+    off: [], vel: [], tgt: [], pend: [], startAt: [], lean: [],
+    press: null, // pending long press
+    dragId: null, kb: false, // pointer that carries the held book / held from the keyboard
+    vis: [], others: [], pos: 0, startPos: 0, ow: null, prefix: [], x0: 0, heldHalf: 0, heldMl: 0,
+    px: 0, py: 0, grab: 0, tilt: 0, lastPx: 0, lastPt: 0, pvel: 0,
+    liftK: 0, liftV: 0, liftTo: 0, settling: -1, setK: 0, setV: 0, setTilt: 0, ml: null,
+    raf: 0, lastTs: 0, swallowUntil: 0, pointers: new Set(),
+  };
   const CATEGORY_KEY = "treebook.categoryFilter";
   const CATEGORY_DEFS = [
     { slug: "build-the-company", label: "Build the Company" },
@@ -410,6 +421,7 @@
   }
 
   function applyShelfFilter({ center = true, syncHash = false } = {}) {
+    if (arrange.on) exitArrange(true);
     normalizeActiveCategory();
     visibleBookIdxs = computeVisibleBookIdxs();
     const visible = new Set(visibleBookIdxs);
@@ -489,7 +501,10 @@
         (it) =>
           `<button type="button" class="cat-chip${it.user ? " is-user" : ""}" data-cat="${esc(it.slug)}" aria-pressed="${activeCategory === it.slug ? "true" : "false"}"${it.user ? ` aria-label="Your category ${esc(it.label)}, ${it.count} ${it.count === 1 ? "book" : "books"}"` : ""}>${it.user ? '<span class="uc-dot" aria-hidden="true"></span>' : ""}<span>${esc(it.label)}</span><span class="chip-count">${it.count}</span></button>`
       )
-      .join("");
+      .join("") +
+      // v56: the quiet way into arranging for mouse and keyboard users (touch: hold a book)
+      `<button type="button" class="arrange-chip" id="arrange-btn" aria-pressed="${arrange.on ? "true" : "false"}" aria-label="Arrange shelf: change the order of your books"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13M7 7l3-3M7 7l3 3M17 17H4m13 0l-3-3m3 3l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Arrange</span></button>`;
+    $("#arrange-btn", host)?.addEventListener("click", toggleArrangeFromButton);
     $$(".cat-chip", host).forEach((btn) => {
       btn.addEventListener("click", () => {
         // v36: tapping the active chip unselects it (back to All, which may be scrolled out of view)
@@ -556,7 +571,7 @@
   fetch("books.json")
     .then((r) => r.json())
     .then((data) => {
-      books = data.books || [];
+      books = applySavedShelfOrder(data.books || []);
       buildShelf({ skipAutoCenter: true });
       updateAppBadge();
       handleLaunchParams();
@@ -591,7 +606,7 @@
       slot.className = "slot";
       slot.setAttribute("role", "listitem");
       slot.innerHTML = `
-        <button class="book3d ${b.kind === "essay" || b.kind === "article" ? "essay" : ""}" type="button" style="--w:${s.width || 54}px" data-sw="${s.width || 54}" data-i="${i}"
+        <button class="book3d ${b.kind === "essay" || b.kind === "article" ? "essay" : ""}" type="button" style="--w:${s.width || 54}px" data-sw="${s.width || 54}" data-i="${i}" data-id="${esc(b.id)}"
           aria-label="Open ${esc(b.title)} ${esc(lastName(b.author))} — ${esc(b.author)}">
           <span class="face spine-face" aria-hidden="true" style="background:${s.bg};color:${s.fg}">
             ${isUnread ? '<span class="spine-unread" aria-hidden="true"></span>' : ""}
@@ -606,6 +621,7 @@
       slot.querySelector("button").addEventListener("click", (e) => {
         const nowTs = performance.now();
         if (nowTs - spineTapAt < 700 && e.currentTarget === spineTapBtn) return; // the tap already opened it
+        if (arrangeSwallowsClick()) return; // v56: books never open while (or just after) arranging
         if (
           shelfDidDrag ||
           caughtMovingShelf ||
@@ -614,7 +630,7 @@
         ) {
           return;
         }
-        open(i, e.currentTarget);
+        open(+e.currentTarget.dataset.i, e.currentTarget); // live index: arranging re-orders the slots
       });
       track.appendChild(slot);
     });
@@ -627,6 +643,7 @@
     ghost.querySelector("button").addEventListener("click", (e) => {
       const nowTs = performance.now();
       if (nowTs - spineTapAt < 700 && e.currentTarget === spineTapBtn) return;
+      if (arrangeSwallowsClick()) return;
       if (
         shelfDidDrag ||
         caughtMovingShelf ||
@@ -1138,14 +1155,17 @@
     let accMax = 0;
     let best = -1;
     let bestD = Infinity;
+    // v56 arrange mode: slots are displaced by their peel springs (see the Shelf arrange section).
+    const ao = arrange.anim ? arrange.off : null;
     for (let i = 0; i < slots.length; i++) {
-      const off = shelfX + slotCenters[i] - mid;
+      const aoi = ao ? ao[i] || 0 : 0;
+      const off = shelfX + slotCenters[i] + aoi - mid;
       const d = Math.abs(off);
       if (d < bestD && slotOnShelf(i)) {
         bestD = d;
         best = i;
       }
-      const screenX = shelfX + slotCenters[i];
+      const screenX = shelfX + slotCenters[i] + aoi;
       // Well off-screen: hide the spine so it is not composited at all.
       const reach = acc ? cull + w : cull; // the accordion pulls far spines in to the fold
       const away = screenX < -reach || screenX > w + reach;
@@ -1163,7 +1183,7 @@
       let ang = -c * 32;
       let z = -Math.abs(c) * 70;
       // Smooth C1 cosine bell lift around center — zero step jump, no CSS transition needed
-      const lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
+      let lift = d < 52 ? -7 * (1 + Math.cos(d * 0.06041524)) : 0;
       if (shelfBend && shelfBend.s > 0) {
         // Folded: near the fold each half of the shelf yaws toward it (a V, like the reference's
         // folded crate) and recedes in depth; away from it the normal fan. s scales it with the
@@ -1197,7 +1217,10 @@
         ang = ang * (1 - Math.min(1, Math.abs(kp))) + alt * 68 * kp - Math.tanh(ax / 80) * 18 * Math.max(0, kp);
         z += -170 * Math.max(0, kp) - 40 * Math.abs(Math.min(0, kp));
       }
-      const lean = reduceMotion ? 0 : shelfLean;
+      let lean = reduceMotion ? 0 : shelfLean;
+      // The lifted book faces the reader square-on (its slot carries the lift, scale and tilt).
+      const isHeld = i === arrange.held;
+      if (isHeld) { ang = 0; z = 0; lift = 0; pack = 0; lean = 0; }
       const dx = (vpX - screenX).toFixed(1);
       const pre = reduceMotion ? "" : `translate(${dx}px, ${oy.toFixed(1)}px) perspective(${persp}px) translate(${-dx}px, ${(-oy).toFixed(1)}px) `;
       slotBtns[i].style.transform =
@@ -1215,7 +1238,7 @@
       // visible when the rotated +x normal (cos, -sin) faces the eye at (vpX, +persp).
       const rad = (ang * Math.PI) / 180;
       const rightSide = Math.cos(rad) * (vpX - screenX) - Math.sin(rad) * (persp - z) > 0;
-      const zIdx = Math.round(1000 + (rightSide ? screenX : -screenX) / 8);
+      const zIdx = isHeld ? 5000 : Math.round(1000 + (rightSide ? screenX : -screenX) / 8);
       if (slotLastZ[i] !== zIdx) {
         slotLastZ[i] = zIdx;
         slots[i].style.zIndex = String(zIdx);
@@ -1235,7 +1258,7 @@
       const hadPrev = current >= 0;
       current = best;
       showNow();
-      if (hadPrev && !silentHaptic) haptic("tick");
+      if (hadPrev && !silentHaptic && !arrange.on) haptic("tick");
     } else if (
       now.classList.contains("gliding") &&
       Math.abs(shelfVel) <= 0.22 &&
@@ -1331,6 +1354,14 @@
     const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
     if (press.fast || moved >= TAP_SLOP || performance.now() - press.t > TAP_MS) return false;
     if (openIdx >= 0 && !detail.classList.contains("tbm-busy")) return false;
+    if (arrange.on) {
+      // v56: books don't open while arranging; a tap on the empty shelf finishes.
+      swallowTrailingClick(e.clientX, e.clientY);
+      shelfDidDrag = false;
+      caughtMovingShelf = false;
+      exitArrange();
+      return true;
+    }
     // Where the finger came down decides (the shelf was stopped then); the release point is the fallback.
     const b = spineAt(press.x, press.y) || spineAt(e.clientX, e.clientY);
     if (!b) return false;
@@ -1455,6 +1486,7 @@
 
     shelf.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (arrangeClaimsPointer(e)) return; // v56: a book picked up while arranging
       if (!slotCenters.length) measureSlots();
 
       // Tap-to-stop: a tap during a fast glide only stops the shelf (as iOS scroll views do).
@@ -1539,7 +1571,7 @@
     }, { passive: false });
 
     shelf.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== pId) return;
+      if (e.pointerId !== pId || arrangeOwns(e.pointerId)) return;
       lastX = e.clientX;
       lastY = e.clientY;
       const dx = lastX - startX;
@@ -1603,6 +1635,13 @@
       const press = tap && tap.id === e.pointerId ? tap : null;
       if (press) tap = null;
       if (e.pointerId !== pId) return;
+      if (arrangeOwns(e.pointerId) || (arrange.on && press && performance.now() - press.t > HOLD_MS)) {
+        // v56: the long press became an arrange drag; that pointer is not a pan or a tap.
+        pId = null;
+        axis = "";
+        shelf.classList.remove("dragging");
+        return;
+      }
       const wasX = axis === "x";
       if (!wasX && press && e.type === "pointerup" && spineTap(press, e)) {
         pId = null;
@@ -1670,10 +1709,655 @@
   }
   wireShelfGestures();
 
+  /* -------------- Shelf arrange (v56): tap-and-hold to re-order -------------- */
+  /* A still press of ~700ms on a book (or the Arrange chip, or Enter/Space on a book once in the
+     mode) lifts it. The held book is moved straight from pointermove (1:1, no smoothing); every
+     other book rides its own spring toward the slot it would take, so books the held one passes
+     peel aside one after another, lean into the move and settle upright. Springs keep their
+     position and velocity when their target changes, so a fast drag across a few slots never
+     queues or restarts anything. On drop the slots are re-ordered in the DOM and each spring is
+     handed the offset it was showing (FLIP), so nothing jumps. Transforms only, one rAF loop.
+     The order is saved as an array of book ids. */
+  const ORDER_LS_KEY = "bookbonsai.shelfOrder.v1";
+  const HOLD_MS = 700, HOLD_SLOP = 8, HOLD_HINT_MS = 160;
+  const SWAP_HYST = 8; // px past the midpoint before the held book takes the next slot
+  const PEEL_STAGGER = 26; // ms between books passed in the same frame
+  const EDGE_ZONE = 64; // px from the shelf's edge where dragging scrolls it
+  const arrangeBar = $("#arrange-bar");
+  const arrangeLive = $("#arrange-live");
+
+  function readShelfOrder() {
+    try {
+      const o = JSON.parse(localStorage.getItem(ORDER_LS_KEY) || "null");
+      return o && o.v === 1 && Array.isArray(o.ids) ? o.ids.filter((x) => typeof x === "string") : null;
+    } catch { return null; }
+  }
+  // Saved ids first (unknown ids ignored), then any book not in the saved order (new books) in
+  // books.json order, i.e. at the end.
+  function applySavedShelfOrder(list) {
+    dataOrderIds = list.map((b) => b.id);
+    const ids = readShelfOrder();
+    if (!ids) return list;
+    const byId = new Map(list.map((b) => [b.id, b]));
+    const seen = new Set();
+    const out = [];
+    ids.forEach((id) => { const b = byId.get(id); if (b && !seen.has(id)) { seen.add(id); out.push(b); } });
+    list.forEach((b) => { if (!seen.has(b.id)) out.push(b); });
+    return out;
+  }
+  const isDefaultOrder = () => books.length === dataOrderIds.length && books.every((b, i) => b.id === dataOrderIds[i]);
+  function saveShelfOrder() {
+    try {
+      if (isDefaultOrder()) localStorage.removeItem(ORDER_LS_KEY);
+      else localStorage.setItem(ORDER_LS_KEY, JSON.stringify({ v: 1, ids: books.map((b) => b.id), savedAt: Date.now() }));
+    } catch {}
+    syncArrangeBar();
+  }
+  // "Latest" (shortcut, #/latest) is the newest book in books.json, not the last on a re-ordered shelf.
+  function latestBookIdx() {
+    const id = dataOrderIds[dataOrderIds.length - 1];
+    const i = books.findIndex((b) => b.id === id);
+    return i >= 0 ? i : books.length - 1;
+  }
+
+  function announce(msg) {
+    if (!arrangeLive) return;
+    arrangeLive.textContent = "";
+    requestAnimationFrame(() => { arrangeLive.textContent = msg; });
+  }
+  function syncArrangeBar() {
+    const reset = $("#arrange-reset");
+    if (reset) reset.hidden = isDefaultOrder();
+  }
+  function arrangeSwallowsClick() {
+    return arrange.on || performance.now() < arrange.swallowUntil;
+  }
+  const bookSlotAt = (x, y) => {
+    const b = spineAt(x, y);
+    if (!b || b.closest(".slot.ghost")) return -1;
+    const i = +b.dataset.i;
+    return Number.isFinite(i) && i < books.length ? i : -1;
+  };
+  // The existing shelf pan leaves a pointer alone when arranging owns it.
+  function arrangeClaimsPointer(e) {
+    if (!arrange.on) return false;
+    if (arrange.dragId !== null || arrange.kb) return true;
+    return bookSlotAt(e.clientX, e.clientY) >= 0;
+  }
+  const arrangeOwns = (id) => arrange.dragId === id;
+
+  /* ---- entering / leaving ---- */
+  function canArrange() {
+    return books.length > 1 && openIdx < 0 && !document.body.classList.contains("locked") && ($("#promo-player")?.hidden ?? true);
+  }
+  function enterArrange({ quiet = false } = {}) {
+    if (arrange.on || !canArrange()) return false;
+    arrange.on = true;
+    stopShelfAnimation();
+    if (!slotCenters.length) measureSlots();
+    const n = slots.length;
+    arrange.off = new Array(n).fill(0);
+    arrange.vel = new Array(n).fill(0);
+    arrange.tgt = new Array(n).fill(0);
+    arrange.pend = new Array(n).fill(0);
+    arrange.startAt = new Array(n).fill(0);
+    arrange.lean = new Array(n).fill(0);
+    arrange.anim = true;
+    shelf.classList.add("arranging");
+    shelf.parentElement?.classList.add("arranging");
+    document.body.classList.add("shelf-arranging");
+    shelf.setAttribute("aria-roledescription", "sortable shelf");
+    if (arrangeBar) arrangeBar.hidden = false;
+    syncArrangeBar();
+    $("#arrange-btn")?.setAttribute("aria-pressed", "true");
+    if (!quiet) {
+      try { if (typeof navigator.vibrate === "function") navigator.vibrate(10); } catch {}
+    }
+    announce("Arrange mode. Drag a book left or right, or focus a book and press Enter to pick it up, the arrow keys to move it, and Enter to drop it. Press Done or Escape to finish.");
+    kickArrange();
+    return true;
+  }
+  function exitArrange(immediate = false) {
+    if (!arrange.on) return;
+    if (arrange.held >= 0) dropHeld(false);
+    arrange.on = false;
+    arrange.kb = false;
+    arrange.swallowUntil = performance.now() + 450;
+    shelf.classList.remove("arranging", "is-carrying");
+    shelf.parentElement?.classList.remove("arranging");
+    document.body.classList.remove("shelf-arranging");
+    shelf.removeAttribute("aria-roledescription");
+    if (arrangeBar) arrangeBar.hidden = true;
+    $("#arrange-btn")?.setAttribute("aria-pressed", "false");
+    announce("Done arranging. Your shelf order is saved.");
+    if (immediate) finishArrangeAnim();
+    else kickArrange();
+  }
+  function finishArrangeAnim() {
+    cancelAnimationFrame(arrange.raf);
+    arrange.raf = 0;
+    arrange.anim = false;
+    arrange.held = -1;
+    arrange.settling = -1;
+    slots.forEach((s) => { s.style.transform = ""; s.classList.remove("is-held", "is-holding", "is-settling"); });
+    fan(true);
+    if (current >= 0) showNow(true);
+  }
+
+  /* ---- layout of a proposed order: the held book at `pos` among the other visible books ---- */
+  function beginLayout(i) {
+    measureSlots();
+    const vis = [];
+    for (let k = 0; k < books.length; k++) if (slotOnShelf(k)) vis.push(k);
+    const ow = new Array(slots.length).fill(0);
+    const mls = new Array(slots.length).fill(0);
+    vis.forEach((k) => {
+      const cs = getComputedStyle(slots[k]);
+      mls[k] = parseFloat(cs.marginLeft) || 0;
+      ow[k] = slots[k].offsetWidth + mls[k] + (parseFloat(cs.marginRight) || 0);
+    });
+    arrange.ml = mls;
+    const first = slots[vis[0]];
+    const r = shelf.getBoundingClientRect(); // cached for the drag: no layout reads per pointermove
+    arrange.shelfL = r.left;
+    arrange.shelfR = r.right;
+    arrange.vis = vis;
+    arrange.ow = ow;
+    arrange.x0 = first.offsetLeft - (parseFloat(getComputedStyle(first).marginLeft) || 0);
+    arrange.others = vis.filter((k) => k !== i);
+    arrange.pos = arrange.startPos = vis.indexOf(i);
+    arrange.heldMl = mls[i];
+    arrange.heldHalf = slots[i].offsetWidth / 2;
+    let acc = arrange.x0;
+    arrange.prefix = [acc];
+    arrange.others.forEach((k) => { acc += ow[k]; arrange.prefix.push(acc); });
+  }
+  // Centre the held book would have at proposed position p (track coordinates).
+  const heldCenterAt = (p) => arrange.prefix[p] + arrange.heldMl + arrange.heldHalf;
+  // Each other book's spring target for the current proposed position.
+  function retarget(prevPos) {
+    const { others, pos, ow } = arrange;
+    const heldW = ow[arrange.held];
+    const now = performance.now();
+    const moved = pos - prevPos;
+    others.forEach((k, j) => {
+      const shift = j >= pos ? heldW : 0;
+      const center = arrange.prefix[j] + shift + arrange.ml[k] + slots[k].offsetWidth / 2;
+      const t = center - slotCenters[k];
+      if (Math.abs(t - arrange.pend[k]) < 0.01) return;
+      // Books passed in this one move peel in order of travel, a few ms apart.
+      let rank = 0;
+      if (moved > 0) rank = j - prevPos;
+      else if (moved < 0) rank = prevPos - 1 - j;
+      const delay = moved && rank > 0 ? Math.min(3, rank) * PEEL_STAGGER : 0;
+      arrange.pend[k] = t;
+      arrange.startAt[k] = Math.min(arrange.startAt[k] > now ? arrange.startAt[k] : Infinity, now + delay);
+    });
+  }
+  function updateHeldPos() {
+    const { others, ow } = arrange;
+    const hx = slotCenters[arrange.held] + arrange.off[arrange.held];
+    const before = arrange.pos;
+    let p = before;
+    for (let guard = 0; guard < others.length + 1; guard++) {
+      if (p < others.length && hx > heldCenterAt(p) + ow[others[p]] / 2 + SWAP_HYST) p++;
+      else if (p > 0 && hx < heldCenterAt(p) - ow[others[p - 1]] / 2 - SWAP_HYST) p--;
+      else break;
+    }
+    if (p !== before) {
+      arrange.pos = p;
+      retarget(before);
+      haptic("tick");
+    }
+  }
+
+  /* ---- pick up / drop ---- */
+  function pickUp(i, { x = 0, kb = false } = {}) {
+    if (!arrange.on || arrange.held >= 0) return;
+    stopShelfAnimation();
+    arrange.held = i;
+    arrange.kb = kb;
+    beginLayout(i);
+    // settle anything still moving from the last drop onto the fresh layout
+    arrange.others.forEach((k) => { arrange.pend[k] = 0; arrange.startAt[k] = 0; });
+    arrange.grab = kb ? 0 : x - (arrange.shelfL + shelfX + slotCenters[i] + arrange.off[i]);
+    arrange.px = arrange.lastPx = x;
+    arrange.lastPt = performance.now();
+    arrange.pvel = 0;
+    arrange.tilt = 0;
+    if (arrange.settling === i) { arrange.liftK = arrange.setK; arrange.liftV = arrange.setV; arrange.settling = -1; slots[i].classList.remove("is-settling"); }
+    else { arrange.liftK = 0; arrange.liftV = 0; }
+    arrange.liftTo = 1;
+    slots[i].classList.add("is-held");
+    slots[i].classList.remove("is-holding");
+    shelf.classList.add("is-carrying");
+    const b = books[i];
+    if (kb) announce(`Picked up ${b.title}, position ${arrange.pos + 1} of ${arrange.vis.length}. Left and right arrows move it, Enter drops it, Escape puts it back.`);
+    kickArrange();
+  }
+  function heldDragTo(x) {
+    const i = arrange.held;
+    if (i < 0) return;
+    const t = performance.now();
+    const dt = Math.max(1, t - arrange.lastPt);
+    arrange.pvel += ((x - arrange.lastPx) / dt - arrange.pvel) * Math.min(1, dt / 40);
+    arrange.lastPx = x;
+    arrange.lastPt = t;
+    arrange.px = x;
+    arrange.off[i] = x - arrange.grab - arrange.shelfL - shelfX - slotCenters[i];
+    arrange.vel[i] = 0;
+    writeHeld();
+    updateHeldPos();
+  }
+  function writeHeld() {
+    const i = arrange.held;
+    if (i < 0) return;
+    const k = arrange.liftK;
+    const rm = reduceMotion;
+    const lift = (rm ? 10 : 16) * k;
+    const sc = rm ? 1 : 1 + 0.07 * k;
+    const tilt = rm ? 0 : arrange.tilt;
+    slots[i].style.transform = `translate3d(${arrange.off[i].toFixed(2)}px, ${(-lift).toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+  }
+  // Drop the held book where it is: re-order books + DOM, then hand every slot the offset it
+  // was showing so the springs carry it home from there (FLIP).
+  function dropHeld(cancel = false) {
+    const i = arrange.held;
+    if (i < 0) return;
+    if (cancel) {
+      const prev = arrange.pos;
+      arrange.pos = arrange.startPos;
+      retarget(prev);
+    }
+    const { others, pos } = arrange;
+    const vis = arrange.vis;
+    arrange.dragId = null;
+    shelf.classList.remove("is-carrying");
+    const wasKb = arrange.kb;
+    arrange.kb = false;
+    const book = books[i];
+    const moved = pos !== arrange.startPos;
+    if (moved) {
+      // full order (filtered-out books keep their places): the held book goes in front of the
+      // visible book now after it, or straight after the visible book now before it
+      const visual = slots.map((s, k) => slotCenters[k] + (arrange.off[k] || 0));
+      const order = books.map((_, k) => k).filter((k) => k !== i);
+      if (pos < others.length) order.splice(order.indexOf(others[pos]), 0, i);
+      else order.splice(order.indexOf(others[others.length - 1]) + 1, 0, i);
+      const ghostIdx = slots.length - 1;
+      const map = [...order, ghostIdx]; // new index -> old index
+      const remap = (arr) => map.map((o) => arr[o]);
+      const focusedBook = document.activeElement?.closest?.(".slot") ? document.activeElement : null;
+      books = order.map((o) => books[o]);
+      slots = remap(slots);
+      slotBtns = remap(slotBtns);
+      arrange.vel = remap(arrange.vel);
+      arrange.lean = remap(arrange.lean);
+      const vis0 = remap(visual);
+      const ghost = slots[ghostIdx];
+      slots.forEach((s, k) => {
+        if (k < books.length) shelfTrack.insertBefore(s, ghost);
+        s.firstElementChild.dataset.i = String(k);
+      });
+      current = map.indexOf(current);
+      visibleBookIdxs = computeVisibleBookIdxs();
+      measureSlots();
+      arrange.off = vis0.map((v, k) => v - slotCenters[k]);
+      arrange.tgt = new Array(slots.length).fill(0);
+      arrange.pend = new Array(slots.length).fill(0);
+      arrange.startAt = new Array(slots.length).fill(0);
+      arrange.held = -1;
+      const ni = books.indexOf(book);
+      slots[ni].classList.remove("is-held");
+      slots[ni].classList.add("is-settling");
+      arrange.settling = ni;
+      saveShelfOrder();
+      if (focusedBook && document.activeElement !== focusedBook) focusedBook.focus({ preventScroll: true });
+      haptic("light");
+    } else {
+      vis.forEach((k) => { arrange.pend[k] = 0; arrange.startAt[k] = 0; });
+      arrange.held = -1;
+      slots[i].classList.remove("is-held");
+      slots[i].classList.add("is-settling");
+      arrange.settling = i;
+    }
+    if (arrange.settling >= 0 && arrange.settling !== books.indexOf(book)) {
+      slots[arrange.settling].style.transform = "";
+      slots[arrange.settling].classList.remove("is-settling");
+    }
+    arrange.setK = arrange.liftK; arrange.setV = arrange.liftV; arrange.setTilt = arrange.tilt;
+    arrange.liftK = 0; arrange.liftV = 0; arrange.liftTo = 0;
+    const newPos = books.indexOf(book);
+    const visNow = visibleBookIdxs.indexOf(newPos);
+    if (cancel) announce(`${book.title} put back at position ${visNow + 1} of ${vis.length}.`);
+    else if (wasKb || moved) announce(`${book.title} dropped at position ${visNow + 1} of ${vis.length}.`);
+    kickArrange();
+  }
+
+  /* ---- the one animation loop ---- */
+  function kickArrange() {
+    if (arrange.raf) return;
+    arrange.lastTs = performance.now();
+    arrange.raf = requestAnimationFrame(arrangeStep);
+  }
+  function arrangeStep(ts) {
+    arrange.raf = 0;
+    const dt = Math.max(1, Math.min(40, ts - arrange.lastTs));
+    arrange.lastTs = ts;
+    const now = performance.now();
+    const rm = reduceMotion;
+    let busy = false;
+    const held = arrange.held;
+
+    // Drag: edge auto-scroll, tilt from the drag velocity, the held book follows the pointer.
+    if (held >= 0 && arrange.dragId !== null) {
+      busy = true;
+      const L = arrange.shelfL, R = arrange.shelfR;
+      const zone = Math.min(EDGE_ZONE, (R - L) * 0.14);
+      let v = 0;
+      if (arrange.px < L + zone) v = (1 - (arrange.px - L) / zone) * 0.85;
+      else if (arrange.px > R - zone) v = -(1 - (R - arrange.px) / zone) * 0.85;
+      if (v) {
+        const maxX = targetXForSlot(firstShelfSlot());
+        const minX = targetXForSlot(lastShelfBookSlot());
+        const nx = Math.max(minX, Math.min(maxX, shelfX + Math.max(-1, Math.min(1, v)) * dt));
+        if (Math.abs(nx - shelfX) > 0.01) {
+          shelfX = nx;
+          shelfTrack.style.transform = `translate3d(${nx.toFixed(2)}px, 0, 0)`;
+        }
+      }
+      // velocity decays when the finger rests
+      if (now - arrange.lastPt > 34) arrange.pvel *= Math.exp(-dt / 70);
+      const wantTilt = Math.max(-7, Math.min(7, arrange.pvel * 5.5));
+      arrange.tilt += (wantTilt - arrange.tilt) * (1 - Math.exp(-dt / 55));
+      arrange.off[held] = arrange.px - arrange.grab - L - shelfX - slotCenters[held];
+      updateHeldPos();
+    } else if (held >= 0 && arrange.kb) {
+      // Keyboard: the held book springs to its proposed slot.
+      const t = heldCenterAt(arrange.pos) - slotCenters[held];
+      arrange.pend[held] = t;
+      arrange.startAt[held] = 0;
+      arrange.tilt *= Math.exp(-dt / 60);
+    }
+
+    // Lift springs: the held book rising (and scaling) to 1, the dropped one setting down to 0
+    // with one soft overshoot.
+    const liftSpring = (x, v, to) => {
+      const k = 380, c = 2 * 0.6 * Math.sqrt(k);
+      const steps = Math.ceil(dt / 8);
+      const h = dt / steps / 1000;
+      for (let s = 0; s < steps; s++) { v += (-k * (x - to) - c * v) * h; x += v * h; }
+      if (rm || (Math.abs(x - to) < 0.002 && Math.abs(v) < 0.01)) return [to, 0, true];
+      return [x, v, false];
+    };
+    if (held >= 0) {
+      const [x, v, done] = liftSpring(arrange.liftK, arrange.liftV, 1);
+      arrange.liftK = x; arrange.liftV = v;
+      if (!done) busy = true;
+    }
+    let setDone = true;
+    if (arrange.settling >= 0) {
+      const [x, v, done] = liftSpring(arrange.setK, arrange.setV, 0);
+      arrange.setK = x; arrange.setV = v; setDone = done;
+      arrange.setTilt *= Math.exp(-dt / 90);
+      if (!done) busy = true;
+    }
+
+    // Peel springs: each book from where it is (position + velocity) toward its target.
+    // Gentle overshoot (zeta ~ .72); reduced motion = critically damped, no lean.
+    const K = rm ? 900 : 560, Z = rm ? 1 : 0.72, C = 2 * Z * Math.sqrt(K);
+    const kbHeld = held >= 0 && arrange.kb;
+    for (let i = 0; i < slots.length; i++) {
+      if (i === held && !kbHeld) continue;
+      if (arrange.startAt[i] <= now) arrange.tgt[i] = arrange.pend[i] || 0;
+      else busy = true;
+      let x = arrange.off[i] || 0, v = arrange.vel[i] || 0;
+      const t = arrange.tgt[i] || 0;
+      // At rest: only make sure the last write matches (a FLIP hand-off can land exactly on 0).
+      if (x === t && v === 0 && !arrange.lean[i]) {
+        if (i !== held && i !== arrange.settling) {
+          const want = x ? `translate3d(${x.toFixed(2)}px, 0, 0) rotate(0deg)` : "";
+          if (slots[i].style.transform !== want) slots[i].style.transform = want;
+        }
+        continue;
+      }
+      const steps = Math.ceil(dt / 8);
+      const h = dt / steps / 1000;
+      for (let s = 0; s < steps; s++) {
+        v += (-K * (x - t) - C * v) * h;
+        x += v * h;
+      }
+      if (Math.abs(x - t) < 0.15 && Math.abs(v) < 4) { x = t; v = 0; }
+      else busy = true;
+      arrange.off[i] = x;
+      arrange.vel[i] = v;
+      // lean into the direction of travel (top leads), upright again as the spring settles
+      const lean = rm ? 0 : Math.max(-6, Math.min(6, v / 110));
+      arrange.lean[i] = Math.abs(lean) < 0.02 ? 0 : lean;
+      const s = slots[i];
+      if (i === held) continue;
+      const settle = i === arrange.settling;
+      if (x === 0 && !arrange.lean[i] && !settle) s.style.transform = "";
+      else s.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) rotate(${arrange.lean[i].toFixed(2)}deg)`;
+    }
+    // A dropped book: its spring brings it home while it sets down (overshoot, then upright).
+    const st = arrange.settling;
+    if (st >= 0 && slots[st]) {
+      const k = arrange.setK;
+      const tilt = rm ? 0 : arrange.setTilt;
+      const lift = (rm ? 10 : 16) * k;
+      const sc = rm ? 1 : 1 + 0.07 * k;
+      slots[st].style.transform = `translate3d(${(arrange.off[st] || 0).toFixed(2)}px, ${(-lift).toFixed(2)}px, 0) rotate(${(tilt + (arrange.lean[st] || 0)).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      if (setDone && !arrange.off[st] && !arrange.vel[st]) {
+        slots[st].style.transform = "";
+        slots[st].classList.remove("is-settling");
+        arrange.settling = -1;
+      }
+      else busy = true;
+    }
+    if (held >= 0) writeHeld();
+    fan(true);
+
+    if (busy || held >= 0) {
+      arrange.raf = requestAnimationFrame(arrangeStep);
+    } else if (!arrange.on) {
+      finishArrangeAnim();
+    }
+  }
+
+  /* ---- long press to enter, pointer drag while arranging ---- */
+  function cancelPress() {
+    const p = arrange.press;
+    if (!p) return;
+    clearTimeout(p.timer);
+    clearTimeout(p.hint);
+    slots[p.slot]?.classList.remove("is-holding");
+    arrange.press = null;
+  }
+  shelf.addEventListener("pointerdown", (e) => {
+    arrange.pointers.add(e.pointerId);
+    if (arrange.pointers.size > 1) { cancelPress(); return; } // a second touch: pinch/scroll, never a hold
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (arrange.on) {
+      if (arrange.held >= 0) return;
+      const i = bookSlotAt(e.clientX, e.clientY);
+      if (i < 0) return; // empty shelf: the normal pan (a tap there ends arranging, see spineTap)
+      arrange.dragId = e.pointerId;
+      try { shelf.setPointerCapture(e.pointerId); } catch {}
+      pickUp(i, { x: e.clientX });
+      return;
+    }
+    cancelPress();
+    if (caughtMovingShelf || !canArrange()) return; // a catch of a gliding shelf is not a hold
+    const i = bookSlotAt(e.clientX, e.clientY);
+    if (i < 0) return;
+    const p = { id: e.pointerId, x: e.clientX, y: e.clientY, slot: i };
+    p.hint = setTimeout(() => slots[i]?.classList.add("is-holding"), HOLD_HINT_MS);
+    p.timer = setTimeout(() => {
+      if (arrange.press !== p) return;
+      arrange.press = null;
+      slots[i]?.classList.remove("is-holding");
+      if (shelf.classList.contains("dragging") || isShelfMovingNow() || !canArrange()) return;
+      // The book under the finger now (the shelf may have settled a touch since the press).
+      const j = bookSlotAt(p.x, p.y);
+      if (j < 0) return;
+      if (!enterArrange()) return;
+      arrange.dragId = p.id;
+      try { shelf.setPointerCapture(p.id); } catch {}
+      pickUp(j, { x: p.x });
+    }, HOLD_MS);
+    arrange.press = p;
+  });
+  shelf.addEventListener("pointermove", (e) => {
+    const p = arrange.press;
+    if (p && p.id === e.pointerId) {
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > HOLD_SLOP || shelf.classList.contains("dragging")) cancelPress();
+      return;
+    }
+    if (arrangeOwns(e.pointerId)) {
+      // Coalesced events keep the velocity honest on fast drags; the position is the latest.
+      heldDragTo(e.clientX);
+    }
+  });
+  const endArrangePointer = (e) => {
+    arrange.pointers.delete(e.pointerId);
+    if (arrange.press?.id === e.pointerId) cancelPress();
+    if (arrangeOwns(e.pointerId)) {
+      try { shelf.releasePointerCapture(e.pointerId); } catch {}
+      if (e.type === "pointerup") swallowTrailingClick(e.clientX, e.clientY);
+      dropHeld(false);
+    }
+  };
+  shelf.addEventListener("pointerup", endArrangePointer);
+  shelf.addEventListener("pointercancel", endArrangePointer);
+  shelf.addEventListener("lostpointercapture", (e) => { if (arrangeOwns(e.pointerId)) dropHeld(false); });
+  const forgetPointer = (e) => arrange.pointers.delete(e.pointerId);
+  addEventListener("pointerup", forgetPointer, true);
+  addEventListener("pointercancel", forgetPointer, true);
+  shelf.addEventListener("wheel", cancelPress, { passive: true });
+  addEventListener("scroll", cancelPress, { capture: true, passive: true });
+  // No long-press menu, callout or text selection on books (the shelf already sets the CSS).
+  shelf.addEventListener("contextmenu", (e) => {
+    if (e.target.closest?.(".book3d")) e.preventDefault();
+  });
+  shelf.addEventListener("selectstart", (e) => { if (e.target.closest?.(".book3d")) e.preventDefault(); });
+  shelf.addEventListener("dragstart", (e) => e.preventDefault());
+  // A press anywhere outside the shelf and the arrange bar finishes arranging.
+  document.addEventListener("pointerdown", (e) => {
+    if (!arrange.on) return;
+    if (shelf.contains(e.target) || arrangeBar?.contains(e.target) || e.target.closest?.("#arrange-btn")) return;
+    exitArrange();
+  }, true);
+
+  /* ---- keyboard ---- */
+  function focusBook(i) {
+    const btn = slots[i]?.firstElementChild;
+    if (!btn) return;
+    btn.focus({ preventScroll: true });
+    centerOn(i);
+  }
+  function kbMove(dir) {
+    const prev = arrange.pos;
+    const p = Math.max(0, Math.min(arrange.others.length, prev + dir));
+    if (p === prev) return;
+    arrange.pos = p;
+    retarget(prev);
+    haptic("tick");
+    // keep the moving book in view
+    springShelfTo(focusLocalX() - heldCenterAt(p), 0, 15.5);
+    kickArrange();
+    announce(`${books[arrange.held].title}, position ${p + 1} of ${arrange.vis.length}.`);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!arrange.on) return;
+    if (e.key === "Escape") {
+      if (arrange.held >= 0) dropHeld(true);
+      else exitArrange();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const btn = e.target?.closest?.(".slot:not(.ghost) > .book3d");
+    if (!btn || !shelf.contains(btn)) {
+      if (e.target === shelf && (e.key === "Enter" || e.key === " ")) {
+        focusBook(current < books.length ? current : lastShelfBookSlot());
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
+    const i = +btn.dataset.i;
+    if (e.key === "Enter" || e.key === " ") {
+      if (arrange.held >= 0 && arrange.kb) dropHeld(false);
+      else if (arrange.held < 0) pickUp(i, { kb: true });
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const dir = e.key === "ArrowRight" ? 1 : -1;
+      if (arrange.held >= 0 && arrange.kb) kbMove(dir);
+      else if (arrange.held < 0) focusBook(stepShelfSlot(i, dir) < books.length ? stepShelfSlot(i, dir) : i);
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (e.key === "r" || e.key === "Home" || e.key === "End") {
+      e.stopPropagation(); // no random book / jumps while arranging
+    }
+  }, true);
+
+  $("#arrange-done")?.addEventListener("click", () => {
+    const focusIdx = current;
+    exitArrange();
+    slots[focusIdx]?.firstElementChild?.focus({ preventScroll: true });
+  });
+  $("#arrange-reset")?.addEventListener("click", () => {
+    if (arrange.held >= 0) dropHeld(true);
+    const keepId = books[current]?.id;
+    const visual = slots.map((s, k) => slotCenters[k] + (arrange.off[k] || 0));
+    const byId = new Map(books.map((b, k) => [b.id, k]));
+    const order = dataOrderIds.map((id) => byId.get(id)).filter((k) => k !== undefined);
+    books.forEach((b, k) => { if (!order.includes(k)) order.push(k); });
+    const map = [...order, slots.length - 1];
+    books = order.map((o) => books[o]);
+    slots = map.map((o) => slots[o]);
+    slotBtns = map.map((o) => slotBtns[o]);
+    arrange.vel = map.map((o) => arrange.vel[o] || 0);
+    arrange.lean = map.map((o) => arrange.lean[o] || 0);
+    const vis0 = map.map((o) => visual[o]);
+    const ghost = slots[slots.length - 1];
+    slots.forEach((s, k) => {
+      if (k < books.length) shelfTrack.insertBefore(s, ghost);
+      s.firstElementChild.dataset.i = String(k);
+    });
+    visibleBookIdxs = computeVisibleBookIdxs();
+    measureSlots();
+    arrange.off = vis0.map((v, k) => v - slotCenters[k]);
+    arrange.tgt = new Array(slots.length).fill(0);
+    arrange.pend = new Array(slots.length).fill(0);
+    arrange.startAt = new Array(slots.length).fill(0);
+    const ci = books.findIndex((b) => b.id === keepId);
+    if (ci >= 0) { current = ci; centerOn(ci); }
+    saveShelfOrder();
+    announce("Shelf order reset to the original order.");
+    kickArrange();
+  });
+  // Entry for mouse and keyboard users: the quiet "Arrange" chip after the categories.
+  function toggleArrangeFromButton() {
+    if (arrange.on) { exitArrange(); return; }
+    if (!enterArrange({ quiet: true })) return;
+    const i = current >= 0 && current < books.length && slotOnShelf(current) ? current : firstShelfSlot();
+    requestAnimationFrame(() => slots[i]?.firstElementChild?.focus({ preventScroll: true }));
+  }
+
   let resizeRaf = 0;
   const handleViewportResize = () => {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(() => {
+      if (arrange.anim) {
+        // v56: the geometry changed under the springs; drop where it is and settle at once.
+        if (arrange.held >= 0) dropHeld(false);
+        arrange.off.fill(0); arrange.vel.fill(0); arrange.tgt.fill(0); arrange.pend.fill(0); arrange.lean.fill(0);
+        arrange.settling = -1;
+        slots.forEach((s) => { s.style.transform = ""; });
+      }
       const keep = openIdx >= 0 ? openIdx : Math.max(0, current);
       sizeSpines();
       measureSlots();
@@ -1842,6 +2526,7 @@
   function open(i, fromEl, opts = {}) {
     const b = books[i];
     if (!b) return;
+    if (arrange.on) exitArrange(true);
     const prevOpen = openIdx;
     if (prevOpen >= 0 && prevOpen !== i) stopSpeech();
     // Foldable book pose (posture.js): prev/next turns the page across the crease. Snapshots
@@ -4955,7 +5640,7 @@
     if (shortcut) {
       let idx = -1;
       if (shortcut === "latest") {
-        idx = books.length - 1;
+        idx = latestBookIdx();
       } else if (shortcut === "random") {
         idx = Math.floor(Math.random() * books.length);
       } else if (shortcut === "continue") {
@@ -5017,7 +5702,7 @@
       return;
     }
     if (parsed.id === "latest") {
-      const last = books[books.length - 1];
+      const last = books[latestBookIdx()];
       if (last) history.replaceState({}, "", `#/${last.id}`);
       return route();
     }
@@ -5169,7 +5854,8 @@
         if (res.ok) {
           const keepId = openIdx >= 0 ? books[openIdx]?.id : null;
           const data = await res.json();
-          books = data.books || [];
+          if (arrange.on) exitArrange(true);
+          books = applySavedShelfOrder(data.books || []);
           buildShelf();
           updateAppBadge();
           if (keepId) {

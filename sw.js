@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v55 (feedback diagnostics: device, display, posture, recent errors) */
+/* Book Bonsai Service Worker — v56 (shelf arrange: tap-and-hold a book to re-order, peel animation, saved order) */
 "use strict";
 
-const VERSION = "v55";
+const VERSION = "v56";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
