@@ -287,7 +287,15 @@
   try {
     if (typeof window.HingeAngleSensor === "function") {
       const s = new window.HingeAngleSensor({ frequency: 30 });
-      s.addEventListener("reading", () => { if (Number.isFinite(s.angle)) { realAngle = clamp(s.angle, 0, 180); syncFold(true); } });
+      // v57: the sensor reports ~30 times a second even when the hinge is still, and every sync
+      // re-bends the whole shelf; only a real change (half a degree, far below what shows) counts.
+      s.addEventListener("reading", () => {
+        if (!Number.isFinite(s.angle)) return;
+        const a = clamp(s.angle, 0, 180);
+        if (realAngle != null && Math.abs(a - realAngle) < 0.5) return;
+        realAngle = a;
+        syncFold(true);
+      });
       s.addEventListener("error", () => {});
       s.start();
     }

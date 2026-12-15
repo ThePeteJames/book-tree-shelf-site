@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v56 (shelf arrange: tap-and-hold a book to re-order, peel animation, saved order) */
+/* Book Bonsai Service Worker — v57 (shelf arrange: one hold = one move, the drop ends it; smooth drag on phone and spanned Duo) */
 "use strict";
 
-const VERSION = "v56";
+const VERSION = "v57";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").

@@ -33,13 +33,13 @@
 
 /* Hover (mouse/trackpad), keyboard focus and press: lift, slight tilt, deeper shadow, springy settle. */
 @media (hover: hover) and (pointer: fine) {
-  .shelf:not(.dragging) .slot:not(.ghost):hover { translate: 0 -12px; rotate: -1.5deg; }
-  .shelf:not(.dragging) .slot:not(.ghost):hover .spine-face {
+  .shelf:not(.dragging):not(.arrange-motion) .slot:not(.ghost):hover { translate: 0 -12px; rotate: -1.5deg; }
+  .shelf:not(.dragging):not(.arrange-motion) .slot:not(.ghost):hover .spine-face {
     box-shadow: inset 2px 0 3px rgba(255,255,255,.18), inset -3px 0 6px rgba(0,0,0,.25), 0 30px 36px -14px rgba(30,20,10,.55);
   }
 }
 .slot:has(> .book3d:focus-visible) { translate: 0 -12px; }
-.shelf:not(.dragging) .slot:not(.ghost):has(> .book3d:active) {
+.shelf:not(.dragging):not(.arrange-motion) .slot:not(.ghost):has(> .book3d:active) {
   translate: 0 -5px;
   scale: .965;
   transition-duration: .28s, .28s, .28s, .28s, .12s, .12s, .12s;
@@ -159,53 +159,44 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slot, .book3d .spine-face { transition: none; }
-  .shelf:not(.dragging) .slot:not(.ghost):hover,
+  .shelf:not(.dragging):not(.arrange-motion) .slot:not(.ghost):hover,
   .slot:has(> .book3d:focus-visible),
-  .shelf:not(.dragging) .slot:not(.ghost):has(> .book3d:active) { translate: none; scale: none; rotate: none; }
+  .shelf:not(.dragging):not(.arrange-motion) .slot:not(.ghost):has(> .book3d:active) { translate: none; scale: none; rotate: none; }
 }
 
-/* ---------- v56: arranging the shelf (hold a book, or the Arrange chip). app.js writes each
-   slot's transform per frame (peel springs, the held book under the finger), so the slot's own
-   transitions and hover/press offsets are off while arranging. The wiggle runs on the book's
-   `rotate`, which composes with the fan transform app.js writes on the same element. ---------- */
-.shelf.arranging { cursor: default; }
-.shelf.arranging .slot:not(.ghost) > .book3d { cursor: grab; }
-.shelf.arranging .slot.is-held > .book3d { cursor: grabbing; }
-.shelf.arranging .slot.slot {
-  transition: opacity .28s var(--ease);
+/* ---------- v57: arranging the shelf (hold a book, drag it, let go). app.js writes each slot's
+   transform from one rAF loop while a book is carried and while it sets down (.arrange-motion), so the
+   slots' own transitions and hover/press offsets are off then: nothing animates a transform but
+   the script. The class goes when the last book has landed. ---------- */
+.shelf.arrange-motion .slot.slot {
+  transition: none;
   translate: none !important; scale: none !important; rotate: none !important;
 }
-.shelf.arranging .slot.ghost { opacity: .3; }
-@keyframes bbArrangeWiggle {
-  0%, 100% { rotate: -.75deg; }
-  50% { rotate: .75deg; }
-}
-.shelf.arranging .slot:not(.ghost) > .book3d { animation: bbArrangeWiggle .3s ease-in-out infinite; }
-.shelf.arranging .slot:nth-child(2n) > .book3d { animation-delay: -.15s; }
-.shelf.arranging .slot:nth-child(3n) > .book3d { animation-duration: .34s; }
-.shelf.arranging .slot.is-held > .book3d { animation: none; }
-/* While a book is being carried the wiggle holds still (paused where it is, no snap): the peel is
-   the motion to watch, and the compositor has less to do. */
-.shelf.arranging.is-carrying .slot > .book3d { animation-play-state: paused; }
-/* The lifted book's soft shadow (opacity only). */
-.shelf.arranging .slot.is-held::before,
-.shelf.arranging .slot.is-settling::before {
-  content: ""; position: absolute; left: 8%; right: 8%; bottom: 2px; height: 72%;
-  border-radius: 4px;
-  box-shadow: 0 30px 34px -12px rgba(30, 20, 10, .55), 0 10px 14px -6px rgba(30, 20, 10, .28);
-  opacity: 0; transition: opacity .22s var(--ease);
+.shelf.arrange-motion .slot.is-held > .book3d { cursor: grabbing; }
+/* no shadow fade on the lifted book's spine (its hover shadow would re-paint for .35s) */
+.shelf.arrange-motion .slot .spine-face { transition: none; }
+/* The carried book's book3d: no press scale (the slot carries the lift and scale). */
+.shelf.arrange-motion .slot.is-held > .book3d,
+.shelf.arrange-motion .slot.is-settling > .book3d { scale: none; transition: none; }
+/* The lifted book's shadow: a soft pre-blurred gradient on its own layer, faded by opacity only
+   (composited; the blur is never re-painted while the book moves, whatever the screen size). */
+.shelf.arrange-motion .slot.is-held::before,
+.shelf.arrange-motion .slot.is-settling::before {
+  content: ""; position: absolute; left: -14%; right: -14%; bottom: -16px; height: 46px;
+  background: radial-gradient(closest-side, rgba(30, 20, 10, .42), rgba(30, 20, 10, .16) 55%, rgba(30, 20, 10, 0));
+  opacity: 0; transition: opacity .2s var(--ease);
+  will-change: opacity;
   pointer-events: none;
 }
-.shelf.arranging .slot.is-held::before { opacity: 1; }
-.shelf.arranging .slot.is-held { will-change: transform; }
-/* The hold building up (before arranging starts): the book sinks a touch under the finger. */
+.shelf.arrange-motion .slot.is-held::before { opacity: 1; }
+/* The hold building up (before the book lifts): it sinks a touch under the finger. */
 .slot.is-holding > .book3d {
   scale: .955;
-  filter: brightness(.93);
-  transition: filter .54s cubic-bezier(.3, 0, .6, 1), scale .54s cubic-bezier(.3, 0, .6, 1);
+  transition: scale .47s cubic-bezier(.3, 0, .6, 1);
 }
+/* Keyboard arranging (the Arrange chip): the focused book is outlined. */
+.shelf.kb-arranging .slot:not(.ghost) > .book3d:focus-visible .spine-face { outline: 2px solid var(--teal-deep); outline-offset: 3px; }
 
-.shelf-wrap.arranging .now { visibility: hidden; }
 .arrange-bar {
   position: absolute; left: 0; right: 0; z-index: 6;
   bottom: calc(.5rem + var(--shelf-spare-b, 0px));
@@ -256,10 +247,6 @@
 .arrange-chip[aria-pressed="true"] { opacity: 1; border-style: solid; border-color: var(--teal-deep); color: var(--teal-deep); }
 
 @media (prefers-reduced-motion: reduce) {
-  /* No wiggle: a quiet outline marks the books as movable; slides and fades only. */
-  .shelf.arranging .slot:not(.ghost) > .book3d { animation: none; }
-  .shelf.arranging .slot:not(.ghost) .spine-face { outline: 2px dashed rgba(30, 95, 85, .65); outline-offset: 3px; }
-  .shelf.arranging .slot.is-held .spine-face { outline-style: solid; }
   .slot.is-holding > .book3d { scale: none; }
   .arrange-bar { animation: none; }
 }

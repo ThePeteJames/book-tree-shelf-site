@@ -5,8 +5,8 @@
    retried when the panel opens again, when the browser comes back online, and on the next visit. */
 "use strict";
 
-const APP_VERSION = "56";
-const APP_BUILD = "20261214.4";
+const APP_VERSION = "57";
+const APP_BUILD = "20261214.5";
 const MAX_WORDS = 200;
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const DRAFT_KEY = "bb-feedback-draft";      // sessionStorage: unsent text while the panel is closed
