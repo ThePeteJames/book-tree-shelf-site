@@ -36,6 +36,10 @@
         </span>
       </button>
       <div class="top-actions">
+        <button class="feedback-pill" id="feedback-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-sheet" aria-label="Send feedback">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.8h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Feedback</span>
+        </button>
         <span class="offline-pill" id="offline-pill" hidden>Offline · cached</span>
         <p class="count sr-only" id="count" aria-live="polite"></p>
         <button class="install-pill" id="install-btn" type="button" hidden>
@@ -250,6 +254,60 @@
     <button type="button" class="cs-done" id="cs-done">Done</button>
   </div>
 
+<!-- Feedback panel (v52): sends via the feedbackSubmit callable; falls back to email -->
+  <div class="fb-backdrop" id="fb-backdrop" hidden></div>
+  <div class="fb-sheet" id="fb-sheet" role="dialog" aria-modal="true" aria-labelledby="fb-title" aria-describedby="fb-sub" hidden data-no-book-swipe>
+    <div class="sheet-grabber" aria-hidden="true"><span></span></div>
+    <div class="fb-head">
+      <h2 id="fb-title">Send feedback</h2>
+      <button type="button" class="fb-close" id="fb-close" aria-label="Close feedback">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="fb-form" id="fb-form" novalidate>
+      <p class="fb-sub" id="fb-sub">Spotted a bug or have an idea? It goes straight to the Book Bonsai team.</p>
+      <div class="fb-chips" role="radiogroup" aria-label="Feedback type">
+        <button type="button" class="fb-chip" role="radio" data-type="bug" aria-checked="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0V9zM12 9v9M4 13h4M16 13h4M5 7.5l3 2M19 7.5l-3 2M5 19l3-2.5M19 19l-3-2.5M9.5 5.2L8 3.5M14.5 5.2L16 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Bug</span>
+        </button>
+        <button type="button" class="fb-chip" role="radio" data-type="idea" aria-checked="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.15 1 1.9V16h5v-.2c0-.75.4-1.45 1-1.9A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.6 21.3h2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Idea</span>
+        </button>
+        <button type="button" class="fb-chip" role="radio" data-type="other" aria-checked="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Other</span>
+        </button>
+      </div>
+      <label class="sr-only" for="fb-message">Your feedback</label>
+      <div class="fb-field">
+        <textarea id="fb-message" class="fb-message" rows="6" maxlength="4000" placeholder="What happened, and what did you expect?" autocapitalize="sentences" enterkeyhint="enter" aria-describedby="fb-count fb-meta"></textarea>
+        <div class="fb-field-foot">
+          <span class="fb-meta" id="fb-meta"></span>
+          <span class="fb-count" id="fb-count" aria-live="polite">0 / 200 words</span>
+        </div>
+      </div>
+      <p class="fb-account" id="fb-account" hidden>
+        <span id="fb-account-text"></span>
+        <button type="button" class="fb-signout" id="fb-signout">Sign out</button>
+      </p>
+      <p class="fb-status" id="fb-status" role="status" aria-live="polite" hidden></p>
+      <button type="submit" class="fb-send google" id="fb-send" disabled>
+        <span class="fb-g" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-8 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>
+        <span class="fb-spinner" aria-hidden="true"></span>
+        <span id="fb-send-label">Sign in with Google &amp; send</span>
+      </button>
+      <p class="fb-alt">Prefer email? <a id="fb-mail" href="mailto:feedback-bonsai@googlegroups.com">feedback-bonsai@googlegroups.com</a></p>
+    </form>
+    <div class="fb-done" id="fb-done" hidden>
+      <span class="fb-done-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27l7.5 7.5L37 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h3>Thanks, feedback sent</h3>
+      <p>Every message is read. It helps Book Bonsai grow in the right shape.</p>
+      <button type="button" class="fb-done-btn" id="fb-done-btn">Done</button>
+    </div>
+  </div>
+
   <!-- Service worker / new books update toast -->
   <div class="toast update-toast" id="update-toast" role="status" aria-live="polite" hidden>
     <button type="button" class="update-action" id="update-refresh">New books available · tap to refresh</button>
@@ -279,5 +337,6 @@
   <script src="posture.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="feedback.js" type="module"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v51 (article support: Burn Rate / The New Yorker added to the shelf) */
+/* Book Bonsai Service Worker — v52 (feedback panel: in-app feedback via Firebase callable, mailto fallback) */
 "use strict";
 
-const VERSION = "v51";
+const VERSION = "v52";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
@@ -13,6 +13,7 @@ const SHELL_PATHS = [
   "styles.css",
   "motion.css",
   "app.js",
+  "feedback.js",
   "motion.js",
   "posture.js",
   "posture.css",
