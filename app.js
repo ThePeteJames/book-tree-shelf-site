@@ -4524,8 +4524,20 @@
     if (el) el.hidden = true;
   }
 
+  // v53: every close bumps this, so a play() or Science resume that lands after the close
+  // can never start the video again behind the shelf.
+  let promoPlayGen = 0;
+  function stopPromoMedia(reset = true) {
+    promoPlayGen++;
+    document.querySelectorAll("#promo-player video, #promo-player audio, #promo-video").forEach((m) => {
+      try { m.pause(); } catch {}
+      if (reset) { try { m.currentTime = 0; } catch {} }
+    });
+  }
+
   function startPromoPlayback() {
     if (!promoVideo) return;
+    const gen = promoPlayGen;
     hidePromoError();
     promoMuted = false;
     syncPromoMuteUI();
@@ -4541,6 +4553,8 @@
     }
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
+        // Closed (or hidden) while play() was still starting: stop it again.
+        if (gen !== promoPlayGen || promoPlayer?.hidden) { try { promoVideo.pause(); } catch {} return; }
         hidePromoError();
       }).catch((err) => {
         if (promoPlayer?.hidden) return;
@@ -4657,10 +4671,14 @@
   }
 
   function closePromoPlayer() {
-    try { promoVideo?.pause(); } catch {}
-    if (promoVideo) promoVideo.style.transform = "";
+    // v53: drop the "resume after Science" flag first. Before, the video was paused and then
+    // setPromoScience(false) restarted it (scienceWasPlaying && promo still open), so closing
+    // from the Science panel left the promo audio playing over the bookshelf.
+    scienceWasPlaying = false;
     const wasOpen = promoIsOpen();
     setPromoScience(false);
+    stopPromoMedia(true);
+    if (promoVideo) promoVideo.style.transform = "";
     if (promoPlayer) promoPlayer.hidden = true;
     if (wasOpen && surfaceBeforePromo) { setAppSurfaceColor(surfaceBeforePromo); surfaceBeforePromo = ""; resampleSurface(); }
     exitPromoFullscreen();
@@ -4716,15 +4734,26 @@
     };
     document.addEventListener("pointerup", up, true);
   }, true);
+  // v53: nothing from the promo may play while the shelf (promo closed) is showing.
+  function stopStrayPromoMedia() {
+    if (promoIsOpen()) return;
+    const stray = [...document.querySelectorAll("#promo-player video, #promo-player audio, #promo-video")].filter((m) => !m.paused);
+    if (stray.length) stopPromoMedia(false);
+  }
+  promoVideo?.addEventListener("play", () => { if (!promoIsOpen()) stopPromoMedia(false); });
+
   addEventListener("pageshow", () => {
     reconcileLocks();
+    stopStrayPromoMedia();
     if (promoIsOpen() && promoVideo?.paused && promoReplayBtn) promoReplayBtn.hidden = false;
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       if (promoIsOpen()) { try { promoVideo.pause(); } catch {} if (promoReplayBtn) promoReplayBtn.hidden = false; }
+      else stopStrayPromoMedia();
     } else {
       reconcileLocks();
+      stopStrayPromoMedia();
     }
   });
   $("#promo-close")?.addEventListener("click", closePromoPlayer);

@@ -1,7 +1,7 @@
-/* Book Bonsai Service Worker — v52 (feedback panel: in-app feedback via Firebase callable, mailto fallback) */
+/* Book Bonsai Service Worker — v53 (fix: promo audio kept playing after closing from the Science panel) */
 "use strict";
 
-const VERSION = "v52";
+const VERSION = "v53";
 const SHELL_CACHE = `tree-book-shell-${VERSION}`;
 const DATA_CACHE = `tree-book-data-${VERSION}`;
 // Intentionally NOT versioned: app.js stores Rowan MP3s in caches.open("tree-audio").
